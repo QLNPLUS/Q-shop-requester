@@ -8,3 +8,7 @@ run/
 .classpath
 .project
 .settings/
+
+# 本地依赖 jar（Jade / QShop / AgentHelper）：从已安装的 mod jar 或兄弟工程 build/libs
+# 复制而来，只在开发环境使用，不入库。获取方式见 build.gradle 里的注释。
+libs/

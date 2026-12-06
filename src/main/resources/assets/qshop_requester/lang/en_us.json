@@ -52,5 +52,8 @@
   "qshop_requester.message.failure.no_space": "The requester has no room for the purchase",
   "qshop_requester.message.failure.failed": "The trade could not be completed",
   "qshop_requester.message.offline": "Automatic trading continues while the owner is offline",
-  "qshop_requester.message.synced": "Requester shop entries refreshed"
+  "qshop_requester.message.synced": "Requester shop entries refreshed",
+  "qshop_requester.jade.working": "Status: %s",
+  "qshop_requester.jade.countdown": "Next request: %s",
+  "config.jade.plugin_qshop_requester.work_state": "Requester Status"
 }

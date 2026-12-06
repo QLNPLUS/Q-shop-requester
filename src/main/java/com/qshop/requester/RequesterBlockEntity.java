@@ -67,6 +67,8 @@ public final class RequesterBlockEntity extends BlockEntity {
     @Nullable public UUID owner() { return owner; }
     public String ownerName() { return ownerName; }
     public int intervalTicks() { return intervalTicks; }
+    public long nextTradeTick() { return nextTradeTick; }
+    public long getGameTime() { return level == null ? -1L : level.getGameTime(); }
     public boolean showActionBarNotification() { return actionBarNotifications; }
     public boolean showChatNotification() { return chatNotifications; }
     public boolean enabled() { return enabled; }

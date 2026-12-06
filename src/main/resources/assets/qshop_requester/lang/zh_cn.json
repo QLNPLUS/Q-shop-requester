@@ -52,5 +52,8 @@
   "qshop_requester.message.failure.no_space": "收购箱没有足够的空间",
   "qshop_requester.message.failure.failed": "交易执行失败",
   "qshop_requester.message.offline": "归属者离线时继续自动交易",
-  "qshop_requester.message.synced": "收购箱商店项目已刷新"
+  "qshop_requester.message.synced": "收购箱商店项目已刷新",
+  "qshop_requester.jade.working": "工作状态: %s",
+  "qshop_requester.jade.countdown": "下次请求: %s",
+  "config.jade.plugin_qshop_requester.work_state": "收购箱工作状态"
 }

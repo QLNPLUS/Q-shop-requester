@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.6.0] - 2026-12-06
+
+### Added
+
+- Added a Jade overlay that shows the requester working state (enabled / disabled) and the countdown to the next request.
+- The working state is colour-coded: green when enabled, red when disabled.
+
+### 中文
+
+- 新增 Jade 悬浮信息：显示收购箱的工作状态（启用 / 禁用）与下次请求倒计时。
+- 工作状态用颜色标记：绿色 = 启用，红色 = 禁用。
+
 ## [1.5.2] - 2026-11-02
 
 ### Forge 1.20.1

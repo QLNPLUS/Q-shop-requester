@@ -51,6 +51,8 @@ public final class RequesterBlockEntity extends BlockEntity {
         super(RequesterMod.REQUESTER_ENTITY.get(), pos, state);
     }
 
+    private static int tickInvocationCount = 0;
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, RequesterBlockEntity box) {
         if (!(level.getServer() != null) || level.isClientSide || !box.enabled
                 || level.hasNeighborSignal(pos)) return;
@@ -70,6 +72,8 @@ public final class RequesterBlockEntity extends BlockEntity {
     @Nullable public UUID owner() { return owner; }
     public String ownerName() { return ownerName; }
     public int intervalTicks() { return intervalTicks; }
+    public long nextTradeTick() { return nextTradeTick; }
+    public long getGameTime() { return level == null ? -1L : level.getGameTime(); }
     public boolean showActionBarNotification() { return actionBarNotifications; }
     public boolean showChatNotification() { return chatNotifications; }
     public boolean enabled() { return enabled; }

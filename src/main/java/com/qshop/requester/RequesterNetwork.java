@@ -146,7 +146,7 @@ public final class RequesterNetwork {
                     ca.currencyId(), ca.amount(), isPaySide);
             Currency c = CurrencyRegistry.get(ca.currencyId());
             if (c != null && c.hasSymbol()) {
-                String num = c.formatNumber(current, false);
+                String num = c.formatNumber(current, false, CurrencyRegistry.decimalsOf(ca.currencyId()));
                 String sep = c.symbolSpace ? " " : "";
                 sb.append(c.symbolPosition == Currency.SymbolPosition.PREFIX
                         ? c.symbol + sep + num : num + sep + c.symbol);

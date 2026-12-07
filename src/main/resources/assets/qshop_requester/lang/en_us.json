@@ -55,5 +55,6 @@
   "qshop_requester.message.synced": "Requester shop entries refreshed",
   "qshop_requester.jade.working": "Status: %s",
   "qshop_requester.jade.countdown": "Next request: %s",
-  "config.jade.plugin_qshop_requester.work_state": "Requester Status"
+  "config.jade.plugin_qshop_requester.work_state": "Requester Status",
+  "qshop_requester.jade.powered": "Redstone off"
 }

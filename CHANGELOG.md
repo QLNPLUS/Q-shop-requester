@@ -2,6 +2,18 @@
 
 Release notes are grouped by Minecraft loader when a release supports both Forge and NeoForge.
 
+## [1.6.1] - 2026-12-07
+
+### Fixed
+
+- Redstone power now shuts a requester down: the request timer pauses instead of continuing to run.
+- Jade shows a red `Redstone off` state instead of a green `Enabled` state while the block is powered.
+
+### 中文
+
+- 修复红石信号无法关停收购箱的问题：被充能时请求倒计时暂停，不再继续运行。
+- 方块被充能时 Jade 显示红色「红石关停」，而不是绿色的「启用」。
+
 ## [1.6.0] - 2026-12-06
 
 ### Added

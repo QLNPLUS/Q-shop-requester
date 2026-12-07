@@ -35,7 +35,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: QLNPLUS/Q-shop
-          ref: 14f0cdaccab90c748edcf58c88c4cd029c99f069
+          ref: neoforge-1.21.1
           path: Q-shop-neoforge-1.21.1
 
       - name: Set up Java 21
@@ -92,8 +92,10 @@ jobs:
 
       - name: Build Requester NeoForge mod
         run: |
+          QSHOP_JAR="$(ls Q-shop-neoforge-1.21.1/build/libs/qshop-neoforge-1.21.1-*.jar | grep -v sources | head -1)"
+          test -f "$QSHOP_JAR" || { echo "QShop NeoForge jar not found under Q-shop-neoforge-1.21.1/build/libs"; exit 1; }
           chmod +x Q-shop-requester-neoforge-1.21.1/gradlew
-          (cd Q-shop-requester-neoforge-1.21.1 && ./gradlew build --no-daemon)
+          (cd Q-shop-requester-neoforge-1.21.1 && ./gradlew "-PqshopJar=../$QSHOP_JAR" build --no-daemon)
 
       - name: Verify NeoForge release artifact
         id: verify-neoforge-artifact

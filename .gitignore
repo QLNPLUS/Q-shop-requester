@@ -8,3 +8,11 @@ run/
 .classpath
 .project
 .settings/
+
+# 本地分支工作树（neoforge-1.21.1 是独立 worktree，不入库）
+/neoforge-1.21.1/
+
+# 本地依赖 jar（QShop / AgentHelper 等从兄弟工程或已装 mod 拷来，不入库）
+# Jade 例外：CI 需要它才能编译。
+libs/*
+!libs/jade-*.jar

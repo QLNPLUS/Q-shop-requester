@@ -41,7 +41,7 @@ repositories {
 }
 
 def qshopJar = providers.gradleProperty('qshopJar')
-        .getOrElse('../Q-shop-forge-1.20.1/build/libs/qshop-forge-1.20.1-1.8.3.jar')
+        .getOrElse('../q_shop/build/libs/qshop-forge-1.20.1-1.9.0.jar')
 
 // Jade 依赖 jar：路径来自 gradle.properties 的 jade_jar，可用 -Pjade_jar=<path> 覆盖。
 def jadeJarFile = file(findProperty('jade_jar') ?: 'libs/jade-1.0.jar')

@@ -1,17 +1,22 @@
 package com.qshop.requester;
 
+import com.qshop.api.CurrencyMath;
 import com.qshop.api.CurrencyService;
 import com.qshop.api.QShopAddonApi;
 import com.qshop.api.TradeResult;
 import com.qshop.currency.CurrencyRegistry;
 import com.qshop.data.QShopSavedData;
 import com.qshop.kubejs.QShopTradeEvents;
+import com.qshop.shop.CurrencyAmount;
+import com.qshop.shop.DynamicPricing;
 import com.qshop.shop.Shop;
 import com.qshop.shop.ShopCommand;
 import com.qshop.shop.ShopEntry;
 import com.qshop.shop.ShopEntryType;
 import com.qshop.shop.ShopManager;
+import com.qshop.trade.DynamicPricingService;
 import com.qshop.trade.RequirementCheck;
+import com.qshop.trade.TradeService;
 import com.qshop.wallet.IWallet;
 import com.qshop.wallet.WalletCapability;
 import net.minecraft.commands.CommandSourceStack;
@@ -33,7 +38,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class RequesterService {
@@ -81,15 +88,8 @@ public final class RequesterService {
 
         TradeResult result;
         if (entry.commands.isEmpty() && entry.type != ShopEntryType.COMMAND) {
-            result = switch (entry.type) {
-                case BUY -> QShopAddonApi.buy(owner, box.purchased(), box.shopId(), box.tabIndex(),
-                        box.entryIndex(), UNITS_PER_CYCLE, SOURCE, box.getBlockPos());
-                case SELL -> QShopAddonApi.sell(owner, box.supplied(), box.shopId(), box.tabIndex(),
-                        box.entryIndex(), UNITS_PER_CYCLE, SOURCE, box.getBlockPos());
-                case BARTER -> QShopAddonApi.barter(owner, box.supplied(), box.purchased(), box.shopId(),
-                        box.tabIndex(), box.entryIndex(), UNITS_PER_CYCLE, SOURCE, box.getBlockPos());
-                case COMMAND -> failure(TradeResult.Status.UNSUPPORTED_ENTRY);
-            };
+            result = QShopAddonApi.trade(owner, box.supplied(), box.purchased(), box.shopId(),
+                    box.tabIndex(), box.entryIndex(), UNITS_PER_CYCLE, SOURCE, box.getBlockPos());
         } else {
             result = tradeWithHandlers(box, server, owner, owner.getUUID(), shop, entry,
                     box.tabIndex(), box.entryIndex());
@@ -132,114 +132,108 @@ public final class RequesterService {
             return failure(TradeResult.Status.CANCELLED);
         }
 
+        List<ItemStack> payItems = TradeService.mergeItems(entry.effectivePayItems());
+        List<CurrencyAmount> payCurrencies = TradeService.mergeCurrencies(entry.effectivePayCurrencies());
+        List<ItemStack> rewardItems = TradeService.mergeItems(entry.effectiveRewardItems());
+        List<CurrencyAmount> rewardCurrencies = TradeService.mergeCurrencies(entry.effectiveRewardCurrencies());
+
+        long startDynamicVol = DynamicPricingService.getVolume(server, owner, shop, tabIndex, entryIndex, entry);
+
+        // ---- 校验供给物品、支付货币(含动态价格)与输出容器空间 ----
+        for (ItemStack pi : payItems) {
+            units = Math.min(units, countItems(box.supplied(), pi) / pi.getCount());
+        }
+        if (units <= 0) return failure(TradeResult.Status.NOT_ENOUGH_ITEMS);
+
+        for (CurrencyAmount pc : payCurrencies) {
+            double bal = balance(server, onlineOwner, owner, pc.currencyId());
+            int byBalance = DynamicPricingService.maxAffordableUnits(
+                    entry, pc.currencyId(), bal, pc.amount(), startDynamicVol, units);
+            units = Math.min(units, byBalance);
+        }
+        if (units <= 0) return failure(TradeResult.Status.NOT_ENOUGH_CURRENCY);
+
+        if (!rewardItems.isEmpty()) {
+            units = capacityUnitsAll(box.purchased(), rewardItems, units);
+            if (units <= 0) return failure(TradeResult.Status.NO_SPACE);
+        }
+
         List<ItemStack> purchasedSnapshot = snapshot(box.purchased());
         List<ItemStack> suppliedSnapshot = snapshot(box.supplied());
-        int itemsPerUnit = itemsPerUnit(entry);
-        double pricePerUnit = effectivePrice(entry);
-        double oldBalance = pricePerUnit > 0
-                ? balance(server, onlineOwner, owner, entry.currencyId) : 0D;
+        Map<String, Double> oldBalances = new LinkedHashMap<>();
+        double primaryTotalPrice = 0D;
 
-        switch (entry.type) {
-            case BUY -> {
-                units = limitByBalance(server, onlineOwner, owner, entry.currencyId,
-                        pricePerUnit, units);
-                units = Math.min(units, capacityUnits(box.purchased(), entry.item, units));
-                if (units <= 0) return failure(pricePerUnit > 0
-                        ? TradeResult.Status.NOT_ENOUGH_CURRENCY : TradeResult.Status.NO_SPACE);
-                if (!withdraw(server, onlineOwner, owner, entry.currencyId,
-                        pricePerUnit * units, box.getBlockPos())) {
-                    return failure(TradeResult.Status.NOT_ENOUGH_CURRENCY);
-                }
-                ItemStack output = entry.item.copy();
-                output.setCount(entry.item.getCount() * units);
-                if (insertItems(box.purchased(), output) != output.getCount()) {
-                    restore(box.purchased(), purchasedSnapshot);
-                    restoreCurrency(server, onlineOwner, owner, entry, oldBalance);
-                    return failure(TradeResult.Status.FAILED);
-                }
+        // ---- 原子扣除支付货币 ----
+        for (CurrencyAmount pc : payCurrencies) {
+            oldBalances.putIfAbsent(pc.currencyId(), balance(server, onlineOwner, owner, pc.currencyId()));
+            double cost = DynamicPricingService.totalCurrencyAmount(
+                    entry, pc.currencyId(), pc.amount(), true, startDynamicVol, units);
+            if (primaryTotalPrice == 0D) primaryTotalPrice = cost;
+            if (cost > CurrencyMath.EPSILON
+                    && !withdraw(server, onlineOwner, owner, pc.currencyId(), cost, box.getBlockPos())) {
+                restoreCurrencies(server, onlineOwner, owner, oldBalances);
+                return failure(TradeResult.Status.NOT_ENOUGH_CURRENCY);
             }
-            case SELL -> {
-                units = Math.min(units, countItems(box.supplied(), entry.item) / entry.item.getCount());
-                if (units <= 0) return failure(TradeResult.Status.NOT_ENOUGH_ITEMS);
-                if (!extractItems(box.supplied(), entry.item, entry.item.getCount() * units)) {
-                    restore(box.supplied(), suppliedSnapshot);
-                    return failure(TradeResult.Status.FAILED);
-                }
-                if (!deposit(server, onlineOwner, owner, entry.currencyId,
-                        pricePerUnit * units, box.getBlockPos())) {
-                    restore(box.supplied(), suppliedSnapshot);
-                    return failure(TradeResult.Status.FAILED);
-                }
+        }
+
+        // ---- 原子扣除供给物品 ----
+        for (ItemStack pi : payItems) {
+            if (!extractItems(box.supplied(), pi, pi.getCount() * units)) {
+                restore(box.supplied(), suppliedSnapshot);
+                restoreCurrencies(server, onlineOwner, owner, oldBalances);
+                return failure(TradeResult.Status.FAILED);
             }
-            case BARTER -> {
-                for (ItemStack give : entry.give) {
-                    units = Math.min(units, countItems(box.supplied(), give) / give.getCount());
-                }
-                for (ItemStack receive : entry.receive) {
-                    units = Math.min(units, capacityUnits(box.purchased(), receive, units));
-                }
-                units = limitByBalance(server, onlineOwner, owner, entry.currencyId,
-                        pricePerUnit, units);
-                if (units <= 0) return failure(pricePerUnit > 0
-                        ? TradeResult.Status.NOT_ENOUGH_CURRENCY : TradeResult.Status.NOT_ENOUGH_ITEMS);
-                if (!withdraw(server, onlineOwner, owner, entry.currencyId,
-                        pricePerUnit * units, box.getBlockPos())) {
-                    return failure(TradeResult.Status.NOT_ENOUGH_CURRENCY);
-                }
-                if (!exchangeItems(box, entry, units)) {
-                    restore(box.purchased(), purchasedSnapshot);
-                    restore(box.supplied(), suppliedSnapshot);
-                    restoreCurrency(server, onlineOwner, owner, entry, oldBalance);
-                    return failure(TradeResult.Status.FAILED);
-                }
+        }
+
+        // ---- 写入获得物品 ----
+        for (ItemStack ri : rewardItems) {
+            ItemStack output = ri.copy();
+            output.setCount(ri.getCount() * units);
+            if (insertItems(box.purchased(), output) != output.getCount()) {
+                restore(box.purchased(), purchasedSnapshot);
+                restore(box.supplied(), suppliedSnapshot);
+                restoreCurrencies(server, onlineOwner, owner, oldBalances);
+                return failure(TradeResult.Status.FAILED);
             }
-            case COMMAND -> {
-                if (!entry.item.isEmpty()) {
-                    units = Math.min(units, countItems(box.supplied(), entry.item) / entry.item.getCount());
-                    if (units <= 0) return failure(TradeResult.Status.NOT_ENOUGH_ITEMS);
-                    if (!extractItems(box.supplied(), entry.item, entry.item.getCount() * units)) {
-                        restore(box.supplied(), suppliedSnapshot);
-                        return failure(TradeResult.Status.FAILED);
-                    }
-                } else {
-                    units = limitByBalance(server, onlineOwner, owner, entry.currencyId,
-                            pricePerUnit, units);
-                    if (units <= 0) return failure(TradeResult.Status.NOT_ENOUGH_CURRENCY);
-                    if (!withdraw(server, onlineOwner, owner, entry.currencyId,
-                            pricePerUnit * units, box.getBlockPos())) {
-                        return failure(TradeResult.Status.NOT_ENOUGH_CURRENCY);
-                    }
-                }
+        }
+
+        // ---- 发放获得货币 ----
+        for (CurrencyAmount rc : rewardCurrencies) {
+            oldBalances.putIfAbsent(rc.currencyId(), balance(server, onlineOwner, owner, rc.currencyId()));
+            double gain = DynamicPricingService.totalCurrencyAmount(
+                    entry, rc.currencyId(), rc.amount(), false, startDynamicVol, units);
+            if (primaryTotalPrice == 0D) primaryTotalPrice = gain;
+            if (gain > CurrencyMath.EPSILON
+                    && !deposit(server, onlineOwner, owner, rc.currencyId(), gain, box.getBlockPos())) {
+                restore(box.purchased(), purchasedSnapshot);
+                restore(box.supplied(), suppliedSnapshot);
+                restoreCurrencies(server, onlineOwner, owner, oldBalances);
+                return failure(TradeResult.Status.FAILED);
             }
         }
 
         if (!finishTrade(server, onlineOwner, owner, entry, key, period, units)) {
             restore(box.purchased(), purchasedSnapshot);
             restore(box.supplied(), suppliedSnapshot);
-            restoreCurrency(server, onlineOwner, owner, entry, oldBalance);
+            restoreCurrencies(server, onlineOwner, owner, oldBalances);
             return failure(TradeResult.Status.FAILED);
         }
+
+        DynamicPricingService.recordVolume(server, owner, shop, tabIndex, entryIndex, entry, units);
+        if (entry.dynamicPricing != null && entry.dynamicPricing.isActive()
+                && entry.dynamicPricing.scope == DynamicPricing.Scope.GLOBAL) {
+            ShopManager.broadcastShopUpdate(shop);
+        }
+
+        int itemsPerUnit = itemsPerUnit(entry);
         if (!entry.commands.isEmpty()) {
-            executeCommands(server, onlineOwner, owner, shop, entryIndex, entry, units);
+            executeCommands(server, onlineOwner, owner, shop, entryIndex, entry, units, primaryTotalPrice);
         }
         if (onlineOwner != null) {
             QShopTradeEvents.postAfter(onlineOwner, shop, tabIndex, entryIndex, entry, units,
                     itemsPerUnit * units, units < UNITS_PER_CYCLE);
         }
-        return TradeResult.success(UNITS_PER_CYCLE, units, itemsPerUnit * units,
-                pricePerUnit * units);
-    }
-
-    private static boolean exchangeItems(RequesterBlockEntity box, ShopEntry entry, int units) {
-        for (ItemStack give : entry.give) {
-            if (!extractItems(box.supplied(), give, give.getCount() * units)) return false;
-        }
-        for (ItemStack receive : entry.receive) {
-            ItemStack result = receive.copy();
-            result.setCount(receive.getCount() * units);
-            if (insertItems(box.purchased(), result) != result.getCount()) return false;
-        }
-        return true;
+        return TradeResult.success(UNITS_PER_CYCLE, units, itemsPerUnit * units, primaryTotalPrice);
     }
 
     private static int availableUnits(MinecraftServer server, UUID owner, ShopEntry entry,
@@ -256,11 +250,60 @@ public final class RequesterService {
         return units;
     }
 
-    private static int limitByBalance(MinecraftServer server, ServerPlayer onlineOwner, UUID owner,
-                                      String currency, double price, int units) {
-        if (price <= 0) return units;
-        long available = (long) (balance(server, onlineOwner, owner, currency) / price);
-        return (int) Math.min(units, Math.min(available, Integer.MAX_VALUE));
+    private static void executeCommands(MinecraftServer server, ServerPlayer onlineOwner, UUID owner,
+                                        Shop shop, int entryIndex, ShopEntry entry, int units, double actualTotal) {
+        String playerName = onlineOwner == null
+                ? server.getProfileCache().get(owner).map(profile -> profile.getName()).orElse(owner.toString())
+                : onlineOwner.getGameProfile().getName();
+        int commandRuns = entry.type == ShopEntryType.COMMAND ? units : 1;
+        int commandUnits = entry.type == ShopEntryType.COMMAND ? 1 : units;
+        int commandItems = entry.type == ShopEntryType.COMMAND
+                ? itemsPerUnit(entry) : itemsPerUnit(entry) * units;
+        String primaryCurrency = entry.currencyId == null ? "" : entry.currencyId;
+        if (primaryCurrency.isEmpty()) {
+            var pc = entry.effectivePayCurrencies();
+            if (!pc.isEmpty()) primaryCurrency = pc.get(0).currencyId();
+            else {
+                var rc = entry.effectiveRewardCurrencies();
+                if (!rc.isEmpty()) primaryCurrency = rc.get(0).currencyId();
+            }
+        }
+        String commandPrice = CurrencyRegistry.format(primaryCurrency, actualTotal);
+        for (int run = 0; run < commandRuns; run++) {
+            for (ShopCommand command : entry.commands) {
+                if (command.command == null || command.command.isBlank()) continue;
+                String text = command.command
+                        .replace("%player%", playerName)
+                        .replace("%player_uuid%", owner.toString())
+                        .replace("%shop%", shop.id)
+                        .replace("%shop_uuid%", shop.uuid == null ? "" : shop.uuid.toString())
+                        .replace("%entry%", String.valueOf(entryIndex))
+                        .replace("%units%", String.valueOf(commandUnits))
+                        .replace("%items%", String.valueOf(commandItems))
+                        .replace("%price%", commandPrice)
+                        .replace("%currency%", primaryCurrency)
+                        .replace("%multiplier%", String.valueOf(commandUnits));
+                try {
+                    CommandSourceStack source = onlineOwner == null
+                            ? server.createCommandSourceStack().withPermission(command.op ? 4 : 0)
+                            : new CommandSourceStack(onlineOwner, onlineOwner.position(),
+                            onlineOwner.getRotationVector(), onlineOwner.serverLevel(),
+                            command.op ? 4 : 0, playerName, onlineOwner.getDisplayName(), server, onlineOwner);
+                    if (command.silent) source = source.withSuppressedOutput();
+                    server.getCommands().performPrefixedCommand(source, text);
+                } catch (RuntimeException ignored) {
+                    // Match Q-shop: a failed reward command does not roll back the trade.
+                }
+            }
+        }
+    }
+
+    private static boolean validEntry(ShopEntry entry) {
+        return entry != null && !entry.isEmptyTrade();
+    }
+
+    private static int itemsPerUnit(ShopEntry entry) {
+        return entry.getCount();
     }
 
     private static boolean finishTrade(MinecraftServer server, ServerPlayer onlineOwner, UUID owner,
@@ -280,81 +323,6 @@ public final class RequesterService {
             data.setDirty();
         }
         return true;
-    }
-
-    private static void executeCommands(MinecraftServer server, ServerPlayer onlineOwner, UUID owner,
-                                        Shop shop, int entryIndex, ShopEntry entry, int units) {
-        String playerName = onlineOwner == null
-                ? server.getProfileCache().get(owner).map(profile -> profile.getName()).orElse(owner.toString())
-                : onlineOwner.getGameProfile().getName();
-        int commandRuns = entry.type == ShopEntryType.COMMAND ? units : 1;
-        int commandUnits = entry.type == ShopEntryType.COMMAND ? 1 : units;
-        int commandItems = entry.type == ShopEntryType.COMMAND
-                ? itemsPerUnit(entry) : itemsPerUnit(entry) * units;
-        String commandPrice = CurrencyRegistry.format(entry.type == ShopEntryType.COMMAND
-                ? entry.price : entry.price * units);
-        for (int run = 0; run < commandRuns; run++) {
-            for (ShopCommand command : entry.commands) {
-                if (command.command == null || command.command.isBlank()) continue;
-                String text = command.command
-                        .replace("%player%", playerName)
-                        .replace("%player_uuid%", owner.toString())
-                        .replace("%shop%", shop.id)
-                        .replace("%shop_uuid%", shop.uuid == null ? "" : shop.uuid.toString())
-                        .replace("%entry%", String.valueOf(entryIndex))
-                        .replace("%units%", String.valueOf(commandUnits))
-                        .replace("%items%", String.valueOf(commandItems))
-                        .replace("%price%", commandPrice)
-                        .replace("%currency%", entry.currencyId == null ? "" : entry.currencyId)
-                        .replace("%multiplier%", String.valueOf(commandUnits));
-                try {
-                    CommandSourceStack source = onlineOwner == null
-                            ? server.createCommandSourceStack().withPermission(command.op ? 4 : 0)
-                            : new CommandSourceStack(onlineOwner, onlineOwner.position(),
-                            onlineOwner.getRotationVector(), onlineOwner.serverLevel(),
-                            command.op ? 4 : 0, playerName, onlineOwner.getDisplayName(), server, onlineOwner);
-                    if (command.silent) source = source.withSuppressedOutput();
-                    server.getCommands().performPrefixedCommand(source, text);
-                } catch (RuntimeException ignored) {
-                    // Match Q-shop: a failed reward command does not roll back the trade.
-                }
-            }
-        }
-    }
-
-    private static boolean validEntry(ShopEntry entry) {
-        if (entry == null || !Double.isFinite(entry.price) || entry.price < 0) {
-            return false;
-        }
-        boolean usesCurrency = entry.type == ShopEntryType.BUY
-                || entry.type == ShopEntryType.SELL
-                || entry.type == ShopEntryType.BARTER
-                || (entry.type == ShopEntryType.COMMAND && entry.item.isEmpty());
-        if (usesCurrency && entry.price > 0
-                && (entry.currencyId == null || entry.currencyId.isBlank())) return false;
-        return switch (entry.type) {
-            case BUY, SELL -> !entry.item.isEmpty() && entry.item.getCount() > 0;
-            case BARTER -> validStacks(entry.give) && validStacks(entry.receive);
-            case COMMAND -> !entry.commands.isEmpty() || !entry.item.isEmpty() || entry.price > 0;
-        };
-    }
-
-    private static boolean validStacks(List<ItemStack> stacks) {
-        return stacks != null && !stacks.isEmpty()
-                && stacks.stream().allMatch(stack -> stack != null && !stack.isEmpty()
-                && stack.getCount() > 0);
-    }
-
-    private static double effectivePrice(ShopEntry entry) {
-        return entry.type == ShopEntryType.COMMAND && !entry.item.isEmpty() ? 0D : entry.price;
-    }
-
-    private static int itemsPerUnit(ShopEntry entry) {
-        return switch (entry.type) {
-            case BARTER -> entry.receive.stream().mapToInt(ItemStack::getCount).sum();
-            case COMMAND -> entry.item.isEmpty() ? 1 : entry.item.getCount();
-            default -> entry.item.getCount();
-        };
     }
 
     private static String limitKey(Shop shop, int tabIndex, int entryIndex, ShopEntry entry) {
@@ -378,54 +346,74 @@ public final class RequesterService {
 
     private static boolean deposit(MinecraftServer server, ServerPlayer onlineOwner, UUID owner,
                                    String currency, double amount, BlockPos pos) {
-        if (amount <= 0) return true;
+        if (amount <= CurrencyMath.EPSILON) return true;
         double before = balance(server, onlineOwner, owner, currency);
+        double expected = CurrencyMath.add(before, amount, CurrencyRegistry.decimalsOf(currency));
         double after;
         if (onlineOwner != null) {
             after = CurrencyService.INSTANCE.deposit(onlineOwner, currency, amount, SOURCE, pos, false);
         } else {
             after = CurrencyService.INSTANCE.deposit(server, owner, currency, amount, SOURCE, pos, false);
         }
-        return after >= before + amount;
+        return after + CurrencyMath.EPSILON >= expected;
     }
 
-    private static void restoreCurrency(MinecraftServer server, ServerPlayer onlineOwner, UUID owner,
-                                         ShopEntry entry, double oldBalance) {
-        if (effectivePrice(entry) <= 0) return;
-        if (onlineOwner != null) {
-            CurrencyService.INSTANCE.set(onlineOwner, entry.currencyId, oldBalance, SOURCE,
-                    null, false);
-        } else {
-            CurrencyService.INSTANCE.set(server, owner, entry.currencyId, oldBalance, SOURCE,
-                    null, false);
+    private static void restoreCurrencies(MinecraftServer server, ServerPlayer onlineOwner, UUID owner,
+                                          Map<String, Double> oldBalances) {
+        for (Map.Entry<String, Double> kv : oldBalances.entrySet()) {
+            if (onlineOwner != null) {
+                CurrencyService.INSTANCE.set(onlineOwner, kv.getKey(), kv.getValue(), SOURCE, null, false);
+            } else {
+                CurrencyService.INSTANCE.set(server, owner, kv.getKey(), kv.getValue(), SOURCE, null, false);
+            }
         }
     }
 
-    private static int capacityUnits(IItemHandler handler, ItemStack prototype, int maxUnits) {
+    /** 联合模拟多物品写入同一输出容器的最大可容纳单位数(防多个获得物重复争抢同一空格)。 */
+    private static int capacityUnitsAll(IItemHandler handler, List<ItemStack> rewards, int maxUnits) {
         int low = 0;
         int high = maxUnits;
         while (low < high) {
-            int middle = low + (high - low + 1) / 2;
-            ItemStack stack = prototype.copy();
-            stack.setCount(prototype.getCount() * middle);
-            if (capacity(handler, stack) >= stack.getCount()) low = middle;
-            else high = middle - 1;
+            int mid = low + (high - low + 1) / 2;
+            if (canFitAllInHandler(handler, rewards, mid)) low = mid;
+            else high = mid - 1;
         }
         return low;
     }
 
-    private static int capacity(IItemHandler handler, ItemStack prototype) {
-        int remaining = prototype.getCount();
-        int accepted = 0;
-        for (int slot = 0; slot < handler.getSlots() && remaining > 0; slot++) {
-            ItemStack probe = prototype.copy();
-            probe.setCount(remaining);
-            ItemStack rest = handler.insertItem(slot, probe, true);
-            int count = remaining - rest.getCount();
-            accepted += count;
-            remaining -= count;
+    private static boolean canFitAllInHandler(IItemHandler handler, List<ItemStack> rewards, int units) {
+        int slots = handler.getSlots();
+        ItemStack[] sim = new ItemStack[slots];
+        int[] limits = new int[slots];
+        for (int i = 0; i < slots; i++) {
+            sim[i] = handler.getStackInSlot(i).copy();
+            limits[i] = handler.getSlotLimit(i);
         }
-        return accepted;
+        for (ItemStack proto : rewards) {
+            int rem = proto.getCount() * units;
+            int maxStack = proto.getMaxStackSize();
+            for (int i = 0; i < slots && rem > 0; i++) {
+                if (!sim[i].isEmpty() && sameItem(sim[i], proto)) {
+                    int cap = Math.min(limits[i], maxStack);
+                    int add = Math.min(rem, Math.max(0, cap - sim[i].getCount()));
+                    if (add > 0) {
+                        sim[i].grow(add);
+                        rem -= add;
+                    }
+                }
+            }
+            for (int i = 0; i < slots && rem > 0; i++) {
+                if (sim[i].isEmpty()) {
+                    ItemStack probe = proto.copy();
+                    probe.setCount(Math.min(rem, Math.min(limits[i], maxStack)));
+                    if (!handler.isItemValid(i, probe)) continue;
+                    sim[i] = probe;
+                    rem -= probe.getCount();
+                }
+            }
+            if (rem > 0) return false;
+        }
+        return true;
     }
 
     private static int countItems(IItemHandler handler, ItemStack target) {

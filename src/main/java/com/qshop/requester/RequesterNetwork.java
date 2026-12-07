@@ -1,13 +1,16 @@
 package com.qshop.requester;
 
 import com.qshop.api.CurrencyService;
+import com.qshop.currency.Currency;
 import com.qshop.currency.CurrencyRegistry;
 import com.qshop.data.QShopSavedData;
+import com.qshop.shop.CurrencyAmount;
 import com.qshop.shop.Shop;
 import com.qshop.shop.ShopEntry;
 import com.qshop.shop.ShopEntryType;
 import com.qshop.shop.ShopManager;
 import com.qshop.shop.ShopTab;
+import com.qshop.trade.DynamicPricingService;
 import com.qshop.trade.RequirementCheck;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -29,7 +32,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class RequesterNetwork {
-    private static final String PROTOCOL = "3";
+    private static final String PROTOCOL = "4";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(RequesterMod.MODID, "main"),
             () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -86,12 +89,30 @@ public final class RequesterNetwork {
                     }
                     ItemStack display = displayItem(entry);
                     String label = entry.displayNameOrItem();
-                    List<ItemStack> supplied = entry.type == ShopEntryType.SELL
-                            || (entry.type == ShopEntryType.COMMAND && !entry.item.isEmpty())
-                            ? List.of(entry.item) : entry.give;
+                    List<ItemStack> payItems = entry.effectivePayItems();
+                    List<ItemStack> rewardItems = entry.effectiveRewardItems();
+                    List<CurrencyAmount> payCurs = entry.effectivePayCurrencies();
+                    List<CurrencyAmount> rewCurs = entry.effectiveRewardCurrencies();
+                    String payCurSummary = formatDynamicCurrencies(player, shop, ti, ei, entry, payCurs, true);
+                    String rewCurSummary = formatDynamicCurrencies(player, shop, ti, ei, entry, rewCurs, false);
+                    double primaryPrice = entry.price;
+                    String primaryCurrencyName = CurrencyRegistry.displayName(entry.currencyId);
+                    if (!payCurs.isEmpty()) {
+                        CurrencyAmount first = payCurs.get(0);
+                        primaryPrice = DynamicPricingService.currentUnitPrice(
+                                player.getServer(), player.getUUID(), shop, ti, ei, entry,
+                                first.currencyId(), first.amount(), true);
+                        primaryCurrencyName = CurrencyRegistry.displayName(first.currencyId());
+                    } else if (!rewCurs.isEmpty()) {
+                        CurrencyAmount first = rewCurs.get(0);
+                        primaryPrice = DynamicPricingService.currentUnitPrice(
+                                player.getServer(), player.getUUID(), shop, ti, ei, entry,
+                                first.currencyId(), first.amount(), false);
+                        primaryCurrencyName = CurrencyRegistry.displayName(first.currencyId());
+                    }
                     targets.add(new TargetInfo(shop.id, shop.displayNameOrId(), ti, tab.name,
-                            ei, entry.type, label, display.copy(), copy(supplied), copy(entry.receive),
-                            entry.price, CurrencyRegistry.displayName(entry.currencyId)));
+                            ei, entry.type, label, display.copy(), copy(payItems), copy(rewardItems),
+                            primaryPrice, primaryCurrencyName, payCurSummary, rewCurSummary));
                 }
             }
         }
@@ -113,56 +134,46 @@ public final class RequesterNetwork {
         return stacks.stream().map(ItemStack::copy).toList();
     }
 
-    private static boolean validEntry(ShopEntry entry) {
-        if (entry == null || !Double.isFinite(entry.price) || entry.price < 0) return false;
-        boolean usesCurrency = entry.type == ShopEntryType.BUY
-                || entry.type == ShopEntryType.SELL
-                || entry.type == ShopEntryType.BARTER
-                || (entry.type == ShopEntryType.COMMAND && entry.item.isEmpty());
-        if (usesCurrency && entry.price > 0
-                && (entry.currencyId == null || entry.currencyId.isBlank())) return false;
-        return switch (entry.type) {
-            case BUY, SELL -> !entry.item.isEmpty() && entry.item.getCount() > 0;
-            case BARTER -> validStacks(entry.give) && validStacks(entry.receive);
-            case COMMAND -> !entry.commands.isEmpty() || !entry.item.isEmpty() || entry.price > 0;
-        };
+    private static String formatDynamicCurrencies(ServerPlayer player, Shop shop, int tabIndex, int entryIndex,
+                                                  ShopEntry entry, List<CurrencyAmount> list, boolean isPaySide) {
+        if (list.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) sb.append(" + ");
+            CurrencyAmount ca = list.get(i);
+            double current = DynamicPricingService.currentUnitPrice(
+                    player.getServer(), player.getUUID(), shop, tabIndex, entryIndex, entry,
+                    ca.currencyId(), ca.amount(), isPaySide);
+            Currency c = CurrencyRegistry.get(ca.currencyId());
+            if (c != null && c.hasSymbol()) {
+                String num = c.formatNumber(current, false);
+                String sep = c.symbolSpace ? " " : "";
+                sb.append(c.symbolPosition == Currency.SymbolPosition.PREFIX
+                        ? c.symbol + sep + num : num + sep + c.symbol);
+            } else {
+                sb.append(CurrencyRegistry.formatWithUnit(ca.currencyId(), current, false));
+            }
+        }
+        return sb.toString();
     }
 
-    private static boolean validStacks(List<ItemStack> stacks) {
-        return stacks != null && !stacks.isEmpty()
-                && stacks.stream().allMatch(stack -> stack != null && !stack.isEmpty()
-                && stack.getCount() > 0);
+    private static boolean validEntry(ShopEntry entry) {
+        return entry != null && !entry.isEmptyTrade();
     }
 
     private static ItemStack displayItem(ShopEntry entry) {
         if (!entry.displayItem.isEmpty()) return entry.displayItem.copy();
-        if (!entry.item.isEmpty()) return entry.item.copy();
-        if (!entry.receive.isEmpty()) return entry.receive.get(0).copy();
-        if (!entry.give.isEmpty()) return entry.give.get(0).copy();
+        var ri = entry.effectiveRewardItems();
+        if (!ri.isEmpty()) return ri.get(0).copy();
+        var pi = entry.effectivePayItems();
+        if (!pi.isEmpty()) return pi.get(0).copy();
         return Items.COMMAND_BLOCK.getDefaultInstance();
-    }
-
-    private static int itemsPerUnit(ShopEntry entry) {
-        return switch (entry.type) {
-            case BARTER -> entry.receive.stream().mapToInt(ItemStack::getCount).sum();
-            case COMMAND -> entry.item.isEmpty() ? 1 : entry.item.getCount();
-            default -> entry.item.getCount();
-        };
     }
 
     private static boolean available(ServerPlayer player, Shop shop, int tabIndex,
                                      int entryIndex, ShopEntry entry) {
         if (!RequirementCheck.satisfied(player, entry)) return false;
-        boolean usesCurrency = entry.type == ShopEntryType.BUY
-                || entry.type == ShopEntryType.SELL
-                || entry.type == ShopEntryType.BARTER
-                || (entry.type == ShopEntryType.COMMAND && entry.item.isEmpty());
-        if (usesCurrency && entry.price > 0
-                && (entry.currencyId == null || entry.currencyId.isBlank())) {
-            return false;
-        }
-        int itemsPerUnit = itemsPerUnit(entry);
-        if (itemsPerUnit <= 0) return false;
+        if (entry.isEmptyTrade()) return false;
         String key = entry.uuid != null && !entry.uuid.isEmpty()
                 ? shop.id + "|" + entry.uuid
                 : shop.id + "|" + tabIndex + "|" + entryIndex;
@@ -309,14 +320,19 @@ public final class RequesterNetwork {
         public final List<ItemStack> receive;
         public final double price;
         public final String currency;
+        public final String payCurrencySummary;
+        public final String rewardCurrencySummary;
 
         public TargetInfo(String shopId, String shopName, int tabIndex, String tabName,
                           int entryIndex, ShopEntryType type, String label, ItemStack display,
-                          List<ItemStack> give, List<ItemStack> receive, double price, String currency) {
+                          List<ItemStack> give, List<ItemStack> receive, double price, String currency,
+                          String payCurrencySummary, String rewardCurrencySummary) {
             this.shopId = shopId; this.shopName = shopName; this.tabIndex = tabIndex;
             this.tabName = tabName; this.entryIndex = entryIndex; this.type = type;
             this.label = label; this.display = display; this.give = give; this.receive = receive;
             this.price = price; this.currency = currency == null ? "" : currency;
+            this.payCurrencySummary = payCurrencySummary == null ? "" : payCurrencySummary;
+            this.rewardCurrencySummary = rewardCurrencySummary == null ? "" : rewardCurrencySummary;
         }
 
         private void encode(FriendlyByteBuf b) {
@@ -325,6 +341,8 @@ public final class RequesterNetwork {
             b.writeEnum(type); b.writeUtf(label == null ? "" : label, 128); b.writeItem(display);
             writeStacks(b, give); writeStacks(b, receive); b.writeDouble(price);
             b.writeUtf(currency, 64);
+            b.writeUtf(payCurrencySummary, 256);
+            b.writeUtf(rewardCurrencySummary, 256);
         }
 
         private static TargetInfo decode(FriendlyByteBuf b) {
@@ -334,7 +352,8 @@ public final class RequesterNetwork {
             String label = b.readUtf(128); ItemStack display = b.readItem();
             List<ItemStack> give = readStacks(b); List<ItemStack> receive = readStacks(b);
             return new TargetInfo(shopId, shopName, tabIndex, tabName, entryIndex, type, label,
-                    display, give, receive, b.readDouble(), b.readUtf(64));
+                    display, give, receive, b.readDouble(), b.readUtf(64),
+                    b.readUtf(256), b.readUtf(256));
         }
     }
 

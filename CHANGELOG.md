@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.0.0] - 2026-12-08
+
+### Added
+
+- Full compatibility with QShop 2.0.0: supports multi-item and multi-currency trades, dynamic pricing (real-time price settlement and trade-count volume tracking), currency symbols, and QShop's `enableDecimalCurrency` setting.
+
+### Changed
+
+- Updated required QShop dependency range to `[2.0.0,3.0)` and bumped the network protocol version to `5`.
+- Upgraded NeoForge 1.21.1 trading backend to `QShopAddonApi#trade` with 2-line target details display.
+
+### Fixed
+
+- Fixed the settings tab background layout (`owner_background.png` alignment and item-tab background guard).
+
+### 中文
+
+- 全面适配 QShop 2.0.0：支持多物品与多货币交易、动态价格（实时动态价结算与按交易次数累计）、货币符号及 `enableDecimalCurrency` 小数开关。
+- 依赖的 QShop 版本范围更新为 `[2.0.0,3.0)`，网络协议升级至 `5`。
+- 修复设置页背景布局异常问题（`owner_background.png` 尺寸对齐与物品页背景保护）。
+
 ## [1.6.1] - 2026-12-07
 
 ### Fixed

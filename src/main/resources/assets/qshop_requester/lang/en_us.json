@@ -57,5 +57,6 @@
   "qshop_requester.jade.enabled": "Enabled",
   "qshop_requester.jade.disabled": "Disabled",
   "qshop_requester.jade.countdown": "Next request: %s",
-  "config.jade.plugin_qshop_requester.work_state": "Show requester work state"
+  "config.jade.plugin_qshop_requester.work_state": "Show requester work state",
+  "qshop_requester.jade.powered": "Redstone off"
 }

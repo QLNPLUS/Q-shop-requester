@@ -52,10 +52,13 @@ public final class RequesterBlockEntity extends BlockEntity {
     }
 
     private static int tickInvocationCount = 0;
+    private boolean powered = false;
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, RequesterBlockEntity box) {
-        if (!(level.getServer() != null) || level.isClientSide || !box.enabled
-                || level.hasNeighborSignal(pos)) return;
+        if (!(level.getServer() != null) || level.isClientSide) return;
+        // 每 tick 记录红石状态，Jade 面板直接读这个字段，避免再去触碰 level。
+        box.powered = level.hasNeighborSignal(pos);
+        if (!box.enabled || box.powered) return;
         long now = level.getGameTime();
         if (box.nextTradeTick < 0L) {
             box.nextTradeTick = now + box.intervalTicks;
@@ -77,6 +80,7 @@ public final class RequesterBlockEntity extends BlockEntity {
     public boolean showActionBarNotification() { return actionBarNotifications; }
     public boolean showChatNotification() { return chatNotifications; }
     public boolean enabled() { return enabled; }
+    public boolean powered() { return powered; }
     public boolean ownerOnlyOpen() { return ownerOnlyOpen; }
     public String shopId() { return shopId; }
     public int tabIndex() { return tabIndex; }

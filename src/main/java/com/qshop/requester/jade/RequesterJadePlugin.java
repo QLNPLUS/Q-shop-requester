@@ -55,6 +55,7 @@ public class RequesterJadePlugin implements IWailaPlugin {
             if (blockEntity instanceof RequesterBlockEntity box) {
                 data.putBoolean("enabled", box.enabled());
                 data.putInt("intervalTicks", box.intervalTicks());
+                data.putBoolean("powered", box.powered());
 
                 // 计算剩余时间（tick）：尚未开始计时或刚刚触发时，回退成一个完整间隔，
                 // 这样玩家总能看到倒计时，而不是一行空着的面板。
@@ -89,12 +90,20 @@ public class RequesterJadePlugin implements IWailaPlugin {
             }
 
             boolean enabled = data.getBoolean("enabled");
+            boolean powered = data.getBoolean("powered");
             IThemeHelper theme = IThemeHelper.get();
 
             // 用颜色标记工作状态
-            Component statusText = enabled
-                    ? theme.success(Component.translatable("qshop_requester.jade.enabled"))
-                    : theme.danger(Component.translatable("qshop_requester.jade.disabled"));
+            Component statusText;
+            if (powered) {
+                // 红石信号关停：红色，提醒玩家这不是配置里的禁用，而是被充能挂起
+                statusText = Component.translatable("qshop_requester.jade.powered")
+                        .withStyle(net.minecraft.ChatFormatting.RED);
+            } else {
+                statusText = enabled
+                        ? theme.success(Component.translatable("qshop_requester.jade.enabled"))
+                        : theme.danger(Component.translatable("qshop_requester.jade.disabled"));
+            }
 
             tooltip.add(Component.translatable("qshop_requester.jade.working", statusText));
 

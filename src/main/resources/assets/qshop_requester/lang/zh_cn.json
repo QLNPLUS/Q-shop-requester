@@ -57,5 +57,6 @@
   "qshop_requester.jade.enabled": "启用",
   "qshop_requester.jade.disabled": "禁用",
   "qshop_requester.jade.countdown": "下次请求: %s",
-  "config.jade.plugin_qshop_requester.work_state": "显示收购箱工作状态"
+  "config.jade.plugin_qshop_requester.work_state": "显示收购箱工作状态",
+  "qshop_requester.jade.powered": "红石关停"
 }

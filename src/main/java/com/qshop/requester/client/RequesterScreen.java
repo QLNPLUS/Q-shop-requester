@@ -1,6 +1,7 @@
 package com.qshop.requester.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.qshop.api.CurrencyMath;
 import com.qshop.requester.RequesterMenu;
 import com.qshop.requester.RequesterMod;
 import com.qshop.requester.RequesterNetwork;
@@ -132,8 +133,11 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             }
         }
         // The texture controls the two 4x3 container layout; do not cover its
-        // middle area in code.
-        RequesterTextures.background(g, leftPos, topPos);
+        // middle area in code. Only draw it on the items tab so it never peeks
+        // behind the opaque settings background.
+        if (tab == 0) {
+            RequesterTextures.background(g, leftPos, topPos);
+        }
     }
 
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float partial) {
@@ -287,8 +291,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             g.renderItem(selected.display, infoX, infoY);
             drawScrollingText(g, selected.label, infoX + 22, infoY + 3, 138);
             List<String> details = targetDetails(selected);
-            for (int i = 0; i < details.size() && i < 3; i++) {
-                drawScrollingText(g, details.get(i), infoX + 22, infoY + 17 + i * 14, 138);
+            for (int i = 0; i < details.size() && i < 2; i++) {
+                drawScrollingText(g, details.get(i), infoX + 22, infoY + 14 + i * 11, 138);
             }
         }
 
@@ -354,24 +358,29 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private List<String> targetDetails(RequesterNetwork.TargetInfo target) {
-        return switch (target.type) {
-            case BUY -> List.of(Component.translatable("qshop_requester.entry.buy").getString()
-                    + ": " + formatPrice(target));
-            case SELL -> List.of(Component.translatable("qshop_requester.entry.sell").getString()
-                    + ": " + formatPrice(target),
-                    Component.translatable("qshop_requester.need").getString()
-                            + stacksLabel(target.give));
-            case BARTER -> List.of(Component.translatable("qshop_requester.need").getString()
-                            + stacksLabel(target.give),
-                    Component.translatable("qshop_requester.receive").getString()
-                            + stacksLabel(target.receive));
-            case COMMAND -> target.give.isEmpty() && target.receive.isEmpty()
-                    ? List.of(target.price > 0 ? formatPrice(target)
-                            : Component.translatable("qshop_requester.entry.command").getString())
-                    : List.of(Component.translatable("qshop_requester.need").getString()
-                            + stacksLabel(target.give),
-                    Component.translatable("qshop_requester.entry.command").getString());
-        };
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        String payText = joinParts(stacksLabel(target.give), target.payCurrencySummary);
+        String rewText = joinParts(stacksLabel(target.receive), target.rewardCurrencySummary);
+        if (target.type == com.qshop.shop.ShopEntryType.COMMAND) {
+            rewText = joinParts(rewText, Component.translatable("qshop_requester.entry.command").getString());
+        }
+        if (!payText.isEmpty()) {
+            lines.add(Component.translatable("qshop_requester.need").getString() + payText);
+        }
+        if (!rewText.isEmpty()) {
+            lines.add(Component.translatable("qshop_requester.receive").getString() + rewText);
+        }
+        if (lines.isEmpty()) {
+            lines.add(formatPrice(target));
+        }
+        return lines;
+    }
+
+    private static String joinParts(String a, String b) {
+        boolean hasA = a != null && !a.isBlank();
+        boolean hasB = b != null && !b.isBlank();
+        if (hasA && hasB) return a + " + " + b;
+        return hasA ? a : (hasB ? b : "");
     }
 
     private String stacksLabel(List<ItemStack> stacks) {
@@ -445,9 +454,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private String formatPrice(RequesterNetwork.TargetInfo target) {
-        String price = Math.abs(target.price - Math.rint(target.price)) < 0.000001D
-                ? String.format(java.util.Locale.ROOT, "%.0f", target.price)
-                : String.format(java.util.Locale.ROOT, "%.2f", target.price);
+        String price = CurrencyMath.formatNumber(target.price);
         return price + (target.currency.isBlank() ? "" : " " + target.currency);
     }
 

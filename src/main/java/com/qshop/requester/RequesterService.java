@@ -137,7 +137,12 @@ public final class RequesterService {
         List<ItemStack> rewardItems = TradeService.mergeItems(entry.effectiveRewardItems());
         List<CurrencyAmount> rewardCurrencies = TradeService.mergeCurrencies(entry.effectiveRewardCurrencies());
 
-        long startDynamicVol = DynamicPricingService.getVolume(server, owner, shop, tabIndex, entryIndex, entry);
+        // Use the same native pricing side, starting volume and market multiplier for the whole cycle.
+        var quote = DynamicPricingService.capture(server, owner, shop, tabIndex, entryIndex, entry);
+        if (!quote.ready()) {
+            return TradeResult.failure(TradeResult.Status.FAILED, UNITS_PER_CYCLE,
+                    "Market history is catching up; retry on the next requester cycle");
+        }
 
         // ---- 校验供给物品、支付货币(含动态价格)与输出容器空间 ----
         for (ItemStack pi : payItems) {
@@ -147,8 +152,7 @@ public final class RequesterService {
 
         for (CurrencyAmount pc : payCurrencies) {
             double bal = balance(server, onlineOwner, owner, pc.currencyId());
-            int byBalance = DynamicPricingService.maxAffordableUnits(
-                    entry, pc.currencyId(), bal, pc.amount(), startDynamicVol, units);
+            int byBalance = quote.affordable(pc.currencyId(), bal, pc.amount(), units);
             units = Math.min(units, byBalance);
         }
         if (units <= 0) return failure(TradeResult.Status.NOT_ENOUGH_CURRENCY);
@@ -166,8 +170,7 @@ public final class RequesterService {
         // ---- 原子扣除支付货币 ----
         for (CurrencyAmount pc : payCurrencies) {
             oldBalances.putIfAbsent(pc.currencyId(), balance(server, onlineOwner, owner, pc.currencyId()));
-            double cost = DynamicPricingService.totalCurrencyAmount(
-                    entry, pc.currencyId(), pc.amount(), true, startDynamicVol, units);
+            double cost = quote.total(pc.currencyId(), pc.amount(), true, units);
             if (primaryTotalPrice == 0D) primaryTotalPrice = cost;
             if (cost > CurrencyMath.EPSILON
                     && !withdraw(server, onlineOwner, owner, pc.currencyId(), cost, box.getBlockPos())) {
@@ -200,8 +203,7 @@ public final class RequesterService {
         // ---- 发放获得货币 ----
         for (CurrencyAmount rc : rewardCurrencies) {
             oldBalances.putIfAbsent(rc.currencyId(), balance(server, onlineOwner, owner, rc.currencyId()));
-            double gain = DynamicPricingService.totalCurrencyAmount(
-                    entry, rc.currencyId(), rc.amount(), false, startDynamicVol, units);
+            double gain = quote.total(rc.currencyId(), rc.amount(), false, units);
             if (primaryTotalPrice == 0D) primaryTotalPrice = gain;
             if (gain > CurrencyMath.EPSILON
                     && !deposit(server, onlineOwner, owner, rc.currencyId(), gain, box.getBlockPos())) {
@@ -219,9 +221,11 @@ public final class RequesterService {
             return failure(TradeResult.Status.FAILED);
         }
 
-        DynamicPricingService.recordVolume(server, owner, shop, tabIndex, entryIndex, entry, units);
+        DynamicPricingService.recordVolume(server, owner, shop, tabIndex, entryIndex, entry, units, quote);
         if (entry.dynamicPricing != null && entry.dynamicPricing.isActive()
-                && entry.dynamicPricing.scope == DynamicPricing.Scope.GLOBAL) {
+                && (entry.dynamicPricing.scope == DynamicPricing.Scope.GLOBAL
+                || entry.dynamicPricing.hasRandomVolumeImpact()
+                || (entry.dynamicPricing.isRandomMode() && entry.dynamicPricing.randomV2))) {
             ShopManager.broadcastShopUpdate(shop);
         }
 

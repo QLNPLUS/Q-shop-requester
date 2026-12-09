@@ -2,6 +2,14 @@
 
 Release notes are grouped by Minecraft loader when a release supports both Forge and NeoForge.
 
+## Unreleased
+
+- Forge 1.20.1 / NeoForge 1.21.1: Requester now uses one authoritative QShop quote for affordability, settlement and market volume in offline and command-backed trades. The market must be ready before items, balances or limits can change.
+- These builds require QShop 2.2.0 or later (below 3.0). Earlier QShop versions do not supply the quote API. Existing Requester block settings, player data and packet protocol are unchanged.
+
+- Forge 1.20.1 / NeoForge 1.21.1：离线及带指令的交易以同一次 QShop 报价检查余额、结算并记录成交量；市场追赶历史周期时不扣钱、不扣物品，也不计入限购。
+- 修复版需要 QShop 2.2.0 或更高版本（低于 3.0）。旧版 QShop 不提供此报价接口。收购箱设置、玩家数据与通信协议不变。
+
 ## [2.0.0] - 2026-12-08
 
 ### Added

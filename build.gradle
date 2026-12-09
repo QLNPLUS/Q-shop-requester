@@ -34,7 +34,7 @@ repositories {
 }
 
 def qshopJar = providers.gradleProperty('qshopJar')
-        .orElse('../../q_shop/neoforge-1.21.1/build/libs/qshop-neoforge-1.21.1-2.0.0.jar')
+        .orElse('../../q_shop/neoforge-1.21.1/build/libs/qshop-neoforge-1.21.1-2.2.0.jar')
 
 dependencies {
     compileOnly files(qshopJar.get())

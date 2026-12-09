@@ -1,12 +1,18 @@
 # Changelog
 
-## Unreleased
+## [2.0.1] - 2026-12-09
 
-- Forge 1.20.1 / NeoForge 1.21.1: Requester now uses one authoritative QShop quote for affordability, settlement and market volume in offline and command-backed trades. The market must be ready before items, balances or limits can change.
-- These builds require QShop 2.2.0 or later (below 3.0). Earlier QShop versions do not supply the quote API. Existing Requester block settings, player data and packet protocol are unchanged.
+### Fixed
 
-- Forge 1.20.1 / NeoForge 1.21.1：离线及带指令的交易以同一次 QShop 报价检查余额、结算并记录成交量；市场追赶历史周期时不扣钱、不扣物品，也不计入限购。
-- 修复版需要 QShop 2.2.0 或更高版本（低于 3.0）。旧版 QShop 不提供此报价接口。收购箱设置、玩家数据与通信协议不变。
+- Forge 1.20.1 / NeoForge 1.21.1: offline and command-backed Requester trades use the same live QShop quote for affordability, payment or payout, and market volume. Random Market V2 no longer settles at the base price after the market has moved.
+- If funds are insufficient at the live quote, or the market is still catching up, the Requester does not deduct items or currency or record a purchase against limits.
+- Requires QShop 2.2.0 or later, below 3.0. Existing Requester block settings, player data, and packet protocol are unchanged.
+
+### 修复
+
+- Forge 1.20.1 / NeoForge 1.21.1：离线及带指令的收购箱交易使用同一次 QShop 实时报价检查余额、扣款或发放货币，并记录成交量。随机市场 V2 波动后，不再按基础价结算。
+- 余额不足以支付实时报价，或市场仍在补算时，不扣除物品或货币，也不累计限购次数。
+- 需要 QShop 2.2.0 或更高版本（低于 3.0）。收购箱设置、玩家数据与通信协议不变。
 
 ## [2.0.0] - 2026-12-08
 

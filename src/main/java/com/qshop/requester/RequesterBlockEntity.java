@@ -90,7 +90,7 @@ public final class RequesterBlockEntity extends BlockEntity {
     private RequesterTarget legacyTarget() {
         if (!shopUuid.isBlank() || !tabUuid.isBlank() || !entryUuid.isBlank() || legacyShopId.isBlank()) return null;
         Shop shop = ShopManager.get(legacyShopId);
-        if (shop == null || !legacyShopId.equals(shop.id) || shop.uuid == null
+        if (shop == null || shop.uuid == null
                 || legacyTabIndex < 0 || legacyTabIndex >= shop.tabs.size()) return null;
         var tab = shop.tabs.get(legacyTabIndex);
         if (legacyEntryIndex < 0 || legacyEntryIndex >= tab.entries.size()) return null;

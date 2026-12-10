@@ -75,3 +75,24 @@ publishing {
         register('mavenJava', MavenPublication) { from components.java }
     }
 }
+
+sourceSets.test {
+    // Standalone native-registry fixtures need the same Minecraft mappings and local QShop APIs.
+    compileClasspath += sourceSets.main.compileClasspath
+}
+
+tasks.register('requesterNeoParityCheck', JavaExec) {
+    group = 'verification'
+    description = 'Checks native NeoForge picker codecs, UUID routing, and UI geometry.'
+    dependsOn tasks.named('testClasses'), tasks.named('createMinecraftArtifacts')
+    classpath = sourceSets.test.output + sourceSets.main.output + sourceSets.main.compileClasspath +
+            files(layout.buildDirectory.file('moddev/artifacts/neoforge-21.1.248-client-extra-aka-minecraft-resources.jar'))
+    workingDir = new File(buildDir, "requester-native-verification")
+    doFirst { workingDir.mkdirs() }
+    mainClass.set('com.qshop.requester.NeoRequesterParityAcceptance')
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) })
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('requesterNeoParityCheck')
+}

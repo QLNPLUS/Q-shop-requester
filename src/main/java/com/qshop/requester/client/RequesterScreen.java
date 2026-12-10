@@ -13,6 +13,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -142,7 +143,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
 
     public void applyState(RequesterNetwork.State next) {
         state = next;
-        menu.setSettings(next.interval(), next.actionBar(), next.chat(), next.enabled(), next.ownerOnly(), "", 0, 0);
+        menu.setSettings(next.interval(), next.actionBar(), next.chat(), next.enabled(), next.ownerOnly(), "", "", "");
         menu.setOwnerData(next.owner(), next.ownerName());
         if (!intervalDirty || !canEdit()) refreshIntervalInput();
         if (intervalInput != null) intervalInput.setEditable(canEdit());
@@ -189,14 +190,18 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
                 layoutY(RequesterLayoutDebug.Widget.ITEM_INVENTORY, inventoryLabelY - 1), DARK, false);
     }
 
+    @Override public void renderBackground(GuiGraphics g, int mx, int my, float partial) {
+        g.fill(0, 0, width, height, 0x66000000);
+        renderBg(g, partial, mx, my);
+    }
+
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
         syncInputPosition();
-        renderBackground(g);
         if (tab == 0) {
             super.render(g, mx, my, partial);
             flushAll(g);
         } else {
-            renderBg(g, partial, mx, my);
+            renderBackground(g, mx, my, partial);
             g.flush();
         }
 
@@ -360,11 +365,11 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private void drawAvatar(GuiGraphics g, int x, int y, UUID owner) {
-        ResourceLocation skin = ResourceLocation.fromNamespaceAndPath(
-                "minecraft", "textures/entity/steve.png");
+        ResourceLocation skin = owner == null ? DefaultPlayerSkin.getDefaultTexture()
+                : DefaultPlayerSkin.get(owner).texture();
         if (owner != null && Minecraft.getInstance().getConnection() != null) {
             PlayerInfo info = Minecraft.getInstance().getConnection().getPlayerInfo(owner);
-            if (info != null) skin = info.getSkinLocation();
+            if (info != null) skin = info.getSkin().texture();
         }
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, skin);

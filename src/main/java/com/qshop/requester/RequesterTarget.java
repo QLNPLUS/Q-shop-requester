@@ -6,6 +6,7 @@ import com.qshop.shop.ShopManager;
 import com.qshop.shop.ShopTab;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 /** Resolved live Q-shop target; the UUIDs are the persistent identity. */
 public record RequesterTarget(Shop shop, ShopTab tab, ShopEntry entry,
@@ -13,10 +14,10 @@ public record RequesterTarget(Shop shop, ShopTab tab, ShopEntry entry,
     static boolean supported(ShopEntry entry) { return entry != null && !entry.isEmptyTrade(); }
 
     @Nullable
-    private static Shop uniqueShop(String canonical) {
+    private static Shop uniqueShop(List<Shop> shops, String canonical) {
         if (canonical == null) return null;
         Shop result = null;
-        for (Shop shop : ShopManager.all()) {
+        for (Shop shop : shops) {
             if (shop.uuid == null || !canonical.equals(shop.uuid.toString())) continue;
             if (result != null) return null;
             result = shop;
@@ -28,13 +29,18 @@ public record RequesterTarget(Shop shop, ShopTab tab, ShopEntry entry,
     static RequesterTarget stable(String shopId, String tabUuid, String entryUuid) {
         Shop shop = ShopManager.get(shopId);
         if (shop == null || !shopId.equals(shop.id) || shop.uuid == null
-                || uniqueShop(shop.uuid.toString()) != shop) return null;
+                || uniqueShop(ShopManager.all(), shop.uuid.toString()) != shop) return null;
         return within(shop, tabUuid, entryUuid);
     }
 
     @Nullable
     public static RequesterTarget resolve(String shopUuid, String tabUuid, String entryUuid) {
-        Shop shop = uniqueShop(RequesterPickerRules.canonicalStoredId(shopUuid));
+        return resolveIn(ShopManager.all(), shopUuid, tabUuid, entryUuid);
+    }
+
+    @Nullable
+    static RequesterTarget resolveIn(List<Shop> shops, String shopUuid, String tabUuid, String entryUuid) {
+        Shop shop = uniqueShop(shops, RequesterPickerRules.canonicalStoredId(shopUuid));
         return within(shop, RequesterPickerRules.canonicalStoredId(tabUuid),
                 RequesterPickerRules.canonicalStoredId(entryUuid));
     }

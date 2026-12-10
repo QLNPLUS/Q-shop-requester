@@ -10,27 +10,43 @@ import javax.annotation.Nullable;
 /** Resolved live Q-shop target; the UUIDs are the persistent identity. */
 public record RequesterTarget(Shop shop, ShopTab tab, ShopEntry entry,
                               int tabIndex, int entryIndex) {
+    static boolean supported(ShopEntry entry) { return entry != null && !entry.isEmptyTrade(); }
+
     @Nullable
-    public static RequesterTarget resolve(String shopUuid, String tabUuid, String entryUuid) {
-        if (isBlank(shopUuid) || isBlank(tabUuid) || isBlank(entryUuid)) return null;
-        Shop shop = ShopManager.byUuid(shopUuid);
-        if (shop == null) return null;
-        shop.ensureTabs();
-        for (int tabIndex = 0; tabIndex < shop.tabs.size(); tabIndex++) {
-            ShopTab tab = shop.tabs.get(tabIndex);
-            if (!tabUuid.equals(tab.uuid)) continue;
-            for (int entryIndex = 0; entryIndex < tab.entries.size(); entryIndex++) {
-                ShopEntry entry = tab.entries.get(entryIndex);
-                if (entryUuid.equals(entry.uuid)) {
-                    return new RequesterTarget(shop, tab, entry, tabIndex, entryIndex);
-                }
-            }
-            return null;
+    private static Shop uniqueShop(String canonical) {
+        if (canonical == null) return null;
+        Shop result = null;
+        for (Shop shop : ShopManager.all()) {
+            if (shop.uuid == null || !canonical.equals(shop.uuid.toString())) continue;
+            if (result != null) return null;
+            result = shop;
         }
-        return null;
+        return result;
     }
 
-    private static boolean isBlank(String value) {
-        return value == null || value.isBlank();
+    @Nullable
+    static RequesterTarget stable(String shopId, String tabUuid, String entryUuid) {
+        Shop shop = ShopManager.get(shopId);
+        if (shop == null || !shopId.equals(shop.id) || shop.uuid == null
+                || uniqueShop(shop.uuid.toString()) != shop) return null;
+        return within(shop, tabUuid, entryUuid);
     }
+
+    @Nullable
+    public static RequesterTarget resolve(String shopUuid, String tabUuid, String entryUuid) {
+        Shop shop = uniqueShop(RequesterPickerRules.canonicalStoredId(shopUuid));
+        return within(shop, RequesterPickerRules.canonicalStoredId(tabUuid),
+                RequesterPickerRules.canonicalStoredId(entryUuid));
+    }
+
+    @Nullable
+    private static RequesterTarget within(Shop shop, String tabUuid, String entryUuid) {
+        if (shop == null) return null;
+        int ti = RequesterPickerRules.uniqueIndex(shop.tabs, t -> t.uuid, tabUuid);
+        if (ti < 0) return null;
+        ShopTab tab = shop.tabs.get(ti);
+        int ei = RequesterPickerRules.uniqueIndex(tab.entries, e -> e.uuid, entryUuid);
+        return ei < 0 ? null : new RequesterTarget(shop, tab, tab.entries.get(ei), ti, ei);
+    }
+
 }

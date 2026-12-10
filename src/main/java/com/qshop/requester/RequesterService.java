@@ -15,7 +15,6 @@ import com.qshop.shop.ShopEntry;
 import com.qshop.shop.ShopEntryType;
 import com.qshop.shop.ShopManager;
 import com.qshop.trade.DynamicPricingService;
-import com.qshop.trade.RequirementCheck;
 import com.qshop.trade.TradeService;
 import com.qshop.wallet.IWallet;
 import com.qshop.wallet.WalletCapability;
@@ -58,7 +57,6 @@ public final class RequesterService {
     private RequesterService() {}
 
     public static void request(RequesterBlockEntity box) {
-        box.migrateLegacyTarget();
         if (box.owner() == null || box.getLevel() == null || box.getLevel().getServer() == null) return;
         MinecraftServer server = box.getLevel().getServer();
         ServerPlayer owner = server.getPlayerList().getPlayer(box.owner());
@@ -78,15 +76,11 @@ public final class RequesterService {
         MinecraftServer server = owner.getServer();
         Shop shop = target.shop();
         ShopEntry entry = target.entry();
-        if (!validEntry(entry)) {
-            notifyFailure(box, owner, failureReason(TradeResult.Status.UNSUPPORTED_ENTRY));
-            return;
-        }
-        if (!RequirementCheck.satisfied(owner, entry)) {
+        if (!RequesterQShopBridge.visible(server, owner.getUUID(), target)) {
             notifyFailure(box, owner, failureReason(TradeResult.Status.REQUIREMENTS_NOT_MET));
             return;
         }
-
+        box.migrateLegacyTarget();
         TradeResult result;
         if (entry.commands.isEmpty() && entry.type != ShopEntryType.COMMAND) {
             result = QShopAddonApi.trade(owner, box.supplied(), box.purchased(), shop.id,
@@ -100,13 +94,13 @@ public final class RequesterService {
     }
 
     private static TradeResult tradeOffline(RequesterBlockEntity box, MinecraftServer server, UUID owner) {
-        box.migrateLegacyTarget();
         RequesterTarget target = box.resolveTarget();
         if (target == null) return failure(TradeResult.Status.ENTRY_NOT_FOUND);
-        Shop shop = target.shop();
-        ShopEntry entry = target.entry();
-        if (!validEntry(entry)) return failure(TradeResult.Status.UNSUPPORTED_ENTRY);
-        return tradeWithHandlers(box, server, null, owner, shop, entry,
+        if (!RequesterQShopBridge.visible(server, owner, target)) {
+            return failure(TradeResult.Status.REQUIREMENTS_NOT_MET);
+        }
+        box.migrateLegacyTarget();
+        return tradeWithHandlers(box, server, null, owner, target.shop(), target.entry(),
                 target.tabIndex(), target.entryIndex());
     }
 
@@ -309,10 +303,6 @@ public final class RequesterService {
                 }
             }
         }
-    }
-
-    private static boolean validEntry(ShopEntry entry) {
-        return entry != null && !entry.isEmptyTrade();
     }
 
     private static int itemsPerUnit(ShopEntry entry) {

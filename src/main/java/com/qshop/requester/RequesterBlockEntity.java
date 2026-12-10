@@ -81,30 +81,34 @@ public final class RequesterBlockEntity extends BlockEntity {
     public String tabUuid() { return tabUuid; }
     public String entryUuid() { return entryUuid; }
 
-    /** Convert the old index-based target once Q-shop has loaded its live data. */
-    public boolean migrateLegacyTarget() {
-        if (!shopUuid.isBlank() || !tabUuid.isBlank() || !entryUuid.isBlank()
-                || legacyShopId.isBlank()) return false;
-        Shop shop = ShopManager.get(legacyShopId);
-        if (shop == null) return false;
-        shop.ensureTabs();
-        if (legacyTabIndex < 0 || legacyTabIndex >= shop.tabs.size()) return false;
-        var tab = shop.tabs.get(legacyTabIndex);
-        if (legacyEntryIndex < 0 || legacyEntryIndex >= tab.entries.size()) return false;
-        var entry = tab.entries.get(legacyEntryIndex);
-        tab.ensureUuid();
-        entry.ensureUuid();
-        shopUuid = shop.uuid == null ? "" : shop.uuid.toString();
-        tabUuid = tab.uuid;
-        entryUuid = entry.uuid;
-        legacyShopId = "";
-        legacyTabIndex = 0;
-        legacyEntryIndex = 0;
-        setChanged();
-        return true;
+    public boolean hasConfiguredTarget() {
+        return !shopUuid.isBlank() || !tabUuid.isBlank() || !entryUuid.isBlank() || !legacyShopId.isBlank();
     }
 
+    /** Resolve old index data only if it has never had a stable tuple; reads do not rewrite the box. */
+    @Nullable
+    private RequesterTarget legacyTarget() {
+        if (!shopUuid.isBlank() || !tabUuid.isBlank() || !entryUuid.isBlank() || legacyShopId.isBlank()) return null;
+        Shop shop = ShopManager.get(legacyShopId);
+        if (shop == null || !legacyShopId.equals(shop.id) || shop.uuid == null
+                || legacyTabIndex < 0 || legacyTabIndex >= shop.tabs.size()) return null;
+        var tab = shop.tabs.get(legacyTabIndex);
+        if (legacyEntryIndex < 0 || legacyEntryIndex >= tab.entries.size()) return null;
+        RequesterTarget target = RequesterTarget.resolve(shop.uuid.toString(), tab.uuid,
+                tab.entries.get(legacyEntryIndex).uuid);
+        return target != null && target.tabIndex() == legacyTabIndex && target.entryIndex() == legacyEntryIndex
+                ? target : null;
+    }
+
+    /** A successful legacy migration retains the native NeoForge UUID tuple and original timer. */
+    public boolean migrateLegacyTarget() {
+        RequesterTarget target = legacyTarget();
+        return target != null && saveTarget(target);
+    }
+
+    @Nullable
     public RequesterTarget resolveTarget() {
+        if (shopUuid.isBlank() && tabUuid.isBlank() && entryUuid.isBlank()) return legacyTarget();
         return RequesterTarget.resolve(shopUuid, tabUuid, entryUuid);
     }
 
@@ -150,6 +154,43 @@ public final class RequesterBlockEntity extends BlockEntity {
         this.nextTradeTick = level == null ? -1L : level.getGameTime() + this.intervalTicks;
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    void updateControls(int interval, boolean actionBar, boolean chat, boolean ownerOnly) {
+        int next = Math.max(20, Math.min(interval, MAX_INTERVAL_TICKS));
+        if (next == intervalTicks && actionBar == actionBarNotifications && chat == chatNotifications
+                && ownerOnly == ownerOnlyOpen) return;
+        if (next != intervalTicks) {
+            intervalTicks = next;
+            nextTradeTick = level == null ? -1L : level.getGameTime() + intervalTicks;
+        }
+        actionBarNotifications = actionBar;
+        chatNotifications = chat;
+        ownerOnlyOpen = ownerOnly;
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    void setPickerTarget(RequesterTarget target) {
+        if (!saveTarget(target)) return;
+        nextTradeTick = level == null ? -1L : level.getGameTime() + intervalTicks;
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    private boolean saveTarget(RequesterTarget target) {
+        if (target.shop().uuid == null) return false;
+        String shop = target.shop().uuid.toString();
+        String tab = RequesterPickerRules.canonicalStoredId(target.tab().uuid);
+        String entry = RequesterPickerRules.canonicalStoredId(target.entry().uuid);
+        if (tab == null || entry == null || shop.equals(shopUuid) && tab.equals(tabUuid) && entry.equals(entryUuid)) return false;
+        shopUuid = shop;
+        tabUuid = tab;
+        entryUuid = entry;
+        legacyShopId = "";
+        legacyTabIndex = 0;
+        legacyEntryIndex = 0;
+        setChanged();
+        return true;
     }
 
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {

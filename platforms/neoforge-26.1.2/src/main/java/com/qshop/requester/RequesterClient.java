@@ -6,7 +6,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -14,7 +13,6 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 import java.util.UUID;
 
-@OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = RequesterMod.MODID, value = Dist.CLIENT)
 public final class RequesterClient {
     private static final long REPLY_TIMEOUT_MS = 10000L;

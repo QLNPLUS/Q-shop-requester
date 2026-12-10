@@ -2,7 +2,6 @@ package com.qshop.requester.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.qshop.requester.RequesterMenu;
-import com.qshop.requester.RequesterMod;
 import com.qshop.requester.RequesterNetwork;
 import com.qshop.requester.RequesterQShopBridge;
 import com.qshop.requester.RequesterClient;
@@ -19,7 +18,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.UUID;
@@ -28,12 +26,29 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private static final int WHITE = 0xFFFFFFFF;
     private static final int DARK = 0xFF555555;
     private static final int BUTTON_H = 16;
+    private static final int CONTENT_INSET = 8;
     private static final int MAX_BUTTON_W = 160;
+    private static final int OWNER_AVATAR_SIZE = 20;
+    private static final int OWNER_AVATAR_Y = 8;
+    private static final int OWNER_INFO_X = CONTENT_INSET + OWNER_AVATAR_SIZE + 5;
+    private static final int OWNER_INFO_Y = 8;
+    private static final int OWNER_LINE_GAP = 11;
+    private static final int HEADER_Y = OWNER_AVATAR_Y + (OWNER_AVATAR_SIZE - BUTTON_H) / 2;
+    private static final int CHOOSER_Y = 38;
+    private static final int PREVIEW_Y = 59;
+    private static final int INTERVAL_LABEL_Y = 101;
+    private static final int INTERVAL_INPUT_Y = 114;
+    private static final int INTERVAL_UNIT_Y = 113;
+    private static final int ACTION_BAR_Y = 136;
+    private static final int CHAT_Y = 149;
+    private static final int OWNER_ONLY_Y = 162;
+    private static final int BODY_TEXT = 0xFF292929;
+    private static final int DISABLED_BUTTON_TEXT = 0xFFC9C9C9;
     private static final int ITEMS_PAGE_HEIGHT = 166;
     private static final int SETTINGS_PAGE_HEIGHT = 180;
-    private static final int TAB_WIDTH = 82;
-    private static final int TAB_HEIGHT = 22;
-    private static final int TAB_GAP = 4;
+    private static final int TAB_WIDTH = 56;
+    private static final int TAB_HEIGHT = 14;
+    private static final int TAB_GAP = 2;
     private record Bounds(int x, int y, int w, int h) {
         boolean contains(double mx, double my) { return inside(mx, my, x, y, w, h); }
     }
@@ -98,13 +113,13 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             tabButtons[page] = addWidget(Button.builder(tabLabel(page), button -> setTab(next))
                     .bounds(area.x(), area.y(), area.w(), area.h()).build());
         }
-        intervalInput = new LayeredEditBox(font, leftPos + 10, topPos + 124, 92, 12,
+        intervalInput = new LayeredEditBox(font, leftPos + CONTENT_INSET + 2, topPos + INTERVAL_INPUT_Y + 1, 92, 12,
                 Component.translatable("qshop_requester.setting.interval_input"));
         intervalInput.setMaxLength(9);
         intervalInput.setFilter(value -> value.matches("\\d*"));
         intervalInput.setBordered(false);
         intervalInput.setTextColor(WHITE);
-        intervalInput.setTextColorUneditable(WHITE);
+        intervalInput.setTextColorUneditable(0xFFB8B8B8);
         intervalInput.setValue(interval);
         intervalInput.setVisible(tab == 1);
         intervalInput.setEditable(canEdit());
@@ -211,10 +226,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             button.setY(area.y());
             boolean selected = page == tab;
             RequesterTextures.navigationTab(g, area.x(), area.y(), area.w(), area.h(), selected, area.contains(mx, my));
-            g.renderItem(page == 0 ? RequesterMod.REQUESTER_ITEM.get().getDefaultInstance()
-                    : Items.COMPARATOR.getDefaultInstance(), area.x() + 6, area.y() + 3);
-            g.drawString(font, clipText(button.getMessage().getString(), area.w() - 29),
-                    area.x() + 24, area.y() + 7, 0xFF242424, false);
+            String label = clipText(button.getMessage().getString(), area.w() - 8);
+            g.drawString(font, label, area.x() + (area.w() - font.width(label)) / 2,
+                    area.y() + (area.h() - 8) / 2, WHITE, true);
             if (button.isFocused()) {
                 int x = area.x() + 3, y = area.y() + 3;
                 int right = area.x() + area.w() - 3, bottom = area.y() + area.h() - 3;
@@ -235,89 +249,110 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private Bounds tabBounds(int page) {
         RequesterLayoutDebug.Widget widget = page == 0 ? RequesterLayoutDebug.Widget.TAB_ITEMS
                 : RequesterLayoutDebug.Widget.TAB_SETTINGS;
-        return new Bounds(screenX(widget, 4 + page * (TAB_WIDTH + TAB_GAP)),
-                screenY(widget, -TAB_HEIGHT - 2), TAB_WIDTH, TAB_HEIGHT);
+        return new Bounds(screenX(widget, CONTENT_INSET + page * (TAB_WIDTH + TAB_GAP)),
+                Math.max(0, screenY(widget, -TAB_HEIGHT - 2)), TAB_WIDTH, TAB_HEIGHT);
+    }
+
+    private Bounds claimBounds() {
+        int w = buttonWidth(Component.translatable("qshop_requester.owner.claim"), 28, 62);
+        return new Bounds(screenX(RequesterLayoutDebug.Widget.OWNER_BUTTON, imageWidth - CONTENT_INSET - w),
+                screenY(RequesterLayoutDebug.Widget.OWNER_BUTTON, HEADER_Y), w, BUTTON_H);
+    }
+
+    private Bounds ownerInfoBounds(Bounds claim) {
+        int x = screenX(RequesterLayoutDebug.Widget.OWNER_INFO, OWNER_INFO_X);
+        int y = screenY(RequesterLayoutDebug.Widget.OWNER_INFO, OWNER_INFO_Y);
+        return new Bounds(x, y, Math.max(1, claim.x() - x - 6), font.lineHeight + OWNER_LINE_GAP);
+    }
+
+    private Bounds targetBounds() {
+        return new Bounds(screenX(RequesterLayoutDebug.Widget.TARGET_BUTTON, CONTENT_INSET),
+                screenY(RequesterLayoutDebug.Widget.TARGET_BUTTON, CHOOSER_Y), MAX_BUTTON_W, BUTTON_H);
+    }
+
+    private Bounds unitBounds() {
+        int w = buttonWidth(Component.translatable(intervalUnit.key), 30, 60);
+        return new Bounds(screenX(RequesterLayoutDebug.Widget.INTERVAL_UNIT, imageWidth - CONTENT_INSET - w),
+                screenY(RequesterLayoutDebug.Widget.INTERVAL_UNIT, INTERVAL_UNIT_Y), w, BUTTON_H);
+    }
+
+    private Component ownerLabel() {
+        if (menu.owner() == null) return Component.translatable("qshop_requester.owner.none");
+        return menu.ownerName().isBlank() ? Component.translatable("qshop_requester.owner.unknown")
+                : Component.literal(menu.ownerName());
     }
 
     private void renderSettings(GuiGraphics g, int mx, int my) {
-        drawAvatar(g,
-                screenX(RequesterLayoutDebug.Widget.OWNER_AVATAR, 32),
-                screenY(RequesterLayoutDebug.Widget.OWNER_AVATAR, 4), menu.owner());
-        String ownerName = menu.owner() == null || menu.ownerName().isBlank()
-                ? Component.translatable("qshop_requester.owner.none").getString() : menu.ownerName();
-        int ownerInfoX = layoutX(RequesterLayoutDebug.Widget.OWNER_INFO, 56);
-        int ownerInfoY = layoutY(RequesterLayoutDebug.Widget.OWNER_INFO, 7);
-        drawText(g, trim(ownerName, 8), ownerInfoX, ownerInfoY, WHITE);
+        drawAvatar(g, screenX(RequesterLayoutDebug.Widget.OWNER_AVATAR, CONTENT_INSET),
+                screenY(RequesterLayoutDebug.Widget.OWNER_AVATAR, OWNER_AVATAR_Y), menu.owner());
+        Bounds claim = claimBounds();
+        Bounds owner = ownerInfoBounds(claim);
+        g.drawString(font, clipText(ownerLabel().getString(), owner.w()), owner.x(), owner.y(), BODY_TEXT, false);
         if (menu.owner() != null) {
             boolean online = Minecraft.getInstance().getConnection() != null
                     && Minecraft.getInstance().getConnection().getPlayerInfo(menu.owner()) != null;
-            drawText(g, Component.translatable(online
-                            ? "qshop_requester.owner.online" : "qshop_requester.owner.offline"),
-                    layoutX(RequesterLayoutDebug.Widget.OWNER_INFO, 56),
-                    layoutY(RequesterLayoutDebug.Widget.OWNER_INFO, 18),
-                    online ? 0xFF2E8B57 : 0xFFC0392B);
+            g.drawString(font, Component.translatable(online ? "qshop_requester.owner.online" : "qshop_requester.owner.offline"),
+                    owner.x(), owner.y() + OWNER_LINE_GAP, online ? 0xFF245C38 : 0xFF7E3232, false);
         }
-        Component claimLabel = Component.translatable("qshop_requester.owner.claim");
-        int claimWidth = buttonWidth(claimLabel, 20, 60);
-        int claimX = screenX(RequesterLayoutDebug.Widget.OWNER_BUTTON, 108);
-        int claimY = screenY(RequesterLayoutDebug.Widget.OWNER_BUTTON, 4);
-        RequesterTextures.button(g, claimX, claimY, claimWidth, BUTTON_H,
-                inside(mx, my, claimX, claimY, claimWidth, BUTTON_H), state != null && state.canClaim());
-        drawCentered(g, claimLabel.getString(),
-                layoutX(RequesterLayoutDebug.Widget.OWNER_BUTTON, 108 + claimWidth / 2),
-                layoutY(RequesterLayoutDebug.Widget.OWNER_BUTTON, 8), WHITE, claimWidth - 8);
+        drawAction(g, claim, Component.translatable("qshop_requester.owner.claim"), mx, my,
+                state != null && state.canClaim());
+        divider(g, 33);
 
-        int targetX = layoutX(RequesterLayoutDebug.Widget.TARGET_BUTTON, 8);
-        int targetY = layoutY(RequesterLayoutDebug.Widget.TARGET_BUTTON, 45);
-        boolean pickEnabled = canPick();
-        RequesterTextures.button(g, leftPos + targetX, topPos + targetY, MAX_BUTTON_W, BUTTON_H,
-                inside(mx, my, leftPos + targetX, topPos + targetY, MAX_BUTTON_W, BUTTON_H), pickEnabled);
-        Component pickLabel = Component.translatable(pickerPending
-                ? "qshop_requester.target.opening" : "qshop_requester.target.choose_trade");
-        drawCentered(g, pickLabel.getString(), targetX + MAX_BUTTON_W / 2, targetY + 4,
-                pickEnabled ? WHITE : 0xFFAAAAAA, 148);
+        drawAction(g, targetBounds(), Component.translatable(pickerPending
+                ? "qshop_requester.target.opening" : "qshop_requester.target.choose_trade"),
+                mx, my, canPick());
 
         RequesterNetwork.TargetPreview preview = state == null ? null : state.preview();
-        int infoX = layoutX(RequesterLayoutDebug.Widget.SELECTED_INFO, 8);
-        int infoY = layoutY(RequesterLayoutDebug.Widget.SELECTED_INFO, 63);
+        int infoX = layoutX(RequesterLayoutDebug.Widget.SELECTED_INFO, CONTENT_INSET);
+        int infoY = layoutY(RequesterLayoutDebug.Widget.SELECTED_INFO, PREVIEW_Y);
         if (preview != null) {
             if (!preview.icon().isEmpty()) g.renderItem(preview.icon(), leftPos + infoX, topPos + infoY + 1);
-            drawText(g, clipText(preview.offer(), 138), infoX + 22, infoY + 2, WHITE);
-            drawText(g, clipText(preview.shop() + " / " + preview.tab(), 138), infoX + 22, infoY + 14, WHITE);
+            drawBody(g, clipText(preview.offer(), 138), infoX + 22, infoY + 1, BODY_TEXT);
+            drawBody(g, clipText(preview.shop() + " / " + preview.tab(), 138), infoX + 22, infoY + 13, 0xFF4C4C4C);
         } else {
-            drawText(g, clipText(Component.translatable(state != null && state.hasSavedTarget()
-                    ? "qshop_requester.target.hidden" : "qshop_requester.target.none").getString(), 155),
-                    infoX, infoY + 5, WHITE);
+            drawBody(g, clipText(Component.translatable(state != null && state.hasSavedTarget()
+                    ? "qshop_requester.target.hidden" : "qshop_requester.target.none").getString(), MAX_BUTTON_W),
+                    infoX, infoY + 2, BODY_TEXT);
         }
         String status = pickerStatusKey();
         if (status != null) {
-            drawText(g, clipText(Component.translatable(status).getString(), 155),
-                    infoX, infoY + 30, 0xFF503919);
+            drawBody(g, clipText(Component.translatable(status).getString(), MAX_BUTTON_W),
+                    infoX, infoY + 24, 0xFF573C19);
         }
+        divider(g, 95);
 
-        drawText(g, Component.translatable("qshop_requester.setting.interval"),
-                layoutX(RequesterLayoutDebug.Widget.INTERVAL_LABEL, 8),
-                layoutY(RequesterLayoutDebug.Widget.INTERVAL_LABEL, 109), WHITE);
-        int intervalX = layoutX(RequesterLayoutDebug.Widget.INTERVAL_INPUT, 8);
-        int intervalY = layoutY(RequesterLayoutDebug.Widget.INTERVAL_INPUT, 123);
+        drawBody(g, Component.translatable("qshop_requester.setting.interval").getString(),
+                layoutX(RequesterLayoutDebug.Widget.INTERVAL_LABEL, CONTENT_INSET),
+                layoutY(RequesterLayoutDebug.Widget.INTERVAL_LABEL, INTERVAL_LABEL_Y), BODY_TEXT);
+        int intervalX = layoutX(RequesterLayoutDebug.Widget.INTERVAL_INPUT, CONTENT_INSET);
+        int intervalY = layoutY(RequesterLayoutDebug.Widget.INTERVAL_INPUT, INTERVAL_INPUT_Y);
         RequesterTextures.input(g, leftPos + intervalX, topPos + intervalY, 96, 14,
                 intervalInput != null && intervalInput.isFocused());
-        Component unit = Component.translatable(intervalUnit.key);
-        int unitW = buttonWidth(unit, 20, 64);
-        int unitX = screenX(RequesterLayoutDebug.Widget.INTERVAL_UNIT, 104);
-        int unitY = screenY(RequesterLayoutDebug.Widget.INTERVAL_UNIT, 121);
-        RequesterTextures.button(g, unitX, unitY, unitW, BUTTON_H,
-                inside(mx, my, unitX, unitY, unitW, BUTTON_H), canEdit());
-        drawCentered(g, unit.getString(),
-                layoutX(RequesterLayoutDebug.Widget.INTERVAL_UNIT, 104 + unitW / 2),
-                layoutY(RequesterLayoutDebug.Widget.INTERVAL_UNIT, 125), WHITE, unitW - 8);
+        drawAction(g, unitBounds(), Component.translatable(intervalUnit.key), mx, my, canEdit());
 
-        drawNotification(g, mx, my, RequesterLayoutDebug.Widget.ACTION_BAR_NOTIFICATION, 8, 139,
+        drawNotification(g, mx, my, RequesterLayoutDebug.Widget.ACTION_BAR_NOTIFICATION, CONTENT_INSET, ACTION_BAR_Y,
                 Component.translatable("qshop_requester.setting.action_bar"), menu.actionBar());
-        drawNotification(g, mx, my, RequesterLayoutDebug.Widget.CHAT_NOTIFICATION, 8, 152,
+        drawNotification(g, mx, my, RequesterLayoutDebug.Widget.CHAT_NOTIFICATION, CONTENT_INSET, CHAT_Y,
                 Component.translatable("qshop_requester.setting.chat"), menu.chat());
-        drawNotification(g, mx, my, RequesterLayoutDebug.Widget.OWNER_ONLY_OPEN, 8, 165,
+        drawNotification(g, mx, my, RequesterLayoutDebug.Widget.OWNER_ONLY_OPEN, CONTENT_INSET, OWNER_ONLY_Y,
                 Component.translatable("qshop_requester.setting.owner_only_open"), menu.ownerOnlyOpen());
+    }
+
+    private void drawAction(GuiGraphics g, Bounds box, Component title, int mx, int my, boolean enabled) {
+        RequesterTextures.button(g, box.x(), box.y(), box.w(), box.h(), box.contains(mx, my), enabled);
+        String label = clipText(title.getString(), box.w() - 8);
+        g.drawString(font, label, box.x() + (box.w() - font.width(label)) / 2,
+                box.y() + (box.h() - font.lineHeight + 1) / 2, enabled ? BODY_TEXT : DISABLED_BUTTON_TEXT, false);
+    }
+
+    private void drawBody(GuiGraphics g, String text, int x, int y, int color) {
+        g.drawString(font, text, leftPos + x, topPos + y, color, false);
+    }
+
+    private void divider(GuiGraphics g, int y) {
+        int end = leftPos + imageWidth - CONTENT_INSET;
+        g.fill(leftPos + CONTENT_INSET, topPos + y, end, topPos + y + 1, 0x28606060);
+        g.fill(leftPos + CONTENT_INSET, topPos + y + 1, end, topPos + y + 2, 0x35808080);
     }
 
     private void drawAvatar(GuiGraphics g, int x, int y, UUID owner) {
@@ -329,8 +364,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         }
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, skin);
-        g.blit(skin, x, y, 20, 20, 8, 8, 8, 8, 64, 64);
-        g.blit(skin, x, y, 20, 20, 40, 8, 8, 8, 64, 64);
+        g.blit(skin, x, y, OWNER_AVATAR_SIZE, OWNER_AVATAR_SIZE, 8, 8, 8, 8, 64, 64);
+        g.blit(skin, x, y, OWNER_AVATAR_SIZE, OWNER_AVATAR_SIZE, 40, 8, 8, 8, 64, 64);
     }
 
     private String pickerStatusKey() {
@@ -347,14 +382,16 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             if (tabBounds(page).contains(mx, my)) { tip = tabLabel(page); break; }
         }
         if (tip == null && tab == 1) {
-            int x = screenX(RequesterLayoutDebug.Widget.TARGET_BUTTON, 8);
-            int y = screenY(RequesterLayoutDebug.Widget.TARGET_BUTTON, 45);
+            Bounds owner = ownerInfoBounds(claimBounds());
+            Component label = ownerLabel();
             String status = pickerStatusKey();
-            if (status != null && inside(mx, my, x, y, MAX_BUTTON_W, BUTTON_H)) {
+            if (owner.contains(mx, my) && font.width(label) > owner.w()) {
+                tip = label;
+            } else if (status != null && targetBounds().contains(mx, my)) {
                 tip = Component.translatable(status);
             } else if (state != null && state.preview() != null && inside(mx, my,
-                    screenX(RequesterLayoutDebug.Widget.SELECTED_INFO, 8),
-                    screenY(RequesterLayoutDebug.Widget.SELECTED_INFO, 63), 160, 27)) {
+                    screenX(RequesterLayoutDebug.Widget.SELECTED_INFO, CONTENT_INSET),
+                    screenY(RequesterLayoutDebug.Widget.SELECTED_INFO, PREVIEW_Y), MAX_BUTTON_W, 25)) {
                 var preview = state.preview();
                 tip = Component.literal(preview.shop() + " / " + preview.tab() + " / " + preview.offer());
             }
@@ -373,7 +410,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
                                   Component label, boolean checked) {
         int sx = screenX(widget, x), sy = screenY(widget, y);
         RequesterTextures.checkbox(g, sx, sy, checked, canEdit() && inside(mx, my, sx, sy, 160, 12));
-        drawText(g, label, layoutX(widget, x + 16), layoutY(widget, y + 2), canEdit() ? WHITE : 0xFF5E5E5E);
+        drawBody(g, clipText(label.getString(), MAX_BUTTON_W - 16), layoutX(widget, x + 16),
+                layoutY(widget, y + 2), canEdit() ? BODY_TEXT : 0xFF686868);
     }
 
     private void sendSettings(boolean actionBar, boolean chat, boolean ownerOnly) {
@@ -396,8 +434,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private void syncInputPosition() {
         if (intervalInput != null) {
             intervalInput.setVisible(tab == 1);
-            intervalInput.setX(screenX(RequesterLayoutDebug.Widget.INTERVAL_INPUT, 10));
-            intervalInput.setY(screenY(RequesterLayoutDebug.Widget.INTERVAL_INPUT, 124));
+            intervalInput.setX(screenX(RequesterLayoutDebug.Widget.INTERVAL_INPUT, CONTENT_INSET + 2));
+            intervalInput.setY(screenY(RequesterLayoutDebug.Widget.INTERVAL_INPUT, INTERVAL_INPUT_Y + 1));
         }
     }
 
@@ -437,38 +475,32 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         }
         if (button != 0) return tab == 0 ? super.mouseClicked(mx, my, button) : true;
         if (tab == 1) {
-            Component claim = Component.translatable("qshop_requester.owner.claim");
-            int claimWidth = buttonWidth(claim, 20, 60);
-            if (inside(mx, my, screenX(RequesterLayoutDebug.Widget.OWNER_BUTTON, 108),
-                    screenY(RequesterLayoutDebug.Widget.OWNER_BUTTON, 4), claimWidth, BUTTON_H)) {
+            if (claimBounds().contains(mx, my)) {
                 if (state != null && state.canClaim()) RequesterNetwork.sendClaimOwner(menu);
                 return true;
             }
-            if (inside(mx, my, screenX(RequesterLayoutDebug.Widget.TARGET_BUTTON, 8),
-                    screenY(RequesterLayoutDebug.Widget.TARGET_BUTTON, 45), MAX_BUTTON_W, BUTTON_H)) {
+            if (targetBounds().contains(mx, my)) {
                 if (canPick()) { setFocused(null); RequesterClient.beginShopSelection(this); }
                 return true;
             }
             if (!canEdit()) return true;
-            Component unit = Component.translatable(intervalUnit.key);
-            if (inside(mx, my, screenX(RequesterLayoutDebug.Widget.INTERVAL_UNIT, 104),
-                    screenY(RequesterLayoutDebug.Widget.INTERVAL_UNIT, 121), buttonWidth(unit, 20, 64), BUTTON_H)) {
+            if (unitBounds().contains(mx, my)) {
                 saveDraft();
                 cycleUnit();
                 return true;
             }
-            if (inside(mx, my, screenX(RequesterLayoutDebug.Widget.ACTION_BAR_NOTIFICATION, 8),
-                    screenY(RequesterLayoutDebug.Widget.ACTION_BAR_NOTIFICATION, 139), 160, 12)) {
+            if (inside(mx, my, screenX(RequesterLayoutDebug.Widget.ACTION_BAR_NOTIFICATION, CONTENT_INSET),
+                    screenY(RequesterLayoutDebug.Widget.ACTION_BAR_NOTIFICATION, ACTION_BAR_Y), MAX_BUTTON_W, 12)) {
                 sendSettings(!menu.actionBar(), menu.chat(), menu.ownerOnlyOpen());
                 return true;
             }
-            if (inside(mx, my, screenX(RequesterLayoutDebug.Widget.CHAT_NOTIFICATION, 8),
-                    screenY(RequesterLayoutDebug.Widget.CHAT_NOTIFICATION, 152), 160, 12)) {
+            if (inside(mx, my, screenX(RequesterLayoutDebug.Widget.CHAT_NOTIFICATION, CONTENT_INSET),
+                    screenY(RequesterLayoutDebug.Widget.CHAT_NOTIFICATION, CHAT_Y), MAX_BUTTON_W, 12)) {
                 sendSettings(menu.actionBar(), !menu.chat(), menu.ownerOnlyOpen());
                 return true;
             }
-            if (inside(mx, my, screenX(RequesterLayoutDebug.Widget.OWNER_ONLY_OPEN, 8),
-                    screenY(RequesterLayoutDebug.Widget.OWNER_ONLY_OPEN, 165), 160, 12)) {
+            if (inside(mx, my, screenX(RequesterLayoutDebug.Widget.OWNER_ONLY_OPEN, CONTENT_INSET),
+                    screenY(RequesterLayoutDebug.Widget.OWNER_ONLY_OPEN, OWNER_ONLY_Y), MAX_BUTTON_W, 12)) {
                 sendSettings(menu.actionBar(), menu.chat(), !menu.ownerOnlyOpen());
                 return true;
             }
@@ -555,13 +587,6 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         super.removed();
     }
 
-    private void drawText(GuiGraphics g, Component text, int x, int y, int color) {
-        g.drawString(font, text, leftPos + x, topPos + y, color, true);
-    }
-    private void drawText(GuiGraphics g, String text, int x, int y, int color) {
-        drawText(g, Component.literal(text), x, y, color);
-    }
-
     private String clipText(String text, int maxWidth) {
         if (font.width(text) <= maxWidth) return text;
         String ellipsis = "\u2026";
@@ -569,12 +594,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         return budget > 0 ? font.plainSubstrByWidth(text, budget) + ellipsis : "";
     }
 
-    private void drawCentered(GuiGraphics g, String text, int x, int y, int color, int maxWidth) {
-        String value = clipText(text, Math.max(1, maxWidth));
-        g.drawString(font, value, leftPos + x - font.width(value) / 2, topPos + y, color, true);
-    }
     private int buttonWidth(Component label, int min, int max) { return Mth.clamp(font.width(label) + 12, min, max); }
-    private String trim(String value, int max) { return value.length() <= max ? value : value.substring(0, Math.max(0, max - 3)) + "..."; }
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
@@ -604,46 +624,35 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             x = leftPos + layoutX(widget, 98); y = topPos + layoutY(widget, 6);
             width = font.width(Component.translatable("qshop_requester.supply")); height = font.lineHeight;
         } else {
-            x = screenX(widget, switch (widget) {
-                case OWNER_AVATAR -> 32;
-                case OWNER_INFO -> 56;
-                case OWNER_BUTTON -> 108;
-                default -> 8;
-            });
-            y = screenY(widget, switch (widget) {
-                case SETTINGS_TITLE -> 6;
-                case OWNER_AVATAR -> 4;
-                case OWNER_INFO -> 7;
-                case OWNER_BUTTON -> 4;
+            Bounds field = switch (widget) {
+                case OWNER_INFO -> ownerInfoBounds(claimBounds());
+                case OWNER_BUTTON -> claimBounds();
+                case TARGET_BUTTON -> targetBounds();
+                case INTERVAL_UNIT -> unitBounds();
+                default -> null;
+            };
+            x = field != null ? field.x() : screenX(widget, CONTENT_INSET);
+            y = field != null ? field.y() : screenY(widget, switch (widget) {
+                case SETTINGS_TITLE, OWNER_AVATAR -> OWNER_AVATAR_Y;
                 case SEARCH_INPUT -> 30;
-                case TARGET_BUTTON -> 45;
-                case SELECTED_INFO -> 63;
-                case INTERVAL_LABEL -> 109;
-                case INTERVAL_INPUT -> 123;
-                case INTERVAL_UNIT -> 121;
-                case ACTION_BAR_NOTIFICATION -> 139;
-                case CHAT_NOTIFICATION -> 152;
-                case OWNER_ONLY_OPEN -> 165;
+                case SELECTED_INFO -> PREVIEW_Y;
+                case INTERVAL_LABEL -> INTERVAL_LABEL_Y;
+                case INTERVAL_INPUT -> INTERVAL_INPUT_Y;
+                case ACTION_BAR_NOTIFICATION -> ACTION_BAR_Y;
+                case CHAT_NOTIFICATION -> CHAT_Y;
+                case OWNER_ONLY_OPEN -> OWNER_ONLY_Y;
                 default -> 0;
             });
-            width = switch (widget) {
+            width = field != null ? field.w() : switch (widget) {
                 case SETTINGS_TITLE, INTERVAL_LABEL -> 120;
-                case OWNER_AVATAR -> 20;
-                case OWNER_INFO -> 120;
-                case OWNER_BUTTON -> 60;
-                case SEARCH_INPUT, TARGET_BUTTON -> 160;
-                case SELECTED_INFO -> 160;
+                case SEARCH_INPUT, SELECTED_INFO, ACTION_BAR_NOTIFICATION, CHAT_NOTIFICATION, OWNER_ONLY_OPEN -> MAX_BUTTON_W;
                 case INTERVAL_INPUT -> 96;
-                case INTERVAL_UNIT -> 64;
-                case ACTION_BAR_NOTIFICATION, CHAT_NOTIFICATION, OWNER_ONLY_OPEN -> 160;
-                default -> 20;
+                default -> OWNER_AVATAR_SIZE;
             };
-            height = switch (widget) {
+            height = field != null ? field.h() : switch (widget) {
                 case SETTINGS_TITLE, INTERVAL_LABEL -> font.lineHeight;
-                case OWNER_AVATAR -> 20;
-                case OWNER_INFO -> 24;
-                case OWNER_BUTTON, INTERVAL_UNIT, TARGET_BUTTON -> 16;
-                case SELECTED_INFO -> 42;
+                case OWNER_AVATAR -> OWNER_AVATAR_SIZE;
+                case SELECTED_INFO -> 34;
                 default -> 14;
             };
         }

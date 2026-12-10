@@ -7,6 +7,7 @@
   "qshop_requester.purchase": "购入物品",
   "qshop_requester.supply": "玩家提供",
   "qshop_requester.owner.none": "未设置",
+  "qshop_requester.owner.unknown": "未知玩家",
   "qshop_requester.owner.claim": "认领",
   "qshop_requester.owner.online": "在线",
   "qshop_requester.owner.offline": "离线",

@@ -37,14 +37,39 @@ not compute an expected hash from a manifest downloaded from the same
 untrusted source. The archive ZIP hash, raw lock hash and inner production
 JAR hashes are different values.
 
-## Future prepare-only Actions job
+## Opt-in prepare-only Actions workflow
 
-The publication template is not a build workflow. To activate it later, first
-install and approve a trusted prepare-only workflow (proposed path:
-`.github/workflows/prepare-release-artifact.yml`) able to stage the selected
-platform from an exact allowed source push. The prepare job should grant
-only repository read scopes; it must never invoke CurseForge, create a GitHub
-Release or dispatch the uploader.
+`.github/workflows/prepare-release-artifact.yml` is present on these local
+release branches. Before enabling it, review the exact candidate source and
+provide these independently approved **non-secret** values:
+
+- `QSHOP_PREPARE_ENABLED=yes`, `QSHOP_PREPARE_WORKFLOW_PATH=.github/workflows/prepare-release-artifact.yml`,
+  and the actual repository `QSHOP_PREPARE_WORKFLOW_ID`.
+- Set the corresponding `QSHOP_PREPARE_BRANCH_FORGE120` or
+  `QSHOP_PREPARE_BRANCH_NEO121` to its fixed release lane
+  (`release/requester-2.1.0-forge120` or `release/requester-2.1.0-neo121`),
+  and the matching `QSHOP_PREPARE_SOURCE_SHA_FORGE120` or
+  `QSHOP_PREPARE_SOURCE_SHA_NEO121` to the full exact candidate commit.
+  All conditions must match the actual push; an unset or unapproved lane
+  cannot build.
+- Set the matching `QSHOP_APPROVED_CORE_FORGE120` or
+  `QSHOP_APPROVED_CORE_NEO121` to an approved JSON record with exactly
+  `repository`, `target`, `workflow_path`, `workflow_id`, `head_branch`,
+  `head_sha`, `run_id`, `run_attempt`, `artifact_id`, `outer_sha256`,
+  `manifest_sha256`, `jar_size` and `jar_sha256`. Numeric IDs, attempt
+  and size are integers. The repository, workflow and branch must be
+  `QLNPLUS/Q-shop`, `.github/workflows/check-shared-multiversion.yml` and
+  `integration/qshop-multiversion-p1`. Digests are raw lowercase hex (no
+  `sha256:` prefix). Take these values from the exact real approved attempt
+  and independent review record, not from a hypothetical receipt.
+
+The prepare job grants repository read scopes. It never invokes CurseForge,
+creates a GitHub Release or dispatches the uploader. Its one dependency fetch
+step uses the GitHub Actions read token. If the repository token cannot access
+the pinned QShop archive, arrange a separately authorized, expiring
+`QSHOP_CORE_ACTIONS_READ_TOKEN` with **Actions: read** on that repository only,
+never a write token or the CurseForge credential. It is referenced only by the
+fetch step; insufficient access stops preparation instead of choosing a fallback.
 
 1. Resolve and verify an independently approved **original** QShop Actions
    artifact for the same loader. Pin QShop's repository, workflow ID and path,
@@ -100,7 +125,8 @@ and does not build. Publish the compatible QShop dependency first; the
 CurseForge dependency relationship is project-level, while the native
 Requester loader metadata enforces the 2.3.0 version floor.
 
-These are **local preparation branches**. The prepare-only producer is not
-installed here; no Actions artifact, default-branch policy, environment,
-secret, tag, release, dispatch or upload has been activated. Do not use the
-still-deployed old automatic workflow when moving to this gate.
+These are **local preparation branches**. The producer and replacement
+uploader are checked in locally but not deployed or run. No Actions
+artifact, default-branch policy, environment, secret, tag, release, dispatch
+or upload has been activated. Do not use the still-deployed old automatic
+workflow when moving to this gate.

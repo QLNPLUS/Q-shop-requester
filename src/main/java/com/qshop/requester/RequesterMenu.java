@@ -39,7 +39,7 @@ public final class RequesterMenu extends AbstractContainerMenu {
         super(RequesterMod.REQUESTER_MENU.get(), id);
         this.pos = box.getBlockPos();
         this.box = box;
-        copyFromBox();
+        if (!inventory.player.level().isClientSide) copyFromBox();
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 4; col++) {

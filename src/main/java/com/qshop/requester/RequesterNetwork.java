@@ -1,26 +1,16 @@
 package com.qshop.requester;
 
-import com.qshop.api.CurrencyService;
-import com.qshop.currency.Currency;
-import com.qshop.currency.CurrencyRegistry;
-import com.qshop.data.QShopSavedData;
-import com.qshop.shop.CurrencyAmount;
-import com.qshop.shop.Shop;
-import com.qshop.shop.ShopEntry;
-import com.qshop.shop.ShopEntryType;
-import com.qshop.shop.ShopManager;
-import com.qshop.shop.ShopTab;
-import com.qshop.trade.DynamicPricingService;
-import com.qshop.trade.RequirementCheck;
+import com.qshop.net.OpenShopPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
@@ -28,421 +18,366 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.WeakHashMap;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public final class RequesterNetwork {
-    private static final String PROTOCOL = "4";
+    // This local prototype changes only Requester's channel; QShop ordinary trade protocol stays untouched.
+    private static final String PROTOCOL = "5";
+    private static final int MAX_SHOPS = 1024;
+    private static final int MAX_VIEW_ROWS = 1024;
+    private static final int MAX_VIEW_TABS = 256;
+    private static final long SESSION_TICKS = 20 * 60 * 10;
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(RequesterMod.MODID, "main"),
             () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
+    // Main-server-thread only; the menu instance is the lifecycle owner.
+    private static final WeakHashMap<RequesterMenu, PickerSession> PICKING = new WeakHashMap<>();
     private static int packetId;
 
     private RequesterNetwork() {}
 
     public static void init() {
-        CHANNEL.registerMessage(packetId++, SyncStatePacket.class,
-                SyncStatePacket::encode, SyncStatePacket::decode, SyncStatePacket::handle);
-        CHANNEL.registerMessage(packetId++, ClaimOwnerPacket.class,
-                ClaimOwnerPacket::encode, ClaimOwnerPacket::decode, ClaimOwnerPacket::handle);
-        CHANNEL.registerMessage(packetId++, SyncShopsPacket.class,
-                SyncShopsPacket::encode, SyncShopsPacket::decode, SyncShopsPacket::handle);
-        CHANNEL.registerMessage(packetId++, SetSettingsPacket.class,
-                SetSettingsPacket::encode, SetSettingsPacket::decode, SetSettingsPacket::handle);
-        CHANNEL.registerMessage(packetId++, OpenShopSelectionPacket.class,
-                OpenShopSelectionPacket::encode, OpenShopSelectionPacket::decode,
-                OpenShopSelectionPacket::handle);
+        register(State.class, State::encode, State::decode, State::handle, NetworkDirection.PLAY_TO_CLIENT);
+        register(Controls.class, Controls::encode, Controls::decode, Controls::handle, NetworkDirection.PLAY_TO_SERVER);
+        register(Claim.class, Claim::encode, Claim::decode, Claim::handle, NetworkDirection.PLAY_TO_SERVER);
+        register(PickerAction.class, PickerAction::encode, PickerAction::decode, PickerAction::handle, NetworkDirection.PLAY_TO_SERVER);
+        register(PickerList.class, PickerList::encode, PickerList::decode, PickerList::handle, NetworkDirection.PLAY_TO_CLIENT);
+        register(PickerView.class, PickerView::encode, PickerView::decode, PickerView::handle, NetworkDirection.PLAY_TO_CLIENT);
+        register(PickerChoice.class, PickerChoice::encode, PickerChoice::decode, PickerChoice::handle, NetworkDirection.PLAY_TO_SERVER);
+        register(PickerReply.class, PickerReply::encode, PickerReply::decode, PickerReply::handle, NetworkDirection.PLAY_TO_CLIENT);
+    }
+
+    private static <T> void register(Class<T> type, BiConsumer<T, FriendlyByteBuf> encoder,
+                                     Function<FriendlyByteBuf, T> decoder,
+                                     BiConsumer<T, Supplier<NetworkEvent.Context>> handler,
+                                     NetworkDirection direction) {
+        CHANNEL.registerMessage(packetId++, type, encoder, decoder, handler, Optional.of(direction));
+    }
+
+    private static void toPlayer(ServerPlayer player, Object packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    private static void toServer(Object packet) { CHANNEL.sendToServer(packet); }
+
+    private static void onClient(Supplier<NetworkEvent.Context> supplier, Runnable action) {
+        var ctx = supplier.get();
+        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> action.run()));
+        ctx.setPacketHandled(true);
+    }
+
+    private static void onServer(Supplier<NetworkEvent.Context> supplier,
+                                 java.util.function.Consumer<ServerPlayer> action) {
+        var ctx = supplier.get();
+        ServerPlayer player = ctx.getSender();
+        if (player != null) ctx.enqueueWork(() -> action.accept(player));
+        ctx.setPacketHandled(true);
     }
 
     public static void sendState(ServerPlayer player, RequesterBlockEntity box) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SyncStatePacket(
-                box.getBlockPos(), box.intervalTicks(), box.showActionBarNotification(),
-                box.showChatNotification(), box.enabled(), box.ownerOnlyOpen(),
-                box.owner(), box.ownerName(), box.shopId(), box.tabIndex(), box.entryIndex()));
+        if (!(player.containerMenu instanceof RequesterMenu menu)
+                || menu.box() != box || !menu.stillValid(player)) return;
+        boolean edit = box.canEdit(player);
+        boolean compatible = RequesterQShopBridge.available();
+        TargetPreview preview = null;
+        // Never serialize the saved IDs; the only selected target sent is an authorized name/icon summary.
+        if (edit && compatible) {
+            RequesterTarget target = RequesterTarget.resolve(box);
+            if (RequesterQShopBridge.visible(player.getServer(), box.owner(), target)
+                    && (player.getUUID().equals(box.owner())
+                        || RequesterQShopBridge.visible(player.getServer(), player.getUUID(), target))) {
+                var e = target.entry();
+                ItemStack icon = !e.displayItem.isEmpty() ? e.displayItem.copy() : ItemStack.EMPTY;
+                if (icon.isEmpty()) {
+                    for (ItemStack stack : e.effectiveRewardItems()) {
+                        if (!stack.isEmpty()) { icon = stack.copy(); break; }
+                    }
+                }
+                if (icon.isEmpty()) {
+                    for (ItemStack stack : e.effectivePayItems()) {
+                        if (!stack.isEmpty()) { icon = stack.copy(); break; }
+                    }
+                }
+                toSingle(icon);
+                preview = new TargetPreview(target.shop().displayNameOrId(), target.tab().displayName(),
+                        e.displayNameOrItem(), icon);
+            }
+        }
+        toPlayer(player, new State(MenuRef.of(menu), box.intervalTicks(), box.showActionBarNotification(),
+                box.showChatNotification(), box.enabled(), box.ownerOnlyOpen(), box.owner(), box.ownerName(),
+                edit, box.owner() == null || edit, compatible, edit && !box.shopId().isBlank(), preview));
+    }
+
+    private static void toSingle(ItemStack icon) {
+        if (!icon.isEmpty()) icon.setCount(1);
     }
 
     public static void broadcastState(MinecraftServer server, RequesterBlockEntity box) {
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.distanceToSqr(box.getBlockPos().getX() + 0.5D,
-                    box.getBlockPos().getY() + 0.5D, box.getBlockPos().getZ() + 0.5D) <= 64D
-                    && player.containerMenu instanceof RequesterMenu menu
-                    && menu.pos().equals(box.getBlockPos())) {
-                sendState(player, box);
-            }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) sendState(player, box);
+    }
+
+    private static Context bound(ServerPlayer player, MenuRef ref, boolean edit) {
+        if (!(player.containerMenu instanceof RequesterMenu menu)) return null;
+        boolean samePos = menu.pos().equals(ref.pos());
+        boolean sameBox = samePos && player.serverLevel().getBlockEntity(menu.pos()) == menu.box();
+        if (!RequesterPickerRules.matchingMenu(ref.id(), menu.containerId, samePos, sameBox,
+                sameBox && menu.stillValid(player), !edit || menu.box().canEdit(player))) return null;
+        return new Context(menu, menu.box());
+    }
+
+    private static void tellDenied(ServerPlayer player) {
+        player.displayClientMessage(Component.translatable("qshop_requester.message.not_owner"), true);
+    }
+
+    public static void sendControls(RequesterMenu menu, int intervalTicks, boolean actionBar,
+                                    boolean chat, boolean ownerOnlyOpen) {
+        toServer(new Controls(MenuRef.of(menu), intervalTicks, actionBar, chat, ownerOnlyOpen));
+    }
+
+    public static void sendClaimOwner(RequesterMenu menu) { toServer(new Claim(MenuRef.of(menu))); }
+
+    public static void pickerAction(RequesterMenu menu, UUID session, Operation operation, String shop) {
+        toServer(new PickerAction(MenuRef.of(menu), session, operation, shop));
+    }
+
+    public static void pickerChoice(RequesterMenu menu, UUID session, String shop, String tab, String entry) {
+        toServer(new PickerChoice(MenuRef.of(menu), session, shop, tab, entry));
+    }
+
+    private record Context(RequesterMenu menu, RequesterBlockEntity box) {}
+    private record PickerSession(UUID token, UUID owner, long deadline, String openShop) {
+        PickerSession at(String shop) { return new PickerSession(token, owner, deadline, shop); }
+    }
+
+    public record MenuRef(BlockPos pos, int id) {
+        static MenuRef of(RequesterMenu menu) { return new MenuRef(menu.pos(), menu.containerId); }
+        public boolean matches(RequesterMenu menu) { return id == menu.containerId && pos.equals(menu.pos()); }
+        void encode(FriendlyByteBuf b) { b.writeBlockPos(pos); b.writeVarInt(id); }
+        static MenuRef decode(FriendlyByteBuf b) { return new MenuRef(b.readBlockPos(), b.readVarInt()); }
+    }
+
+    private static String displayText(String value) {
+        if (value == null) return "";
+        return value.codePoints().limit(128)
+                .collect(StringBuilder::new, (s, c) -> s.appendCodePoint(Character.isISOControl(c) ? ' ' : c),
+                        StringBuilder::append).toString();
+    }
+
+    public record TargetPreview(String shop, String tab, String offer, ItemStack icon) {
+        void encode(FriendlyByteBuf b) {
+            b.writeUtf(displayText(shop), 256); b.writeUtf(displayText(tab), 256);
+            b.writeUtf(displayText(offer), 256); b.writeItem(icon);
+        }
+        static TargetPreview decode(FriendlyByteBuf b) {
+            return new TargetPreview(b.readUtf(256), b.readUtf(256), b.readUtf(256), b.readItem());
         }
     }
 
-    public static void sendShops(ServerPlayer player) {
-        List<ShopInfo> shops = new ArrayList<>();
-        List<TargetInfo> targets = new ArrayList<>();
-        for (Shop shop : ShopManager.all()) {
-            shop.ensureTabs();
-            for (int ti = 0; ti < shop.tabs.size(); ti++) {
-                ShopTab tab = shop.tabs.get(ti);
-                if (!RequirementCheck.satisfied(player, tab)) continue;
-                for (int ei = 0; ei < tab.entries.size(); ei++) {
-                    ShopEntry entry = tab.entries.get(ei);
-                    if (!validEntry(entry)) continue;
-                    if (!available(player, shop, ti, ei, entry)) continue;
-                    if (shops.stream().noneMatch(value -> value.shopId.equals(shop.id))) {
-                        shops.add(new ShopInfo(shop.id, shop.displayNameOrId(), shop.icon.copy()));
-                    }
-                    ItemStack display = displayItem(entry);
-                    String label = entry.displayNameOrItem();
-                    List<ItemStack> payItems = entry.effectivePayItems();
-                    List<ItemStack> rewardItems = entry.effectiveRewardItems();
-                    List<CurrencyAmount> payCurs = entry.effectivePayCurrencies();
-                    List<CurrencyAmount> rewCurs = entry.effectiveRewardCurrencies();
-                    String payCurSummary = formatDynamicCurrencies(player, shop, ti, ei, entry, payCurs, true);
-                    String rewCurSummary = formatDynamicCurrencies(player, shop, ti, ei, entry, rewCurs, false);
-                    double primaryPrice = entry.price;
-                    String primaryCurrencyName = CurrencyRegistry.displayName(entry.currencyId);
-                    if (!payCurs.isEmpty()) {
-                        CurrencyAmount first = payCurs.get(0);
-                        primaryPrice = DynamicPricingService.currentUnitPrice(
-                                player.getServer(), player.getUUID(), shop, ti, ei, entry,
-                                first.currencyId(), first.amount(), true);
-                        primaryCurrencyName = CurrencyRegistry.displayName(first.currencyId());
-                    } else if (!rewCurs.isEmpty()) {
-                        CurrencyAmount first = rewCurs.get(0);
-                        primaryPrice = DynamicPricingService.currentUnitPrice(
-                                player.getServer(), player.getUUID(), shop, ti, ei, entry,
-                                first.currencyId(), first.amount(), false);
-                        primaryCurrencyName = CurrencyRegistry.displayName(first.currencyId());
-                    }
-                    targets.add(new TargetInfo(shop.id, shop.displayNameOrId(), ti, tab.name,
-                            ei, entry.type, label, display.copy(), copy(payItems), copy(rewardItems),
-                            primaryPrice, primaryCurrencyName, payCurSummary, rewCurSummary));
+    public record State(MenuRef menu, int interval, boolean actionBar, boolean chat,
+                        boolean enabled, boolean ownerOnly, UUID owner, String ownerName,
+                        boolean canEdit, boolean canClaim, boolean compatible, boolean hasSavedTarget,
+                        TargetPreview preview) {
+        static void encode(State p, FriendlyByteBuf b) {
+            p.menu.encode(b); b.writeVarInt(p.interval); b.writeBoolean(p.actionBar); b.writeBoolean(p.chat);
+            b.writeBoolean(p.enabled); b.writeBoolean(p.ownerOnly);
+            b.writeBoolean(p.owner != null); if (p.owner != null) b.writeUUID(p.owner);
+            b.writeUtf(displayText(p.ownerName), 256);
+            b.writeBoolean(p.canEdit); b.writeBoolean(p.canClaim);
+            b.writeBoolean(p.compatible); b.writeBoolean(p.hasSavedTarget);
+            b.writeBoolean(p.preview != null); if (p.preview != null) p.preview.encode(b);
+        }
+        static State decode(FriendlyByteBuf b) {
+            return new State(MenuRef.decode(b), b.readVarInt(), b.readBoolean(), b.readBoolean(),
+                    b.readBoolean(), b.readBoolean(), b.readBoolean() ? b.readUUID() : null, b.readUtf(256),
+                    b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(),
+                    b.readBoolean() ? TargetPreview.decode(b) : null);
+        }
+        static void handle(State p, Supplier<NetworkEvent.Context> ctx) {
+            onClient(ctx, () -> RequesterClient.applyState(p));
+        }
+    }
+
+    public record Controls(MenuRef menu, int interval, boolean actionBar, boolean chat, boolean ownerOnly) {
+        static void encode(Controls p, FriendlyByteBuf b) {
+            p.menu.encode(b); b.writeVarInt(p.interval); b.writeBoolean(p.actionBar);
+            b.writeBoolean(p.chat); b.writeBoolean(p.ownerOnly);
+        }
+        static Controls decode(FriendlyByteBuf b) {
+            return new Controls(MenuRef.decode(b), b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readBoolean());
+        }
+        static void handle(Controls p, Supplier<NetworkEvent.Context> ctx) {
+            onServer(ctx, player -> {
+                Context scope = bound(player, p.menu, true);
+                if (scope == null) { tellDenied(player); return; }
+                scope.box.updateControls(p.interval, p.actionBar, p.chat, p.ownerOnly);
+                broadcastState(player.getServer(), scope.box);
+            });
+        }
+    }
+
+    public record Claim(MenuRef menu) {
+        static void encode(Claim p, FriendlyByteBuf b) { p.menu.encode(b); }
+        static Claim decode(FriendlyByteBuf b) { return new Claim(MenuRef.decode(b)); }
+        static void handle(Claim p, Supplier<NetworkEvent.Context> ctx) {
+            onServer(ctx, player -> {
+                Context scope = bound(player, p.menu, false);
+                if (scope == null || scope.box.owner() != null && !scope.box.canEdit(player)) {
+                    tellDenied(player); return;
                 }
-            }
-        }
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SyncShopsPacket(shops, targets));
-    }
-
-    public static void sendSettings(BlockPos pos, int intervalTicks, boolean actionBar,
-                                    boolean chat, boolean enabled, boolean ownerOnlyOpen,
-                                    String shopId, int tabIndex, int entryIndex) {
-        CHANNEL.sendToServer(new SetSettingsPacket(pos, intervalTicks, actionBar, chat,
-                enabled, ownerOnlyOpen, shopId, tabIndex, entryIndex));
-    }
-
-    public static void openShopForSelection(BlockPos pos, String shopId) {
-        CHANNEL.sendToServer(new OpenShopSelectionPacket(pos, shopId));
-    }
-
-    private static List<ItemStack> copy(List<ItemStack> stacks) {
-        return stacks.stream().map(ItemStack::copy).toList();
-    }
-
-    private static String formatDynamicCurrencies(ServerPlayer player, Shop shop, int tabIndex, int entryIndex,
-                                                  ShopEntry entry, List<CurrencyAmount> list, boolean isPaySide) {
-        if (list.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < list.size(); i++) {
-            if (i > 0) sb.append(" + ");
-            CurrencyAmount ca = list.get(i);
-            double current = DynamicPricingService.currentUnitPrice(
-                    player.getServer(), player.getUUID(), shop, tabIndex, entryIndex, entry,
-                    ca.currencyId(), ca.amount(), isPaySide);
-            Currency c = CurrencyRegistry.get(ca.currencyId());
-            if (c != null && c.hasSymbol()) {
-                String num = c.formatNumber(current, false, CurrencyRegistry.decimalsOf(ca.currencyId()));
-                String sep = c.symbolSpace ? " " : "";
-                sb.append(c.symbolPosition == Currency.SymbolPosition.PREFIX
-                        ? c.symbol + sep + num : num + sep + c.symbol);
-            } else {
-                sb.append(CurrencyRegistry.formatWithUnit(ca.currencyId(), current, false));
-            }
-        }
-        return sb.toString();
-    }
-
-    private static boolean validEntry(ShopEntry entry) {
-        return entry != null && !entry.isEmptyTrade();
-    }
-
-    private static ItemStack displayItem(ShopEntry entry) {
-        if (!entry.displayItem.isEmpty()) return entry.displayItem.copy();
-        var ri = entry.effectiveRewardItems();
-        if (!ri.isEmpty()) return ri.get(0).copy();
-        var pi = entry.effectivePayItems();
-        if (!pi.isEmpty()) return pi.get(0).copy();
-        return Items.COMMAND_BLOCK.getDefaultInstance();
-    }
-
-    private static boolean available(ServerPlayer player, Shop shop, int tabIndex,
-                                     int entryIndex, ShopEntry entry) {
-        if (!RequirementCheck.satisfied(player, entry)) return false;
-        if (entry.isEmptyTrade()) return false;
-        String key = entry.uuid != null && !entry.uuid.isEmpty()
-                ? shop.id + "|" + entry.uuid
-                : shop.id + "|" + tabIndex + "|" + entryIndex;
-        String period = entry.reset.periodKey(player.getServer());
-        if (entry.globalLimit > 0) {
-            int used = QShopSavedData.get(player.getServer()).globalCounts.getCount(key, period);
-            if (entry.globalLimit - used < 1) return false;
-        }
-        if (entry.playerLimit > 0) {
-            int used = CurrencyService.INSTANCE.getLimitCount(player.getServer(), player.getUUID(), key, period);
-            if (entry.playerLimit - used < 1) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static void enqueueClient(Runnable action) {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> action.run());
-    }
-
-    public record SyncStatePacket(BlockPos pos, int intervalTicks, boolean actionBar,
-                                  boolean chat, boolean enabled, boolean ownerOnlyOpen,
-                                  UUID owner, String ownerName,
-                                  String shopId,
-                                  int tabIndex, int entryIndex) {
-        public static void encode(SyncStatePacket p, FriendlyByteBuf b) {
-            b.writeBlockPos(p.pos); b.writeVarInt(p.intervalTicks);
-            b.writeBoolean(p.actionBar); b.writeBoolean(p.chat); b.writeBoolean(p.enabled);
-            b.writeBoolean(p.ownerOnlyOpen);
-            b.writeBoolean(p.owner != null);
-            if (p.owner != null) b.writeUUID(p.owner);
-            b.writeUtf(p.ownerName == null ? "" : p.ownerName, 64);
-            b.writeUtf(p.shopId == null ? "" : p.shopId, 128);
-            b.writeVarInt(p.tabIndex); b.writeVarInt(p.entryIndex);
-        }
-        public static SyncStatePacket decode(FriendlyByteBuf b) {
-            BlockPos pos = b.readBlockPos();
-            int intervalTicks = b.readVarInt();
-            boolean actionBar = b.readBoolean();
-            boolean chat = b.readBoolean();
-            boolean enabled = b.readBoolean();
-            boolean ownerOnlyOpen = b.readBoolean();
-            UUID owner = b.readBoolean() ? b.readUUID() : null;
-            String ownerName = b.readUtf(64);
-            return new SyncStatePacket(pos, intervalTicks, actionBar, chat, enabled,
-                    ownerOnlyOpen, owner, ownerName, b.readUtf(128), b.readVarInt(), b.readVarInt());
-        }
-        public static void handle(SyncStatePacket p, Supplier<NetworkEvent.Context> supplier) {
-            var context = supplier.get();
-            context.enqueueWork(() -> enqueueClient(() -> RequesterClient.applyState(p)));
-            context.setPacketHandled(true);
+                scope.box.setOwner(player.getUUID(), player.getGameProfile().getName());
+                PICKING.remove(scope.menu);
+                broadcastState(player.getServer(), scope.box);
+            });
         }
     }
 
-    public static void sendClaimOwner(BlockPos pos) {
-        CHANNEL.sendToServer(new ClaimOwnerPacket(pos));
-    }
+    public enum Operation { START, OPEN, BACK, CANCEL }
+    public enum Reply { SELECTED, DENIED, UNSUPPORTED, NO_SHOPS, UNAVAILABLE, TOO_LARGE }
 
-    public record ClaimOwnerPacket(BlockPos pos) {
-        public static void encode(ClaimOwnerPacket packet, FriendlyByteBuf buf) {
-            buf.writeBlockPos(packet.pos);
+    public record PickerAction(MenuRef menu, UUID token, Operation operation, String shop) {
+        static void encode(PickerAction p, FriendlyByteBuf b) {
+            p.menu.encode(b); b.writeUUID(p.token); b.writeEnum(p.operation); b.writeUtf(p.shop, 128);
         }
-
-        public static ClaimOwnerPacket decode(FriendlyByteBuf buf) {
-            return new ClaimOwnerPacket(buf.readBlockPos());
+        static PickerAction decode(FriendlyByteBuf b) {
+            return new PickerAction(MenuRef.decode(b), b.readUUID(), b.readEnum(Operation.class), b.readUtf(128));
         }
-
-        public static void handle(ClaimOwnerPacket packet, Supplier<NetworkEvent.Context> supplier) {
-            NetworkEvent.Context context = supplier.get();
-            ServerPlayer sender = context.getSender();
-            if (sender != null) {
-                context.enqueueWork(() -> {
-                    if (!(sender.serverLevel().getBlockEntity(packet.pos) instanceof RequesterBlockEntity box)
-                            || !box.stillValid(sender)) return;
-                    if (box.owner() != null && !box.canEdit(sender)) {
-                        sender.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
-                                "qshop_requester.message.not_owner"));
+        static void handle(PickerAction p, Supplier<NetworkEvent.Context> ctx) {
+            onServer(ctx, viewer -> {
+                Context scope = bound(viewer, p.menu, true);
+                if (scope == null || scope.box.owner() == null) {
+                    toPlayer(viewer, new PickerReply(p.menu, p.token, Reply.DENIED)); return;
+                }
+                if (!RequesterQShopBridge.available()) {
+                    toPlayer(viewer, new PickerReply(p.menu, p.token, Reply.UNSUPPORTED)); return;
+                }
+                UUID owner = scope.box.owner();
+                long now = viewer.serverLevel().getGameTime();
+                if (p.operation == Operation.START) {
+                    List<ShopCard> shops = RequesterQShopBridge.shops(viewer, owner);
+                    if (shops.isEmpty() || shops.size() > MAX_SHOPS) {
+                        PICKING.remove(scope.menu);
+                        toPlayer(viewer, new PickerReply(p.menu, p.token,
+                                shops.isEmpty() ? Reply.NO_SHOPS : Reply.TOO_LARGE));
                         return;
                     }
-                    box.setOwner(sender.getUUID(), sender.getGameProfile().getName());
-                    broadcastState(sender.server, box);
-                });
-            }
-            context.setPacketHandled(true);
-        }
-    }
-
-    public record SyncShopsPacket(List<ShopInfo> shops, List<TargetInfo> targets) {
-        public static void encode(SyncShopsPacket p, FriendlyByteBuf b) {
-            b.writeVarInt(p.shops.size());
-            for (ShopInfo shop : p.shops) shop.encode(b);
-            b.writeVarInt(p.targets.size());
-            for (TargetInfo target : p.targets) target.encode(b);
-        }
-        public static SyncShopsPacket decode(FriendlyByteBuf b) {
-            int shopCount = Math.min(b.readVarInt(), 10000);
-            List<ShopInfo> shops = new ArrayList<>();
-            for (int i = 0; i < shopCount; i++) shops.add(ShopInfo.decode(b));
-            int count = Math.min(b.readVarInt(), 10000);
-            List<TargetInfo> targets = new ArrayList<>();
-            for (int i = 0; i < count; i++) targets.add(TargetInfo.decode(b));
-            return new SyncShopsPacket(shops, targets);
-        }
-        public static void handle(SyncShopsPacket p, Supplier<NetworkEvent.Context> supplier) {
-            var context = supplier.get();
-            context.enqueueWork(() -> enqueueClient(() -> RequesterClient.applyShops(p.shops, p.targets)));
-            context.setPacketHandled(true);
-        }
-    }
-
-    public static final class ShopInfo {
-        public final String shopId;
-        public final String shopName;
-        public final ItemStack icon;
-
-        public ShopInfo(String shopId, String shopName, ItemStack icon) {
-            this.shopId = shopId == null ? "" : shopId;
-            this.shopName = shopName == null ? "" : shopName;
-            this.icon = icon == null ? ItemStack.EMPTY : icon.copy();
-        }
-
-        private void encode(FriendlyByteBuf b) {
-            b.writeUtf(shopId, 128);
-            b.writeUtf(shopName, 128);
-            b.writeItem(icon);
-        }
-
-        private static ShopInfo decode(FriendlyByteBuf b) {
-            return new ShopInfo(b.readUtf(128), b.readUtf(128), b.readItem());
-        }
-    }
-
-    public static final class TargetInfo {
-        public final String shopId;
-        public final String shopName;
-        public final int tabIndex;
-        public final String tabName;
-        public final int entryIndex;
-        public final ShopEntryType type;
-        public final String label;
-        public final ItemStack display;
-        public final List<ItemStack> give;
-        public final List<ItemStack> receive;
-        public final double price;
-        public final String currency;
-        public final String payCurrencySummary;
-        public final String rewardCurrencySummary;
-
-        public TargetInfo(String shopId, String shopName, int tabIndex, String tabName,
-                          int entryIndex, ShopEntryType type, String label, ItemStack display,
-                          List<ItemStack> give, List<ItemStack> receive, double price, String currency,
-                          String payCurrencySummary, String rewardCurrencySummary) {
-            this.shopId = shopId; this.shopName = shopName; this.tabIndex = tabIndex;
-            this.tabName = tabName; this.entryIndex = entryIndex; this.type = type;
-            this.label = label; this.display = display; this.give = give; this.receive = receive;
-            this.price = price; this.currency = currency == null ? "" : currency;
-            this.payCurrencySummary = payCurrencySummary == null ? "" : payCurrencySummary;
-            this.rewardCurrencySummary = rewardCurrencySummary == null ? "" : rewardCurrencySummary;
-        }
-
-        private void encode(FriendlyByteBuf b) {
-            b.writeUtf(shopId, 128); b.writeUtf(shopName, 128); b.writeVarInt(tabIndex);
-            b.writeUtf(tabName == null ? "" : tabName, 128); b.writeVarInt(entryIndex);
-            b.writeEnum(type); b.writeUtf(label == null ? "" : label, 128); b.writeItem(display);
-            writeStacks(b, give); writeStacks(b, receive); b.writeDouble(price);
-            b.writeUtf(currency, 64);
-            b.writeUtf(payCurrencySummary, 256);
-            b.writeUtf(rewardCurrencySummary, 256);
-        }
-
-        private static TargetInfo decode(FriendlyByteBuf b) {
-            String shopId = b.readUtf(128); String shopName = b.readUtf(128);
-            int tabIndex = b.readVarInt(); String tabName = b.readUtf(128);
-            int entryIndex = b.readVarInt(); ShopEntryType type = b.readEnum(ShopEntryType.class);
-            String label = b.readUtf(128); ItemStack display = b.readItem();
-            List<ItemStack> give = readStacks(b); List<ItemStack> receive = readStacks(b);
-            return new TargetInfo(shopId, shopName, tabIndex, tabName, entryIndex, type, label,
-                    display, give, receive, b.readDouble(), b.readUtf(64),
-                    b.readUtf(256), b.readUtf(256));
-        }
-    }
-
-    private static void writeStacks(FriendlyByteBuf b, List<ItemStack> stacks) {
-        b.writeVarInt(stacks.size()); for (ItemStack stack : stacks) b.writeItem(stack);
-    }
-    private static List<ItemStack> readStacks(FriendlyByteBuf b) {
-        int count = Math.min(b.readVarInt(), 64); List<ItemStack> stacks = new ArrayList<>();
-        for (int i = 0; i < count; i++) stacks.add(b.readItem()); return stacks;
-    }
-
-    public record SetSettingsPacket(BlockPos pos, int intervalTicks, boolean actionBar,
-                                    boolean chat, boolean enabled, boolean ownerOnlyOpen, String shopId,
-                                    int tabIndex, int entryIndex) {
-        public static void encode(SetSettingsPacket p, FriendlyByteBuf b) {
-            b.writeBlockPos(p.pos); b.writeVarInt(p.intervalTicks); b.writeBoolean(p.actionBar);
-            b.writeBoolean(p.chat); b.writeBoolean(p.enabled); b.writeBoolean(p.ownerOnlyOpen);
-            b.writeUtf(p.shopId, 128);
-            b.writeVarInt(p.tabIndex); b.writeVarInt(p.entryIndex);
-        }
-        public static SetSettingsPacket decode(FriendlyByteBuf b) {
-            return new SetSettingsPacket(b.readBlockPos(), b.readVarInt(), b.readBoolean(),
-                    b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readUtf(128),
-                    b.readVarInt(), b.readVarInt());
-        }
-        public static void handle(SetSettingsPacket p, Supplier<NetworkEvent.Context> supplier) {
-            var context = supplier.get(); ServerPlayer sender = context.getSender();
-            if (sender != null) context.enqueueWork(() -> {
-                if (sender.serverLevel().getBlockEntity(p.pos) instanceof RequesterBlockEntity box
-                        && box.stillValid(sender) && box.canEdit(sender)) {
-                    if (!p.shopId.isBlank()) {
-                        Shop shop = ShopManager.get(p.shopId);
-                        if (shop == null || !selectable(sender, shop, p.tabIndex, p.entryIndex)) {
-                            sender.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
-                                    "qshop_requester.message.target_unavailable"));
-                            return;
-                        }
-                    }
-                    box.setSettings(p.intervalTicks, p.actionBar, p.chat, p.enabled,
-                            p.ownerOnlyOpen, p.shopId, p.tabIndex, p.entryIndex);
-                    sendState(sender, box);
-                } else {
-                    sender.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
-                            "qshop_requester.message.not_owner"));
-                }
-            });
-            context.setPacketHandled(true);
-        }
-    }
-
-    private static boolean selectable(ServerPlayer player, Shop shop, int tabIndex, int entryIndex) {
-        shop.ensureTabs();
-        if (tabIndex < 0 || tabIndex >= shop.tabs.size()) return false;
-        ShopTab tab = shop.tabs.get(tabIndex);
-        if (!RequirementCheck.satisfied(player, tab) || entryIndex < 0
-                || entryIndex >= tab.entries.size()) return false;
-        ShopEntry entry = tab.entries.get(entryIndex);
-        return validEntry(entry) && available(player, shop, tabIndex, entryIndex, entry);
-    }
-
-    public record OpenShopSelectionPacket(BlockPos pos, String shopId) {
-        public static void encode(OpenShopSelectionPacket p, FriendlyByteBuf b) {
-            b.writeBlockPos(p.pos);
-            b.writeUtf(p.shopId == null ? "" : p.shopId, 128);
-        }
-
-        public static OpenShopSelectionPacket decode(FriendlyByteBuf b) {
-            return new OpenShopSelectionPacket(b.readBlockPos(), b.readUtf(128));
-        }
-
-        public static void handle(OpenShopSelectionPacket p, Supplier<NetworkEvent.Context> supplier) {
-            var context = supplier.get();
-            ServerPlayer sender = context.getSender();
-            if (sender != null) context.enqueueWork(() -> {
-                if (!(sender.serverLevel().getBlockEntity(p.pos) instanceof RequesterBlockEntity box)
-                        || !box.stillValid(sender) || !box.canEdit(sender)) {
-                    sender.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
-                            "qshop_requester.message.not_owner"));
+                    PICKING.put(scope.menu, new PickerSession(p.token, owner, now + SESSION_TICKS, ""));
+                    toPlayer(viewer, new PickerList(p.menu, p.token, shops));
                     return;
                 }
-                Shop shop = ShopManager.get(p.shopId);
-                if (shop == null) {
-                    sender.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
-                            "qshop_requester.message.shop_missing", p.shopId));
-                    return;
+                PickerSession session = PICKING.get(scope.menu);
+                if (!matches(session, p.token, owner, now)) {
+                    toPlayer(viewer, new PickerReply(p.menu, p.token, Reply.DENIED)); return;
                 }
-                ShopManager.openShop(sender, shop);
+                if (p.operation == Operation.CANCEL) { PICKING.remove(scope.menu); return; }
+                if (p.operation == Operation.BACK) { PICKING.put(scope.menu, session.at("")); return; }
+                OpenShopPacket view = RequesterQShopBridge.shop(viewer, owner, p.shop);
+                if (view == null || view.editing || view.refresh || !p.shop.equals(view.shopId)) {
+                    toPlayer(viewer, new PickerReply(p.menu, p.token, Reply.UNAVAILABLE)); return;
+                }
+                if (!bounded(view)) {
+                    toPlayer(viewer, new PickerReply(p.menu, p.token, Reply.TOO_LARGE)); return;
+                }
+                PICKING.put(scope.menu, session.at(view.shopId));
+                toPlayer(viewer, new PickerView(p.menu, p.token, view));
             });
-            context.setPacketHandled(true);
+        }
+    }
+
+    private static boolean matches(PickerSession session, UUID token, UUID owner, long now) {
+        return session != null && RequesterPickerRules.sessionMatches(
+                session.token, token, session.owner, owner, now, session.deadline);
+    }
+
+    private static boolean bounded(OpenShopPacket view) {
+        return view.tabs.size() <= MAX_VIEW_TABS
+                && view.tabs.stream().mapToLong(tab -> tab.entries.size()).sum() <= MAX_VIEW_ROWS;
+    }
+
+    public record ShopCard(String id, String name, ItemStack icon) {
+        void encode(FriendlyByteBuf b) { b.writeUtf(id, 128); b.writeUtf(displayText(name), 256); b.writeItem(icon); }
+        static ShopCard decode(FriendlyByteBuf b) { return new ShopCard(b.readUtf(128), b.readUtf(256), b.readItem()); }
+    }
+
+    public record PickerList(MenuRef menu, UUID token, List<ShopCard> shops) {
+        static void encode(PickerList p, FriendlyByteBuf b) {
+            p.menu.encode(b); b.writeUUID(p.token); b.writeVarInt(p.shops.size());
+            for (ShopCard shop : p.shops) shop.encode(b);
+        }
+        static PickerList decode(FriendlyByteBuf b) {
+            MenuRef menu = MenuRef.decode(b); UUID token = b.readUUID(); int size = b.readVarInt();
+            if (size < 0 || size > MAX_SHOPS) throw new IllegalArgumentException("Requester shop count");
+            List<ShopCard> shops = new ArrayList<>(size);
+            for (int i = 0; i < size; i++) shops.add(ShopCard.decode(b));
+            return new PickerList(menu, token, List.copyOf(shops));
+        }
+        static void handle(PickerList p, Supplier<NetworkEvent.Context> ctx) {
+            onClient(ctx, () -> RequesterClient.applyPickerList(p));
+        }
+    }
+
+    public record PickerView(MenuRef menu, UUID token, OpenShopPacket view) {
+        static void encode(PickerView p, FriendlyByteBuf b) {
+            p.menu.encode(b); b.writeUUID(p.token); OpenShopPacket.encode(p.view, b);
+        }
+        static PickerView decode(FriendlyByteBuf b) {
+            return new PickerView(MenuRef.decode(b), b.readUUID(), OpenShopPacket.decode(b));
+        }
+        static void handle(PickerView p, Supplier<NetworkEvent.Context> ctx) {
+            onClient(ctx, () -> RequesterClient.applyPickerView(p));
+        }
+    }
+
+    public record PickerChoice(MenuRef menu, UUID token, String shop, String tab, String entry) {
+        static void encode(PickerChoice p, FriendlyByteBuf b) {
+            p.menu.encode(b); b.writeUUID(p.token); b.writeUtf(p.shop, 128);
+            b.writeUtf(p.tab, 36); b.writeUtf(p.entry, 36);
+        }
+        static PickerChoice decode(FriendlyByteBuf b) {
+            return new PickerChoice(MenuRef.decode(b), b.readUUID(), b.readUtf(128), b.readUtf(36), b.readUtf(36));
+        }
+        static void handle(PickerChoice p, Supplier<NetworkEvent.Context> ctx) {
+            onServer(ctx, viewer -> {
+                Context scope = bound(viewer, p.menu, true);
+                if (scope == null || !RequesterQShopBridge.available()) {
+                    toPlayer(viewer, new PickerReply(p.menu, p.token, Reply.DENIED)); return;
+                }
+                PickerSession session = PICKING.get(scope.menu);
+                UUID owner = scope.box.owner();
+                if (!matches(session, p.token, owner, viewer.serverLevel().getGameTime())
+                        || !p.shop.equals(session.openShop)) {
+                    toPlayer(viewer, new PickerReply(p.menu, p.token, Reply.DENIED)); return;
+                }
+                RequesterTarget target = RequesterTarget.stable(p.shop, p.tab, p.entry);
+                // Recheck policy, requirements, limits and exact stable identities against the live projection.
+                OpenShopPacket view = RequesterQShopBridge.shop(viewer, owner, p.shop);
+                if (target == null || view == null || !bounded(view) || view.editing
+                        || !p.shop.equals(view.shopId)
+                        || view.tabs.stream().noneMatch(tab -> p.tab.equals(tab.uuid)
+                        && tab.entries.stream().anyMatch(entry -> p.entry.equals(entry.uuid)))) {
+                    toPlayer(viewer, new PickerReply(p.menu, p.token, Reply.UNAVAILABLE)); return;
+                }
+                scope.box.setPickerTarget(target);
+                PICKING.remove(scope.menu);
+                toPlayer(viewer, new PickerReply(p.menu, p.token, Reply.SELECTED));
+                broadcastState(viewer.getServer(), scope.box);
+            });
+        }
+    }
+
+    public record PickerReply(MenuRef menu, UUID token, Reply result) {
+        static void encode(PickerReply p, FriendlyByteBuf b) {
+            p.menu.encode(b); b.writeUUID(p.token); b.writeEnum(p.result);
+        }
+        static PickerReply decode(FriendlyByteBuf b) {
+            return new PickerReply(MenuRef.decode(b), b.readUUID(), b.readEnum(Reply.class));
+        }
+        static void handle(PickerReply p, Supplier<NetworkEvent.Context> ctx) {
+            onClient(ctx, () -> RequesterClient.applyPickerReply(p));
         }
     }
 }

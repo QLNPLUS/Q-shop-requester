@@ -15,7 +15,6 @@ import com.qshop.shop.ShopEntry;
 import com.qshop.shop.ShopEntryType;
 import com.qshop.shop.ShopManager;
 import com.qshop.trade.DynamicPricingService;
-import com.qshop.trade.RequirementCheck;
 import com.qshop.trade.TradeService;
 import com.qshop.wallet.IWallet;
 import com.qshop.wallet.WalletCapability;
@@ -70,29 +69,25 @@ public final class RequesterService {
             return;
         }
         MinecraftServer server = owner.getServer();
-        Shop shop = ShopManager.get(box.shopId());
-        ShopEntry entry = findEntry(shop, box.tabIndex(), box.entryIndex());
-        if (entry == null) {
-            notifyFailure(box, owner, failureReason(shop == null
-                    ? TradeResult.Status.SHOP_NOT_FOUND : TradeResult.Status.ENTRY_NOT_FOUND));
+        RequesterTarget target = RequesterTarget.resolve(box);
+        if (target == null) {
+            notifyFailure(box, owner, failureReason(TradeResult.Status.ENTRY_NOT_FOUND));
             return;
         }
-        if (!validEntry(entry)) {
-            notifyFailure(box, owner, failureReason(TradeResult.Status.UNSUPPORTED_ENTRY));
-            return;
-        }
-        if (!RequirementCheck.satisfied(owner, entry)) {
+        Shop shop = target.shop();
+        ShopEntry entry = target.entry();
+        if (!RequesterQShopBridge.visible(server, owner.getUUID(), target)) {
             notifyFailure(box, owner, failureReason(TradeResult.Status.REQUIREMENTS_NOT_MET));
             return;
         }
 
         TradeResult result;
         if (entry.commands.isEmpty() && entry.type != ShopEntryType.COMMAND) {
-            result = QShopAddonApi.trade(owner, box.supplied(), box.purchased(), box.shopId(),
-                    box.tabIndex(), box.entryIndex(), UNITS_PER_CYCLE, SOURCE, box.getBlockPos());
+            result = QShopAddonApi.trade(owner, box.supplied(), box.purchased(), shop.id,
+                    target.tabIndex(), target.entryIndex(), UNITS_PER_CYCLE, SOURCE, box.getBlockPos());
         } else {
             result = tradeWithHandlers(box, server, owner, owner.getUUID(), shop, entry,
-                    box.tabIndex(), box.entryIndex());
+                    target.tabIndex(), target.entryIndex());
         }
         if (result.isSuccess()) notifySuccess(box, owner, result.getTotalItems());
         else notifyFailure(box, owner, failureReason(result.getStatus()));
@@ -100,24 +95,13 @@ public final class RequesterService {
 
     private static TradeResult tradeOffline(RequesterBlockEntity box, MinecraftServer server, UUID owner) {
         if (box.shopId().isBlank()) return failure(TradeResult.Status.INVALID_ARGUMENT);
-        Shop shop = ShopManager.get(box.shopId());
-        ShopEntry entry = findEntry(shop, box.tabIndex(), box.entryIndex());
-        if (entry == null) {
-            return shop == null ? failure(TradeResult.Status.SHOP_NOT_FOUND)
-                    : failure(box.tabIndex() < 0 || box.tabIndex() >= shop.tabs.size()
-                    ? TradeResult.Status.TAB_NOT_FOUND : TradeResult.Status.ENTRY_NOT_FOUND);
+        RequesterTarget target = RequesterTarget.resolve(box);
+        if (target == null) return failure(TradeResult.Status.ENTRY_NOT_FOUND);
+        if (!RequesterQShopBridge.visible(server, owner, target)) {
+            return failure(TradeResult.Status.REQUIREMENTS_NOT_MET);
         }
-        if (!validEntry(entry)) return failure(TradeResult.Status.UNSUPPORTED_ENTRY);
-        return tradeWithHandlers(box, server, null, owner, shop, entry,
-                box.tabIndex(), box.entryIndex());
-    }
-
-    private static ShopEntry findEntry(Shop shop, int tabIndex, int entryIndex) {
-        if (shop == null) return null;
-        shop.ensureTabs();
-        if (tabIndex < 0 || tabIndex >= shop.tabs.size()) return null;
-        List<ShopEntry> entries = shop.tabs.get(tabIndex).entries;
-        return entryIndex >= 0 && entryIndex < entries.size() ? entries.get(entryIndex) : null;
+        return tradeWithHandlers(box, server, null, owner, target.shop(), target.entry(),
+                target.tabIndex(), target.entryIndex());
     }
 
     private static TradeResult tradeWithHandlers(RequesterBlockEntity box, MinecraftServer server,
@@ -300,10 +284,6 @@ public final class RequesterService {
                 }
             }
         }
-    }
-
-    private static boolean validEntry(ShopEntry entry) {
-        return entry != null && !entry.isEmptyTrade();
     }
 
     private static int itemsPerUnit(ShopEntry entry) {

@@ -61,8 +61,10 @@ public final class RequesterLayoutDebug {
         }
 
         public String label() { return label; }
-        // Accept the legacy offset in saved files; the Settings tab itself is now the title.
-        private boolean visibleOn(int currentTab) { return this != SETTINGS_TITLE && (tab < 0 || tab == currentTab); }
+        // Keep old offsets readable but do not focus the removed title/search widgets.
+        private boolean visibleOn(int currentTab) {
+            return this != SETTINGS_TITLE && this != SEARCH_INPUT && (tab < 0 || tab == currentTab);
+        }
     }
 
     private RequesterLayoutDebug() {}

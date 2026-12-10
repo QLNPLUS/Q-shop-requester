@@ -13,9 +13,7 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-import com.qshop.shop.Shop;
 import com.qshop.shop.ShopEntryType;
-import com.qshop.shop.ShopManager;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
@@ -45,6 +43,8 @@ public final class RequesterBlockEntity extends BlockEntity {
     private String shopId = "";
     private int tabIndex = 0;
     private int entryIndex = 0;
+    private String tabUuid = "";
+    private String entryUuid = "";
     private long nextTradeTick = -1L;
 
     public RequesterBlockEntity(BlockPos pos, BlockState state) {
@@ -85,13 +85,12 @@ public final class RequesterBlockEntity extends BlockEntity {
     public String shopId() { return shopId; }
     public int tabIndex() { return tabIndex; }
     public int entryIndex() { return entryIndex; }
+    String tabUuid() { return tabUuid; }
+    String entryUuid() { return entryUuid; }
 
     public ShopEntryType selectedType() {
-        Shop shop = ShopManager.get(shopId);
-        if (shop == null || tabIndex >= shop.tabs.size()) return ShopEntryType.BUY;
-        var entries = shop.tabs.get(tabIndex).entries;
-        return entryIndex >= 0 && entryIndex < entries.size()
-                ? entries.get(entryIndex).type : ShopEntryType.BUY;
+        RequesterTarget target = RequesterTarget.resolve(this);
+        return target == null ? ShopEntryType.BUY : target.entry().type;
     }
 
     public void setOwner(UUID uuid, String name) {
@@ -122,10 +121,48 @@ public final class RequesterBlockEntity extends BlockEntity {
         this.chatNotifications = chat;
         this.enabled = enabled;
         this.ownerOnlyOpen = ownerOnlyOpen;
-        this.shopId = shopId == null ? "" : shopId.substring(0, Math.min(128, shopId.length()));
-        this.tabIndex = Math.max(0, tabIndex);
-        this.entryIndex = Math.max(0, entryIndex);
+        String nextShop = shopId == null ? "" : shopId.substring(0, Math.min(128, shopId.length()));
+        int nextTab = Math.max(0, tabIndex);
+        int nextEntry = Math.max(0, entryIndex);
+        if (!this.shopId.equals(nextShop) || this.tabIndex != nextTab || this.entryIndex != nextEntry) {
+            this.tabUuid = "";
+            this.entryUuid = "";
+        }
+        this.shopId = nextShop;
+        this.tabIndex = nextTab;
+        this.entryIndex = nextEntry;
         this.nextTradeTick = level == null ? -1L : level.getGameTime() + this.intervalTicks;
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    void updateControls(int interval, boolean actionBar, boolean chat, boolean ownerOnly) {
+        int nextInterval = Math.max(20, Math.min(interval, MAX_INTERVAL_TICKS));
+        if (intervalTicks == nextInterval && actionBarNotifications == actionBar
+                && chatNotifications == chat && ownerOnlyOpen == ownerOnly) return;
+        if (intervalTicks != nextInterval) {
+            intervalTicks = nextInterval;
+            nextTradeTick = level == null ? -1L : level.getGameTime() + intervalTicks;
+        }
+        actionBarNotifications = actionBar;
+        chatNotifications = chat;
+        ownerOnlyOpen = ownerOnly;
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    void setPickerTarget(RequesterTarget target) {
+        String nextTabUuid = RequesterPickerRules.canonicalStoredId(target.tab().uuid);
+        String nextEntryUuid = RequesterPickerRules.canonicalStoredId(target.entry().uuid);
+        if (nextTabUuid == null || nextEntryUuid == null) return;
+        if (shopId.equals(target.shop().id) && tabUuid.equals(nextTabUuid)
+                && entryUuid.equals(nextEntryUuid)) return;
+        shopId = target.shop().id;
+        tabUuid = nextTabUuid;
+        entryUuid = nextEntryUuid;
+        tabIndex = target.tabIndex();
+        entryIndex = target.entryIndex();
+        nextTradeTick = level == null ? -1L : level.getGameTime() + intervalTicks;
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
@@ -144,6 +181,8 @@ public final class RequesterBlockEntity extends BlockEntity {
         tag.putString("shopId", shopId);
         tag.putInt("tabIndex", tabIndex);
         tag.putInt("entryIndex", entryIndex);
+        if (!tabUuid.isEmpty()) tag.putString("targetTabUuid", tabUuid);
+        if (!entryUuid.isEmpty()) tag.putString("targetEntryUuid", entryUuid);
         if (nextTradeTick >= 0L) tag.putLong("nextTradeTick", nextTradeTick);
     }
 
@@ -162,6 +201,8 @@ public final class RequesterBlockEntity extends BlockEntity {
         shopId = tag.getString("shopId");
         tabIndex = Math.max(0, tag.getInt("tabIndex"));
         entryIndex = Math.max(0, tag.getInt("entryIndex"));
+        tabUuid = tag.getString("targetTabUuid");
+        entryUuid = tag.getString("targetEntryUuid");
         nextTradeTick = tag.contains("nextTradeTick") ? tag.getLong("nextTradeTick") : -1L;
     }
 

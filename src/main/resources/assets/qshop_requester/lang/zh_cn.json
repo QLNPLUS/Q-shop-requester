@@ -77,6 +77,8 @@
   "qshop_requester.jade.time_one_tick": "%s 刻",
   "qshop_requester.jade.time_ticks": "%s 刻",
   "qshop_requester.jade.time_seconds": "%s 秒",
+  "qshop_requester.jade.interval_one_tick": "执行间隔：%s tick",
+  "qshop_requester.jade.interval_ticks": "执行间隔：%s tick",
   "config.jade.plugin_qshop_requester.work_state": "显示收购箱工作状态",
   "qshop_requester.jade.powered": "红石关停"
 }

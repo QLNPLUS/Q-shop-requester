@@ -111,11 +111,14 @@ public class RequesterJadePlugin implements IWailaPlugin {
             // 显示倒计时（禁用时也显示剩余时间）。
             // Round up only the display; the server still tracks and sends actual ticks.
             int interval = data.getInt("intervalTicks");
-            if (interval > 0) {
+            if (RequesterInterval.jadeSubSecond(interval)) {
+                tooltip.add(Component.translatable(interval == 1 ? "qshop_requester.jade.interval_one_tick"
+                        : "qshop_requester.jade.interval_ticks", interval));
+            } else if (interval > 0) {
                 tooltip.add(Component.translatable("qshop_requester.jade.interval", time(interval)));
             }
             int remainingTicks = data.getInt("remainingTicks");
-            if (remainingTicks > 0) {
+            if (RequesterInterval.jadeShowsCountdown(interval, remainingTicks)) {
                 tooltip.add(Component.translatable("qshop_requester.jade.countdown", time(remainingTicks)));
             }
         }

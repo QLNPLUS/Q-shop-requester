@@ -39,7 +39,7 @@ public final class RequesterMenu extends AbstractContainerMenu {
         super(RequesterMod.REQUESTER_MENU.get(), id);
         this.pos = box.getBlockPos();
         this.box = box;
-        copyFromBox();
+        if (!inventory.player.level().isClientSide()) copyFromBox();
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 4; col++) {
@@ -90,7 +90,7 @@ public final class RequesterMenu extends AbstractContainerMenu {
     public void setSettings(int intervalTicks, boolean actionBar, boolean chat,
                             boolean enabled, boolean ownerOnlyOpen,
                             String shopUuid, String tabUuid, String entryUuid) {
-        this.intervalTicks = Math.max(20, Math.min(intervalTicks, RequesterBlockEntity.MAX_INTERVAL_TICKS));
+        this.intervalTicks = RequesterInterval.clamp(intervalTicks);
         this.actionBar = actionBar;
         this.chat = chat;
         this.enabled = enabled;

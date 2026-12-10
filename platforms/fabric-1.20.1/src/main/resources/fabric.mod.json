@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "qshop_requester",
+  "version": "${version}",
+  "name": "QShop Requester",
+  "description": "Automatically performs selected eligible QShop offers.",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.qshop.requester.RequesterMod"
+    ],
+    "client": [
+      "com.qshop.requester.RequesterClient"
+    ],
+    "jade": [
+      "com.qshop.requester.jade.RequesterJadePlugin"
+    ]
+  },
+  "depends": {
+    "java": ">=17",
+    "minecraft": "1.20.1",
+    "fabricloader": ">=0.16.14",
+    "fabric-api": ">=0.92.12",
+    "qshop": ">=2.3.0 <3.0.0"
+  },
+  "suggests": {
+    "jade": "*"
+  }
+}

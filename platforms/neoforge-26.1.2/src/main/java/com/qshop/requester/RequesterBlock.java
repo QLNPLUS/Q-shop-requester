@@ -65,7 +65,6 @@ public final class RequesterBlock extends BaseEntityBlock {
                 }
             }, pos);
             RequesterNetwork.sendState(serverPlayer, box);
-            RequesterNetwork.sendShops(serverPlayer);
         }
         return InteractionResult.CONSUME;
     }

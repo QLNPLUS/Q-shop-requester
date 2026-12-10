@@ -33,23 +33,22 @@ repositories {
     maven { name = 'NeoForge'; url = 'https://maven.neoforged.net/releases/' }
 }
 
-dependencies {
-    def qshopJar = findProperty('qshopJar') != null
-            ? file(findProperty('qshopJar').toString())
-            : fileTree('../Q-shop-neoforge-1.26.1.2/build/libs') {
-                include 'qshop-neoforge-26.1.2-*.jar'
-            }.files
-            .with { jars ->
-                if (jars.size() != 1) {
-                    throw new GradleException(
-                            "Expected exactly one QShop 26.1.2 jar in ../Q-shop-neoforge-1.26.1.2/build/libs, found: $jars")
-                }
-                jars.iterator().next()
-            }
-    if (!qshopJar.isFile()) {
-        throw new GradleException("QShop dependency jar does not exist: $qshopJar")
+repositories {
+    maven {
+        name = 'requesterJadeModrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeModule 'maven.modrinth', 'nvQzSEkH' }
     }
+}
+
+dependencies {
+    def jade = providers.gradleProperty('requesterJadeJar').orNull
+    if (jade != null) compileOnly files(jade)
+    else compileOnly('maven.modrinth:nvQzSEkH:Pr1h4azo') { transitive = false }
+    def qshopJar = file(providers.gradleProperty('qshopJar').getOrElse('libs/qshop-local.jar'))
+    if (!qshopJar.isFile()) throw new GradleException("Use -PqshopJar=<paired 26.1.2 QShop jar>: " + qshopJar)
     compileOnly files(qshopJar)
+    runtimeOnly files(qshopJar)
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -75,3 +74,22 @@ publishing {
         register('mavenJava', MavenPublication) { from components.java }
     }
 }
+
+apply from: '../../common/gradle/requester-common.gradle'
+
+tasks.register('requesterIntervalCheck', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.main.output + sourceSets.test.output
+    mainClass.set('com.qshop.requester.RequesterIntervalAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterIntervalCheck') }
+
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+tasks.register('requesterNeo26NativeCheck', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses'), tasks.named('createMinecraftArtifacts')
+    classpath = sourceSets.main.output + sourceSets.test.output + sourceSets.main.compileClasspath
+    mainClass.set('com.qshop.requester.Neo26RequesterAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterNeo26NativeCheck') }

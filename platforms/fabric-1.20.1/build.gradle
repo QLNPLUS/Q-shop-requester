@@ -1,0 +1,59 @@
+plugins {
+    id 'fabric-loom' version '1.7.4'
+}
+group = 'com.qshop'
+version = project.mod_version
+base { archivesName = 'qshop-requester-fabric-1.20.1' }
+repositories { mavenCentral() }
+def qshopJar = file(providers.gradleProperty('qshopJar').getOrElse('libs/qshop-local.jar'))
+if (!qshopJar.isFile()) throw new GradleException('Use -PqshopJar=<paired Fabric QShop jar>')
+repositories {
+    maven {
+        name = 'requesterJadeModrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeModule 'maven.modrinth', 'nvQzSEkH' }
+    }
+}
+
+dependencies {
+    def jade = providers.gradleProperty('requesterJadeJar').orNull
+    if (jade != null) modCompileOnly files(jade)
+    else modCompileOnly('maven.modrinth:nvQzSEkH:ahavHbAT') { transitive = false }
+    minecraft('com.mojang:minecraft:' + project.minecraft_version)
+    mappings loom.officialMojangMappings()
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    modImplementation('net.fabricmc:fabric-loader:' + project.loader_version)
+    modImplementation('net.fabricmc.fabric-api:fabric-api:' + project.fabric_api_version)
+    modImplementation files(qshopJar)
+}
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+tasks.named('processResources') {
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
+loom {
+    runs {
+        client { runDir 'run/client' }
+        server { runDir 'run/server' }
+    }
+}
+apply from: '../../common/gradle/requester-common.gradle'
+tasks.register('requesterIntervalCheck', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.main.output + sourceSets.test.output
+    mainClass.set('com.qshop.requester.RequesterIntervalAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterIntervalCheck') }
+
+tasks.register('requesterFabricNativeCheck', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass.set('com.qshop.requester.FabricRequesterAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterFabricNativeCheck') }

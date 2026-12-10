@@ -16,3 +16,7 @@ run/
 # Jade 例外：CI 需要它才能编译。
 libs/*
 !libs/jade-*.jar
+
+# Multiversion project-local optional runtime and staged compilation JARs.
+platforms/*/libs/*
+!platforms/*/libs/jade-*.jar

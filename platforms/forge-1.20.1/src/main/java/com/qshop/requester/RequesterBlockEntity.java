@@ -59,15 +59,9 @@ public final class RequesterBlockEntity extends BlockEntity {
         // 每 tick 记录红石状态，Jade 面板直接读这个字段，避免再去触碰 level。
         box.powered = level.hasNeighborSignal(pos);
         if (!box.enabled || box.powered) return;
-        long now = level.getGameTime();
-        if (box.nextTradeTick < 0L) {
-            box.nextTradeTick = now + box.intervalTicks;
-            return;
-        }
-        if (now >= box.nextTradeTick) {
-            box.nextTradeTick = now + box.intervalTicks;
-            RequesterService.request(box);
-        }
+        var cycle = RequesterAutomation.cycle(level.getGameTime(), box.nextTradeTick, box.intervalTicks);
+        box.nextTradeTick = cycle.nextTick();
+        if (cycle.due()) RequesterService.request(box);
     }
 
     public ItemStackHandler purchased() { return purchased; }

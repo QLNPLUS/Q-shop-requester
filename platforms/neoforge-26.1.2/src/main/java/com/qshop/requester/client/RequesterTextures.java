@@ -8,6 +8,9 @@ public final class RequesterTextures {
     public static final Identifier BACKGROUND = texture("background.png");
     public static final Identifier OWNER_BACKGROUND = texture("owner_background.png");
     public static final Identifier TABS = texture("tabs.png");
+    private static final Identifier NAV_TAB = texture("nav_tab.png");
+    private static final Identifier NAV_TAB_HOVER = texture("nav_tab_hover.png");
+    private static final Identifier NAV_TAB_SELECTED = texture("nav_tab_selected.png");
     public static final Identifier BUTTON = texture("button.png");
     public static final Identifier BUTTON_DISABLED = texture("button_disabled.png");
     public static final Identifier BUTTON_HOVER = texture("button_hover.png");
@@ -34,6 +37,11 @@ public final class RequesterTextures {
     public static void tab(GuiGraphicsExtractor g, int x, int y, int column, boolean selected) {
         int sx = Math.max(0, Math.min(column, 6)) * 26;
         g.blit(RenderPipelines.GUI_TEXTURED, TABS, x, y, sx, selected ? 32 : 0, 26, 32, 182, 128);
+    }
+    public static void navigationTab(GuiGraphicsExtractor g, int x, int y, int width, int height,
+                                     boolean selected, boolean hovered) {
+        Identifier texture = selected ? NAV_TAB_SELECTED : hovered ? NAV_TAB_HOVER : NAV_TAB;
+        blitNine(g, texture, x, y, width, height, 56, 14, 3);
     }
     public static void input(GuiGraphicsExtractor g, int x, int y, int width, int height, boolean focused) {
         blitNine(g, focused ? INPUT_FOCUS : INPUT, x, y, width, height, 96, 12, 2);

@@ -21,8 +21,8 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 public final class RequesterBlockEntity extends BlockEntity {
-    public static final int MAX_INTERVAL_TICKS = 20 * 60 * 60 * 24 * 7;
-    public static final int DEFAULT_INTERVAL_TICKS = 1200;
+    public static final int MAX_INTERVAL_TICKS = RequesterInterval.MAX_TICKS;
+    public static final int DEFAULT_INTERVAL_TICKS = RequesterInterval.DEFAULT_TICKS;
 
     private final ItemStackHandler purchased = new ItemStackHandler(12) {
         @Override protected void onContentsChanged(int slot) { setChanged(); }
@@ -48,6 +48,7 @@ public final class RequesterBlockEntity extends BlockEntity {
     private int legacyTabIndex = 0;
     private int legacyEntryIndex = 0;
     private long nextTradeTick = -1L;
+    private boolean powered;
 
     public RequesterBlockEntity(BlockPos pos, BlockState state) {
         super(RequesterMod.REQUESTER_ENTITY.get(), pos, state);
@@ -55,16 +56,12 @@ public final class RequesterBlockEntity extends BlockEntity {
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, RequesterBlockEntity box) {
         if (!(level.getServer() != null) || level.isClientSide() || !box.enabled
-                || level.hasNeighborSignal(pos)) return;
-        long now = level.getGameTime();
-        if (box.nextTradeTick < 0L) {
-            box.nextTradeTick = now + box.intervalTicks;
-            return;
-        }
-        if (now >= box.nextTradeTick) {
-            box.nextTradeTick = now + box.intervalTicks;
-            RequesterService.request(box);
-        }
+                ) return;
+        box.powered = level.hasNeighborSignal(pos);
+        if (box.powered) return;
+        var cycle = RequesterAutomation.cycle(level.getGameTime(), box.nextTradeTick, box.intervalTicks);
+        box.nextTradeTick = cycle.nextTick();
+        if (cycle.due()) RequesterService.request(box);
     }
 
     public ItemStackHandler purchased() { return purchased; }
@@ -74,6 +71,9 @@ public final class RequesterBlockEntity extends BlockEntity {
     @Nullable public UUID owner() { return owner; }
     public String ownerName() { return ownerName; }
     public int intervalTicks() { return intervalTicks; }
+    public long nextTradeTick() { return nextTradeTick; }
+    public long getGameTime() { return level == null ? -1L : level.getGameTime(); }
+    public boolean powered() { return powered; }
     public boolean showActionBarNotification() { return actionBarNotifications; }
     public boolean showChatNotification() { return chatNotifications; }
     public boolean enabled() { return enabled; }
@@ -82,30 +82,34 @@ public final class RequesterBlockEntity extends BlockEntity {
     public String tabUuid() { return tabUuid; }
     public String entryUuid() { return entryUuid; }
 
-    /** Convert the old index-based target once Q-shop has loaded its live data. */
-    public boolean migrateLegacyTarget() {
-        if (!shopUuid.isBlank() || !tabUuid.isBlank() || !entryUuid.isBlank()
-                || legacyShopId.isBlank()) return false;
-        Shop shop = ShopManager.get(legacyShopId);
-        if (shop == null) return false;
-        shop.ensureTabs();
-        if (legacyTabIndex < 0 || legacyTabIndex >= shop.tabs.size()) return false;
-        var tab = shop.tabs.get(legacyTabIndex);
-        if (legacyEntryIndex < 0 || legacyEntryIndex >= tab.entries.size()) return false;
-        var entry = tab.entries.get(legacyEntryIndex);
-        tab.ensureUuid();
-        entry.ensureUuid();
-        shopUuid = shop.uuid == null ? "" : shop.uuid.toString();
-        tabUuid = tab.uuid;
-        entryUuid = entry.uuid;
-        legacyShopId = "";
-        legacyTabIndex = 0;
-        legacyEntryIndex = 0;
-        setChanged();
-        return true;
+    public boolean hasConfiguredTarget() {
+        return !shopUuid.isBlank() || !tabUuid.isBlank() || !entryUuid.isBlank() || !legacyShopId.isBlank();
     }
 
+    /** Resolve old index data only if it has never had a stable tuple; reads do not rewrite the box. */
+    @Nullable
+    private RequesterTarget legacyTarget() {
+        if (!shopUuid.isBlank() || !tabUuid.isBlank() || !entryUuid.isBlank() || legacyShopId.isBlank()) return null;
+        Shop shop = ShopManager.get(legacyShopId);
+        if (shop == null || shop.uuid == null
+                || legacyTabIndex < 0 || legacyTabIndex >= shop.tabs.size()) return null;
+        var tab = shop.tabs.get(legacyTabIndex);
+        if (legacyEntryIndex < 0 || legacyEntryIndex >= tab.entries.size()) return null;
+        RequesterTarget target = RequesterTarget.resolve(shop.uuid.toString(), tab.uuid,
+                tab.entries.get(legacyEntryIndex).uuid);
+        return target != null && target.tabIndex() == legacyTabIndex && target.entryIndex() == legacyEntryIndex
+                ? target : null;
+    }
+
+    /** A successful legacy migration retains the native NeoForge UUID tuple and original timer. */
+    public boolean migrateLegacyTarget() {
+        RequesterTarget target = legacyTarget();
+        return target != null && saveTarget(target);
+    }
+
+    @Nullable
     public RequesterTarget resolveTarget() {
+        if (shopUuid.isBlank() && tabUuid.isBlank() && entryUuid.isBlank()) return legacyTarget();
         return RequesterTarget.resolve(shopUuid, tabUuid, entryUuid);
     }
 
@@ -159,7 +163,7 @@ public final class RequesterBlockEntity extends BlockEntity {
     public void setSettings(int intervalTicks, boolean actionBar, boolean chat,
                             boolean enabled, boolean ownerOnlyOpen,
                             String shopUuid, String tabUuid, String entryUuid) {
-        this.intervalTicks = Math.max(20, Math.min(intervalTicks, MAX_INTERVAL_TICKS));
+        this.intervalTicks = RequesterInterval.clamp(intervalTicks);
         this.actionBarNotifications = actionBar;
         this.chatNotifications = chat;
         this.enabled = enabled;
@@ -173,6 +177,43 @@ public final class RequesterBlockEntity extends BlockEntity {
         this.nextTradeTick = level == null ? -1L : level.getGameTime() + this.intervalTicks;
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    void updateControls(int interval, boolean actionBar, boolean chat, boolean ownerOnly) {
+        int next = RequesterInterval.clamp(interval);
+        if (next == intervalTicks && actionBar == actionBarNotifications && chat == chatNotifications
+                && ownerOnly == ownerOnlyOpen) return;
+        if (next != intervalTicks) {
+            intervalTicks = next;
+            nextTradeTick = level == null ? -1L : level.getGameTime() + intervalTicks;
+        }
+        actionBarNotifications = actionBar;
+        chatNotifications = chat;
+        ownerOnlyOpen = ownerOnly;
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    void setPickerTarget(RequesterTarget target) {
+        if (!saveTarget(target)) return;
+        nextTradeTick = level == null ? -1L : level.getGameTime() + intervalTicks;
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    private boolean saveTarget(RequesterTarget target) {
+        if (target.shop().uuid == null) return false;
+        String shop = target.shop().uuid.toString();
+        String tab = RequesterPickerRules.canonicalStoredId(target.tab().uuid);
+        String entry = RequesterPickerRules.canonicalStoredId(target.entry().uuid);
+        if (tab == null || entry == null || shop.equals(shopUuid) && tab.equals(tabUuid) && entry.equals(entryUuid)) return false;
+        shopUuid = shop;
+        tabUuid = tab;
+        entryUuid = entry;
+        legacyShopId = "";
+        legacyTabIndex = 0;
+        legacyEntryIndex = 0;
+        setChanged();
+        return true;
     }
 
     // 26.1.2:saveAdditional/loadAdditional 改用 ValueOutput/ValueInput,不再暴露 CompoundTag。
@@ -206,7 +247,7 @@ public final class RequesterBlockEntity extends BlockEntity {
         tag.child("supplied").ifPresent(supplied::deserialize);
         owner = readUuid(tag, "owner");
         ownerName = tag.getStringOr("ownerName", "");
-        intervalTicks = Math.max(20, Math.min(tag.getIntOr("intervalTicks", DEFAULT_INTERVAL_TICKS), MAX_INTERVAL_TICKS));
+        intervalTicks = RequesterInterval.clamp(tag.getIntOr("intervalTicks", DEFAULT_INTERVAL_TICKS));
         actionBarNotifications = tag.getBooleanOr("actionBar", true);
         chatNotifications = tag.getBooleanOr("chat", true);
         enabled = tag.getBooleanOr("enabled", true);

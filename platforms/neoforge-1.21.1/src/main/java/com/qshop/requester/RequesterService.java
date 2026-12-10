@@ -48,7 +48,7 @@ import java.util.UUID;
 public final class RequesterService {
     public static final ResourceLocation SOURCE = ResourceLocation.fromNamespaceAndPath(
             RequesterMod.MODID, "auto_request");
-    private static final int UNITS_PER_CYCLE = 1;
+    private static final int UNITS_PER_CYCLE = RequesterAutomation.UNITS_PER_CYCLE;
     private static final String FORGE_CAPS_KEY = "ForgeCaps";
     private static final String NEOFORGE_ATTACHMENTS_KEY = "neoforge:attachments";
     private static final String WALLET_CAPABILITY_KEY = "qshop:wallet";
@@ -228,12 +228,12 @@ public final class RequesterService {
                                       String key, String period) {
         int units = UNITS_PER_CYCLE;
         if (entry.globalLimit > 0) {
-            units = Math.min(units, Math.max(0,
-                    entry.globalLimit - QShopSavedData.get(server).globalCounts.getCount(key, period)));
+            units = RequesterAutomation.capUnits(units, entry.globalLimit,
+                    QShopSavedData.get(server).globalCounts.getCount(key, period));
         }
         if (entry.playerLimit > 0) {
-            units = Math.min(units, Math.max(0,
-                    entry.playerLimit - CurrencyService.INSTANCE.getLimitCount(server, owner, key, period)));
+            units = RequesterAutomation.capUnits(units, entry.playerLimit,
+                    CurrencyService.INSTANCE.getLimitCount(server, owner, key, period));
         }
         return units;
     }

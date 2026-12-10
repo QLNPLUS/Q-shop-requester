@@ -1,0 +1,14 @@
+def requesterCommon = file('../../common')
+sourceSets.main.java.srcDir new File(requesterCommon, 'src/main/java')
+sourceSets.main.resources.srcDir new File(requesterCommon, 'src/main/resources')
+sourceSets.test.java.srcDir new File(requesterCommon, 'src/test/java')
+
+tasks.register('requesterAutomationCheck', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.main.output + sourceSets.test.output
+    mainClass.set('com.qshop.requester.RequesterAutomationAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterAutomationCheck') }
+
+tasks.named('processResources') { duplicatesStrategy = DuplicatesStrategy.FAIL }

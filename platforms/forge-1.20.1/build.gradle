@@ -105,3 +105,5 @@ tasks.register('requesterIntervalCheck', JavaExec) {
     mainClass.set('com.qshop.requester.RequesterIntervalAcceptance')
 }
 tasks.named('check') { dependsOn tasks.named('requesterIntervalCheck') }
+
+apply from: '../../common/gradle/requester-common.gradle'

@@ -54,6 +54,8 @@ tasks.register('requesterFabricNativeCheck', JavaExec) {
     group = 'verification'
     dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.runtimeClasspath
+    workingDir = new File(buildDir, 'requester-native-verification')
+    doFirst { workingDir.mkdirs() }
     mainClass.set('com.qshop.requester.FabricRequesterAcceptance')
 }
 tasks.named('check') { dependsOn tasks.named('requesterFabricNativeCheck') }

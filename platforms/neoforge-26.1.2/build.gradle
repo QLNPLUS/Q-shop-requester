@@ -90,6 +90,11 @@ tasks.register('requesterNeo26NativeCheck', JavaExec) {
     group = 'verification'
     dependsOn tasks.named('testClasses'), tasks.named('createMinecraftArtifacts')
     classpath = sourceSets.main.output + sourceSets.test.output + sourceSets.main.compileClasspath
+    workingDir = new File(buildDir, 'requester-native-verification')
+    doFirst { workingDir.mkdirs() }
     mainClass.set('com.qshop.requester.Neo26RequesterAcceptance')
 }
 tasks.named('check') { dependsOn tasks.named('requesterNeo26NativeCheck') }
+
+// This target's acceptance fixtures are JavaExec mains, not JUnit tests.
+tasks.named('test') { failOnNoDiscoveredTests = false }

@@ -2,6 +2,7 @@ package com.qshop.requester.jade;
 
 import com.qshop.requester.RequesterBlock;
 import com.qshop.requester.RequesterBlockEntity;
+import com.qshop.requester.RequesterInterval;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -109,11 +110,20 @@ public class RequesterJadePlugin implements IWailaPlugin {
 
             // 显示倒计时（禁用时也显示剩余时间）。
             // Jade 的 theme.seconds(int) 接收的是 tick 数、内部自己换算成秒，这里不能再除 20。
+            int interval = data.getInt("intervalTicks");
+            if (interval > 0) {
+                tooltip.add(Component.translatable("qshop_requester.jade.interval", time(theme, interval)));
+            }
             int remainingTicks = data.getInt("remainingTicks");
             if (remainingTicks > 0) {
-                tooltip.add(Component.translatable("qshop_requester.jade.countdown",
-                        theme.seconds(remainingTicks)));
+                tooltip.add(Component.translatable("qshop_requester.jade.countdown", time(theme, remainingTicks)));
             }
+        }
+
+        private static Component time(IThemeHelper theme, int ticks) {
+            return ticks % RequesterInterval.TICKS_PER_SECOND == 0 ? theme.seconds(ticks)
+                    : Component.translatable("qshop_requester.jade.time_ticks", ticks,
+                            RequesterInterval.Unit.SECONDS.format(ticks));
         }
     }
 }

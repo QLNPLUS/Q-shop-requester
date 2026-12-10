@@ -2,6 +2,7 @@ package com.qshop.requester.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.qshop.requester.RequesterMenu;
+import com.qshop.requester.RequesterInterval.Unit;
 import com.qshop.requester.RequesterNetwork;
 import com.qshop.requester.RequesterQShopBridge;
 import com.qshop.requester.RequesterClient;
@@ -44,30 +45,18 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private static final int DISABLED_BUTTON_TEXT = 0xFFC9C9C9;
     private static final int ITEMS_PAGE_HEIGHT = 166;
     private static final int SETTINGS_PAGE_HEIGHT = 180;
-    private static final int TAB_WIDTH = 56;
-    private static final int TAB_HEIGHT = 14;
-    private static final int TAB_GAP = 2;
+    private static final int TAB_WIDTH = 82;
+    private static final int TAB_HEIGHT = 22;
+    private static final int TAB_INSET = 4;
+    private static final int TAB_GAP = 4;
     private record Bounds(int x, int y, int w, int h) {
         boolean contains(double mx, double my) { return inside(mx, my, x, y, w, h); }
     }
 
-    private enum IntervalUnit {
-        SECONDS("qshop_requester.unit.seconds", 20L),
-        MINUTES("qshop_requester.unit.minutes", 20L * 60L),
-        HOURS("qshop_requester.unit.hours", 20L * 60L * 60L),
-        GAME_DAYS("qshop_requester.unit.game_days", 24000L);
-
-        private final String key;
-        private final long ticks;
-        IntervalUnit(String key, long ticks) { this.key = key; this.ticks = ticks; }
-        private IntervalUnit next() { return values()[(ordinal() + 1) % values().length]; }
-        private long fromTicks(long value) { return Math.max(1L, Math.round((double) value / ticks)); }
-        private long toTicks(long value) { return Math.max(1L, value) * ticks; }
-    }
-
     private int tab;
     private final Button[] tabButtons = new Button[2];
-    private IntervalUnit intervalUnit = IntervalUnit.SECONDS;
+    private Unit intervalUnit = Unit.SECONDS;
+    private Integer submittedInterval;
     private LayeredEditBox intervalInput;
     private RequesterNetwork.State state;
     private boolean intervalDirty;
@@ -108,7 +97,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
 
     @Override protected void init() {
         String interval = intervalInput == null
-                ? Long.toString(intervalUnit.fromTicks(menu.intervalTicks())) : intervalInput.getValue();
+                ? intervalUnit.format(intervalForControls()) : intervalInput.getValue();
         imageHeight = pageHeight();
         super.init();
         // Keep the page origin and tab strip stable even though the inventory and settings skins differ in height.
@@ -126,8 +115,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         intervalInput = new LayeredEditBox(font, intervalFrame.x() + INTERVAL_INPUT_PAD_X, intervalFrame.y(),
                 intervalFrame.w() - 2 * INTERVAL_INPUT_PAD_X, intervalFrame.h(),
                 Component.translatable("qshop_requester.setting.interval_input"));
-        intervalInput.setMaxLength(9);
-        intervalInput.setFilter(value -> value.matches("\\d*"));
+        intervalInput.setMaxLength(18);
+        intervalInput.setFilter(value -> syncingInterval || intervalUnit.accepts(value));
         intervalInput.setBordered(false);
         intervalInput.setTextColor(WHITE);
         intervalInput.setTextColorUneditable(0xFFB8B8B8);
@@ -144,16 +133,23 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         state = next;
         menu.setSettings(next.interval(), next.actionBar(), next.chat(), next.enabled(), next.ownerOnly(), "", 0, 0);
         menu.setOwnerData(next.owner(), next.ownerName());
-        if (!intervalDirty || !canEdit()) refreshIntervalInput();
+        if (!canEdit() || (submittedInterval != null && submittedInterval == menu.intervalTicks())) {
+            submittedInterval = null;
+        }
+        if (!canEdit()) intervalDirty = false;
+        if (!intervalDirty) showInterval(intervalForControls());
         if (intervalInput != null) intervalInput.setEditable(canEdit());
     }
 
-    private void refreshIntervalInput() {
+    private int intervalForControls() {
+        return submittedInterval == null ? menu.intervalTicks() : submittedInterval;
+    }
+
+    private void showInterval(int ticks) {
         if (intervalInput == null) return;
         syncingInterval = true;
-        intervalInput.setValue(Long.toString(intervalUnit.fromTicks(menu.intervalTicks())));
-        syncingInterval = false;
-        intervalDirty = false;
+        try { intervalInput.setValue(intervalUnit.format(ticks)); }
+        finally { syncingInterval = false; }
     }
 
     public void setPickerPending(boolean pending) { pickerPending = pending; }
@@ -252,7 +248,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private Bounds tabBounds(int page) {
         RequesterLayoutDebug.Widget widget = page == 0 ? RequesterLayoutDebug.Widget.TAB_ITEMS
                 : RequesterLayoutDebug.Widget.TAB_SETTINGS;
-        return new Bounds(screenX(widget, CONTENT_INSET + page * (TAB_WIDTH + TAB_GAP)),
+        return new Bounds(screenX(widget, TAB_INSET + page * (TAB_WIDTH + TAB_GAP)),
                 Math.max(0, screenY(widget, -TAB_HEIGHT - 2)), TAB_WIDTH, TAB_HEIGHT);
     }
 
@@ -282,7 +278,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private Bounds unitBounds() {
-        int w = buttonWidth(Component.translatable(intervalUnit.key), 30, 60);
+        int w = buttonWidth(Component.translatable(intervalUnit.labelKey()), 30, 60);
         return new Bounds(screenX(RequesterLayoutDebug.Widget.INTERVAL_UNIT, imageWidth - CONTENT_INSET - w),
                 screenY(RequesterLayoutDebug.Widget.INTERVAL_UNIT, INTERVAL_UNIT_Y), w, BUTTON_H);
     }
@@ -338,7 +334,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         Bounds intervalFrame = intervalFrameBounds();
         RequesterTextures.input(g, intervalFrame.x(), intervalFrame.y(), intervalFrame.w(), intervalFrame.h(),
                 intervalInput != null && intervalInput.isFocused());
-        drawAction(g, unitBounds(), Component.translatable(intervalUnit.key), mx, my, canEdit());
+        drawAction(g, unitBounds(), Component.translatable(intervalUnit.labelKey()), mx, my, canEdit());
 
         drawNotification(g, mx, my, RequesterLayoutDebug.Widget.ACTION_BAR_NOTIFICATION, CONTENT_INSET, ACTION_BAR_Y,
                 Component.translatable("qshop_requester.setting.action_bar"), menu.actionBar());
@@ -420,13 +416,11 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
 
     private void sendSettings(boolean actionBar, boolean chat, boolean ownerOnly) {
         if (!canEdit() || suspendedForPicker) return;
-        int interval = menu.intervalTicks();
-        if (intervalInput != null && intervalDirty && !intervalInput.getValue().isBlank()) {
-            try {
-                interval = (int) Math.min(Integer.MAX_VALUE, intervalUnit.toTicks(Long.parseLong(intervalInput.getValue())));
-            } catch (NumberFormatException ignored) {}
-        }
+        Integer edited = intervalInput != null && intervalDirty ? intervalUnit.parse(intervalInput.getValue()) : null;
+        int interval = edited == null ? intervalForControls() : edited;
+        if (interval != menu.intervalTicks() || submittedInterval != null) submittedInterval = interval;
         intervalDirty = false;
+        showInterval(interval);
         // Do not optimistically update controls: the normal server state reply acknowledges the write.
         RequesterNetwork.sendControls(menu, interval, actionBar, chat, ownerOnly);
     }
@@ -462,9 +456,10 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private void cycleUnit() {
-        // Unit changes are display-only; enter a new value to change the interval.
+        // Project the active draft into another unit without sending a packet or using stale server state.
+        Integer edited = intervalDirty && intervalInput != null ? intervalUnit.parse(intervalInput.getValue()) : null;
         intervalUnit = intervalUnit.next();
-        refreshIntervalInput();
+        showInterval(edited == null ? intervalForControls() : edited);
     }
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
@@ -490,7 +485,6 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             }
             if (!canEdit()) return true;
             if (unitBounds().contains(mx, my)) {
-                saveDraft();
                 cycleUnit();
                 return true;
             }

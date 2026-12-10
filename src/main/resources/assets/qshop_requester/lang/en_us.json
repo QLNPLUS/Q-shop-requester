@@ -40,6 +40,7 @@
   "qshop_requester.unit.minutes": "min",
   "qshop_requester.unit.hours": "hr",
   "qshop_requester.unit.game_days": "day",
+  "qshop_requester.unit.ticks": "ticks",
   "qshop_requester.entry.buy": "Currency purchase",
   "qshop_requester.entry.sell": "Currency sale",
   "qshop_requester.entry.barter": "Barter",
@@ -72,6 +73,8 @@
   "qshop_requester.jade.enabled": "Enabled",
   "qshop_requester.jade.disabled": "Disabled",
   "qshop_requester.jade.countdown": "Next request: %s",
+  "qshop_requester.jade.interval": "Trade interval: %s",
+  "qshop_requester.jade.time_ticks": "%s ticks (%s s)",
   "config.jade.plugin_qshop_requester.work_state": "Show requester work state",
   "qshop_requester.jade.powered": "Redstone off"
 }

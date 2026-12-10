@@ -19,8 +19,8 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 public final class RequesterBlockEntity extends BlockEntity {
-    public static final int MAX_INTERVAL_TICKS = 20 * 60 * 60 * 24 * 7;
-    public static final int DEFAULT_INTERVAL_TICKS = 1200;
+    public static final int MAX_INTERVAL_TICKS = RequesterInterval.MAX_TICKS;
+    public static final int DEFAULT_INTERVAL_TICKS = RequesterInterval.DEFAULT_TICKS;
 
     private final ItemStackHandler purchased = new ItemStackHandler(12) {
         @Override protected void onContentsChanged(int slot) { setChanged(); }
@@ -116,7 +116,7 @@ public final class RequesterBlockEntity extends BlockEntity {
     public void setSettings(int intervalTicks, boolean actionBar, boolean chat,
                             boolean enabled, boolean ownerOnlyOpen, String shopId,
                             int tabIndex, int entryIndex) {
-        this.intervalTicks = Math.max(20, Math.min(intervalTicks, MAX_INTERVAL_TICKS));
+        this.intervalTicks = RequesterInterval.clamp(intervalTicks);
         this.actionBarNotifications = actionBar;
         this.chatNotifications = chat;
         this.enabled = enabled;
@@ -137,7 +137,7 @@ public final class RequesterBlockEntity extends BlockEntity {
     }
 
     void updateControls(int interval, boolean actionBar, boolean chat, boolean ownerOnly) {
-        int nextInterval = Math.max(20, Math.min(interval, MAX_INTERVAL_TICKS));
+        int nextInterval = RequesterInterval.clamp(interval);
         if (intervalTicks == nextInterval && actionBarNotifications == actionBar
                 && chatNotifications == chat && ownerOnlyOpen == ownerOnly) return;
         if (intervalTicks != nextInterval) {
@@ -192,7 +192,7 @@ public final class RequesterBlockEntity extends BlockEntity {
         if (tag.contains("supplied")) supplied.deserializeNBT(tag.getCompound("supplied"));
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         ownerName = tag.getString("ownerName");
-        intervalTicks = Math.max(20, Math.min(tag.getInt("intervalTicks"), MAX_INTERVAL_TICKS));
+        intervalTicks = RequesterInterval.clamp(tag.getInt("intervalTicks"));
         if (!tag.contains("intervalTicks")) intervalTicks = DEFAULT_INTERVAL_TICKS;
         actionBarNotifications = !tag.contains("actionBar") || tag.getBoolean("actionBar");
         chatNotifications = !tag.contains("chat") || tag.getBoolean("chat");

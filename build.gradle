@@ -96,3 +96,12 @@ jar {
     }
     finalizedBy 'reobfJar'
 }
+
+tasks.register('requesterIntervalCheck', JavaExec) {
+    group = 'verification'
+    description = 'Checks exact tick interval input, clamping, and lossless unit conversion.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.output + sourceSets.main.output
+    mainClass.set('com.qshop.requester.RequesterIntervalAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterIntervalCheck') }

@@ -40,6 +40,7 @@
   "qshop_requester.unit.minutes": "分",
   "qshop_requester.unit.hours": "时",
   "qshop_requester.unit.game_days": "游戏日",
+  "qshop_requester.unit.ticks": "刻",
   "qshop_requester.entry.buy": "货币购买",
   "qshop_requester.entry.sell": "货币出售",
   "qshop_requester.entry.barter": "以物换物",
@@ -72,6 +73,8 @@
   "qshop_requester.jade.enabled": "启用",
   "qshop_requester.jade.disabled": "禁用",
   "qshop_requester.jade.countdown": "下次请求: %s",
+  "qshop_requester.jade.interval": "交易间隔：%s",
+  "qshop_requester.jade.time_ticks": "%s 刻（%s 秒）",
   "config.jade.plugin_qshop_requester.work_state": "显示收购箱工作状态",
   "qshop_requester.jade.powered": "红石关停"
 }

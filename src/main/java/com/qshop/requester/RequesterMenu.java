@@ -90,7 +90,7 @@ public final class RequesterMenu extends AbstractContainerMenu {
     public void setSettings(int intervalTicks, boolean actionBar, boolean chat,
                             boolean enabled, boolean ownerOnlyOpen, String shopId,
                             int tabIndex, int entryIndex) {
-        this.intervalTicks = Math.max(20, Math.min(intervalTicks, RequesterBlockEntity.MAX_INTERVAL_TICKS));
+        this.intervalTicks = RequesterInterval.clamp(intervalTicks);
         this.actionBar = actionBar;
         this.chat = chat;
         this.enabled = enabled;

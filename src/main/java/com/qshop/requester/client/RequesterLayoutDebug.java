@@ -26,7 +26,8 @@ public final class RequesterLayoutDebug {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String FILE_NAME = "qshop_requester_layout.json";
     private static final int MAX_OFFSET = 512;
-    private static final EnumMap<Widget, Position> DEFAULTS = defaults();
+    private static final Position ZERO = new Position(0, 0);
+    private static final EnumMap<Widget, Position> VERSION_ONE_DEFAULTS = versionOneDefaults();
     private static final EnumMap<Widget, Position> POSITIONS = new EnumMap<>(Widget.class);
     private static Widget selected = Widget.ITEM_PURCHASE_TITLE;
     private static boolean enabled;
@@ -130,7 +131,7 @@ public final class RequesterLayoutDebug {
                 0xFFFFFFFF, false);
     }
 
-    private static EnumMap<Widget, Position> defaults() {
+    private static EnumMap<Widget, Position> versionOneDefaults() {
         EnumMap<Widget, Position> values = new EnumMap<>(Widget.class);
         for (Widget widget : Widget.values()) values.put(widget, new Position(0, 0));
         values.put(Widget.SETTINGS_TITLE, new Position(0, 1));
@@ -150,7 +151,7 @@ public final class RequesterLayoutDebug {
     }
 
     private static Position position(Widget widget) {
-        return POSITIONS.getOrDefault(widget, DEFAULTS.get(widget));
+        return POSITIONS.getOrDefault(widget, ZERO);
     }
 
     private static int clamp(int value) { return Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, value)); }
@@ -168,12 +169,19 @@ public final class RequesterLayoutDebug {
         try (Reader reader = Files.newBufferedReader(file)) {
             JsonElement root = JsonParser.parseReader(reader);
             if (!root.isJsonObject() || !root.getAsJsonObject().has("widgets")) return;
-            JsonObject widgets = root.getAsJsonObject().getAsJsonObject("widgets");
+            JsonObject layout = root.getAsJsonObject();
+            JsonObject widgets = layout.getAsJsonObject("widgets");
+            int version = readInt(layout, "version");
+            if (version > 2) return;
             for (Widget widget : Widget.values()) {
                 JsonElement raw = widgets.get(widget.name().toLowerCase(Locale.ROOT));
                 if (raw == null || !raw.isJsonObject()) continue;
                 JsonObject value = raw.getAsJsonObject();
-                POSITIONS.put(widget, new Position(clamp(readInt(value, "x")), clamp(readInt(value, "y"))));
+                // v1 saved every widget, including historical baked shifts. Keep only the
+                // difference from the old defaults; fresh layout anchors already include the redesign.
+                Position previous = version <= 1 ? VERSION_ONE_DEFAULTS.get(widget) : ZERO;
+                POSITIONS.put(widget, new Position(clamp(clamp(readInt(value, "x")) - previous.x()),
+                        clamp(clamp(readInt(value, "y")) - previous.y())));
             }
         } catch (Exception exception) {
             System.err.println("[qshop_requester] Could not read layout debug JSON: " + exception.getMessage());
@@ -188,7 +196,7 @@ public final class RequesterLayoutDebug {
 
     private static void save() {
         JsonObject root = new JsonObject();
-        root.addProperty("version", 1);
+        root.addProperty("version", 2);
         root.addProperty("description", "Component offsets relative to the normal requester GUI layout.");
         JsonObject widgets = new JsonObject();
         for (Widget widget : Widget.values()) {

@@ -26,7 +26,7 @@ case "$TARGET" in
   forge-1.20.1)  loader=forge;    minecraft=1.20.1; java=17; version_type=release; branch="${PREPARE_BRANCH_FORGE120:?}" ;;
   neoforge-1.21.1) loader=neoforge; minecraft=1.21.1; java=21; version_type=release; branch="${PREPARE_BRANCH_NEO121:?}" ;;
   neoforge-26.1.2) loader=neoforge; minecraft=26.1.2; java=25; version_type=release; branch="${PREPARE_BRANCH_NEO126:?}"; [[ "$project" == qshop ]] ;;
-  fabric-1.20.1) loader=fabric;  minecraft=1.20.1; java=17; version_type=alpha; branch="${PREPARE_BRANCH_FABRIC120:?}"; [[ "$project" == qshop ]] ;;
+  fabric-1.20.1) loader=fabric;  minecraft=1.20.1; java=17; version_type=release; branch="${PREPARE_BRANCH_FABRIC120:?}"; [[ "$project" == qshop ]] ;;
   *) echo 'Not an approved loader'; exit 2 ;;
 esac
 [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$OUTER_SHA" =~ ^[0-9a-f]{64}$ && "$MANIFEST_SHA" =~ ^[0-9a-f]{64}$ ]]
@@ -83,11 +83,6 @@ version = re.escape(row["version"])
 def matching(v):
     return [s for s in section if re.match(rf"^##[ \t]+(?:\[{v}\]|{v})(?=[ \t\r\n(-]|$)", s)]
 sections = matching(version)
-if not sections and target == "fabric-1.20.1":
-    # Core uses a single shared stable changelog heading with the exact Alpha
-    # version explicitly named in the body; never guess another version.
-    sections = [s for s in matching(re.escape(row["version"].split("-alpha.", 1)[0]))
-                if re.search(rf"(?<![0-9A-Za-z.+-]){version}(?![0-9A-Za-z.+-])", s)]
 if (len(sections) != 1 or not re.search(r"[A-Za-z]", sections[0].split("\n", 1)[-1]) or
         not re.search(r"[\u3400-\u9fff]", sections[0])):
     sys.exit("Missing/ambiguous bilingual changelog for the selected version")

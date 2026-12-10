@@ -57,7 +57,6 @@ HEX40 = re.compile("[0-9a-f]{40}")
 HEX64 = re.compile("[0-9a-f]{64}")
 PART = r"(?:0|[1-9][0-9]{0,8})"
 STABLE = re.compile(rf"{PART}\.{PART}\.{PART}")
-ALPHA = re.compile(rf"{PART}\.{PART}\.{PART}-alpha\.[1-9][0-9]{{0,8}}")
 DESCRIPTORS = {item.metadata for item in TARGETS.values()}
 MF_NAME = "META-INF/MANIFEST.MF"
 
@@ -125,11 +124,9 @@ def read_file(path: Path, limit: int, expected_size: int | None = None) -> bytes
 
 
 def version_for(project: str, target: str, value: object) -> str:
-    is_fabric = target == "fabric-1.20.1"
-    rule = ALPHA if is_fabric else STABLE
-    require(isinstance(value, str) and rule.fullmatch(value),
-            "Fabric requires an explicit alpha version" if is_fabric else "invalid stable version")
-    if project == "qshop" and not is_fabric:
+    require(isinstance(value, str) and STABLE.fullmatch(value),
+            "invalid stable version; prerelease artifacts are not accepted by this release gate")
+    if project == "qshop":
         require(tuple(map(int, value.split("."))) >= (2, 3, 0),
                 "stable QShop release must be 2.3.0 or newer (2.2.0 cannot pass)")
     return value

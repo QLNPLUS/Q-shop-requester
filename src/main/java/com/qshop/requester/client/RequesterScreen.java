@@ -2,6 +2,7 @@ package com.qshop.requester.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.qshop.api.CurrencyMath;
+import com.qshop.client.ShopTextures;
 import com.qshop.requester.RequesterMenu;
 import com.qshop.requester.RequesterMod;
 import com.qshop.requester.RequesterNetwork;
@@ -9,6 +10,7 @@ import com.qshop.requester.RequesterClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -33,6 +35,22 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private static final int MAX_BUTTON_W = 160;
     private static final int ITEMS_PAGE_HEIGHT = 166;
     private static final int SETTINGS_PAGE_HEIGHT = 180;
+    private static final int TAB_WIDTH = 82;
+    private static final int TAB_HEIGHT = 22;
+    private static final int TAB_GAP = 4;
+    private static final int PICKER_WIDTH = 160;
+    private static final int PICKER_HEIGHT = 94;
+    private static final int PICKER_TEXT_WIDTH = 131;
+    private static final int SHOP_ROWS = 4;
+    private static final int ROW_OFFSET = 18;
+    private static final int ROW_HEIGHT = 18;
+    private static final int PAGER_GAP = 2;
+    private static final int PAGER_HEIGHT = 18;
+    private static final int ARROW_WIDTH = 22;
+
+    private record Bounds(int x, int y, int w, int h) {
+        boolean contains(double mx, double my) { return inside(mx, my, x, y, w, h); }
+    }
 
     private enum IntervalUnit {
         SECONDS("qshop_requester.unit.seconds", 20L),
@@ -49,6 +67,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private int tab;
+    private final Button[] tabButtons = new Button[2];
     private boolean dropdown;
     private int targetPage;
     private IntervalUnit intervalUnit = IntervalUnit.SECONDS;
@@ -78,18 +97,32 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     @Override protected void init() {
+        String query = searchInput == null ? "" : searchInput.getValue();
+        String interval = intervalInput == null
+                ? Long.toString(intervalUnit.fromTicks(menu.intervalTicks())) : intervalInput.getValue();
         imageHeight = pageHeight();
         super.init();
+        // Keep the page origin and tab strip stable even though the inventory and settings skins differ in height.
+        topPos = (height - SETTINGS_PAGE_HEIGHT) / 2;
         RequesterEmiCompat.setSettingsScreen(tab == 1);
         RequesterLayoutDebug.beginScreen();
         shops = RequesterClient.shops();
         targets = RequesterClient.targets();
+        for (int page = 0; page < tabButtons.length; page++) {
+            int next = page;
+            Bounds area = tabBounds(page);
+            // Register for vanilla focus/narration; the native QShop artwork is drawn once in renderNavigation.
+            tabButtons[page] = addWidget(Button.builder(tabLabel(page), button -> setTab(next))
+                    .bounds(area.x(), area.y(), area.w(), area.h()).build());
+        }
         searchInput = new LayeredEditBox(font, leftPos + 10, topPos + 21, 156, 12,
                 Component.translatable("qshop_requester.target.search"));
         searchInput.setMaxLength(128);
         searchInput.setBordered(false);
         searchInput.setTextColor(WHITE);
         searchInput.setTextColorUneditable(WHITE);
+        searchInput.setValue(query);
+        searchInput.setResponder(ignored -> refreshSearchDropdown());
         searchInput.setVisible(tab == 1);
         addRenderableWidget(searchInput);
         intervalInput = new LayeredEditBox(font, leftPos + 10, topPos + 124, 92, 12,
@@ -99,9 +132,10 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         intervalInput.setBordered(false);
         intervalInput.setTextColor(WHITE);
         intervalInput.setTextColorUneditable(WHITE);
-        intervalInput.setValue(Long.toString(intervalUnit.fromTicks(menu.intervalTicks())));
-        intervalInput.setVisible(tab == 1);
+        intervalInput.setValue(interval);
+        intervalInput.setVisible(tab == 1 && !dropdown);
         addRenderableWidget(intervalInput);
+        setTargetPage(targetPage, filteredShops().size());
     }
 
     public void refreshIntervalInput() {
@@ -112,12 +146,12 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
                                List<RequesterNetwork.TargetInfo> refreshedTargets) {
         shops = refreshedShops == null ? List.of() : List.copyOf(refreshedShops);
         targets = refreshedTargets == null ? List.of() : List.copyOf(refreshedTargets);
-        targetPage = 0;
+        setTargetPage(targetPage, filteredShops().size());
     }
 
     public void refreshTargets(List<RequesterNetwork.TargetInfo> refreshed) {
         targets = refreshed == null ? List.of() : List.copyOf(refreshed);
-        targetPage = 0;
+        setTargetPage(targetPage, filteredShops().size());
     }
 
     private void refreshSearchDropdown() {
@@ -126,12 +160,6 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     @Override protected void renderBg(GuiGraphics g, float partial, int mx, int my) {
-        // Match Q-shop sellbox: unselected tabs sit behind the page background.
-        for (int page = 0; page < 2; page++) {
-            if (page != tab) {
-                RequesterTextures.tab(g, tabX(page), tabY(page), page, false);
-            }
-        }
         // The texture controls the two 4x3 container layout; do not cover its
         // middle area in code. Only draw it on the items tab so it never peeks
         // behind the opaque settings background.
@@ -167,13 +195,12 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
         if (tab == 1) {
-            // Put the opaque settings page over the base container page, then
-            // draw the selected tab on top of it like Q-shop sellbox.
+            // The opaque settings page hides the unrendered container grid.
             RequesterTextures.ownerBackground(g, leftPos, topPos, imageHeight);
             flushAll(g);
             renderSettings(g, mx, my);
         }
-        renderSelectedTab(g);
+        renderNavigation(g, mx, my);
         g.pose().popPose();
 
         if (tab == 1 && searchInput != null) {
@@ -183,14 +210,14 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             g.flush();
             g.pose().popPose();
         }
-        if (tab == 1 && intervalInput != null) {
+        if (tab == 1 && !dropdown && intervalInput != null) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 400);
             intervalInput.renderManual(g, mx, my, partial);
             g.flush();
             g.pose().popPose();
         }
-        if (dropdown) {
+        if (tab == 1 && dropdown) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 600);
             renderDropdown(g, mx, my);
@@ -204,39 +231,47 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             g.flush();
             g.pose().popPose();
         }
+        renderNavigationTooltip(g, mx, my);
         renderDebugOverlay(g);
     }
 
-    private void renderSelectedTab(GuiGraphics g) {
-        RequesterTextures.tab(g, tabX(tab), tabY(tab), tab, true);
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 100);
-        g.renderItem(RequesterMod.REQUESTER_ITEM.get().getDefaultInstance(),
-                screenX(RequesterLayoutDebug.Widget.TAB_ITEMS, 5),
-                screenY(RequesterLayoutDebug.Widget.TAB_ITEMS, -20));
-        g.renderItem(new ItemStack(Items.COMPARATOR),
-                screenX(RequesterLayoutDebug.Widget.TAB_SETTINGS, 32),
-                screenY(RequesterLayoutDebug.Widget.TAB_SETTINGS, -20));
-        g.pose().popPose();
+    private void renderNavigation(GuiGraphics g, int mx, int my) {
+        for (int page = 0; page < tabButtons.length; page++) {
+            Bounds area = tabBounds(page);
+            Button button = tabButtons[page];
+            button.setX(area.x());
+            button.setY(area.y());
+            boolean selected = page == tab;
+            ShopTextures.editTab(g, area.x(), area.y(), area.w(), area.h(), selected, area.contains(mx, my));
+            g.renderItem(page == 0 ? RequesterMod.REQUESTER_ITEM.get().getDefaultInstance()
+                    : Items.COMPARATOR.getDefaultInstance(), area.x() + 6, area.y() + 3);
+            g.drawString(font, clipText(button.getMessage().getString(), area.w() - 29),
+                    area.x() + 24, area.y() + 7, 0xFF242424, false);
+            if (button.isFocused()) {
+                int x = area.x() + 3, y = area.y() + 3;
+                int right = area.x() + area.w() - 3, bottom = area.y() + area.h() - 3;
+                int color = 0xFFFFE9B0;
+                g.fill(x, y, x + 3, y + 1, color);
+                g.fill(x, y, x + 1, y + 3, color);
+                g.fill(right - 3, bottom - 1, right, bottom, color);
+                g.fill(right - 1, bottom - 3, right, bottom, color);
+            }
+        }
         flushAll(g);
     }
 
-    private int tabX(int page) {
-        return page == 0
-                ? screenX(RequesterLayoutDebug.Widget.TAB_ITEMS, 0)
-                : screenX(RequesterLayoutDebug.Widget.TAB_SETTINGS, 27);
+    private Component tabLabel(int page) {
+        return Component.translatable(page == 0 ? "qshop_requester.tab.items" : "qshop_requester.tab.settings");
     }
 
-    private int tabY(int page) {
-        return page == 0
-                ? screenY(RequesterLayoutDebug.Widget.TAB_ITEMS, -28)
-                : screenY(RequesterLayoutDebug.Widget.TAB_SETTINGS, -28);
+    private Bounds tabBounds(int page) {
+        RequesterLayoutDebug.Widget widget = page == 0 ? RequesterLayoutDebug.Widget.TAB_ITEMS
+                : RequesterLayoutDebug.Widget.TAB_SETTINGS;
+        return new Bounds(screenX(widget, 4 + page * (TAB_WIDTH + TAB_GAP)),
+                screenY(widget, -TAB_HEIGHT - 2), TAB_WIDTH, TAB_HEIGHT);
     }
 
     private void renderSettings(GuiGraphics g, int mx, int my) {
-        drawText(g, Component.translatable("qshop_requester.tab.settings"),
-                layoutX(RequesterLayoutDebug.Widget.SETTINGS_TITLE, 8),
-                layoutY(RequesterLayoutDebug.Widget.SETTINGS_TITLE, 6), WHITE);
         drawAvatar(g,
                 screenX(RequesterLayoutDebug.Widget.OWNER_AVATAR, 32),
                 screenY(RequesterLayoutDebug.Widget.OWNER_AVATAR, 4), menu.owner());
@@ -268,6 +303,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         int searchY = layoutY(RequesterLayoutDebug.Widget.SEARCH_INPUT, 30);
         RequesterTextures.input(g, leftPos + searchX, topPos + searchY, 160, 14,
                 searchInput != null && searchInput.isFocused());
+        // The picker takes over this part of the settings panel. Do not draw or focus hidden controls.
+        if (dropdown) return;
         int bx = screenX(RequesterLayoutDebug.Widget.TARGET_BUTTON, 8);
         int by = screenY(RequesterLayoutDebug.Widget.TARGET_BUTTON, 45);
         RequesterTextures.button(g, bx, by, MAX_BUTTON_W, BUTTON_H,
@@ -330,21 +367,120 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         g.blit(skin, x, y, 20, 20, 40, 8, 8, 8, 64, 64);
     }
 
+    private Bounds pickerBounds() {
+        return new Bounds(screenX(RequesterLayoutDebug.Widget.TARGET_BUTTON, 8),
+                screenY(RequesterLayoutDebug.Widget.TARGET_BUTTON, 46), PICKER_WIDTH, PICKER_HEIGHT);
+    }
+
+    private Bounds shopRow(Bounds picker, int row) {
+        return new Bounds(picker.x() + 2, picker.y() + ROW_OFFSET + row * ROW_HEIGHT,
+                picker.w() - 4, ROW_HEIGHT);
+    }
+
+    private Bounds pagerBounds(Bounds picker) {
+        return new Bounds(picker.x() + 4, picker.y() + picker.h() + PAGER_GAP, picker.w() - 8, PAGER_HEIGHT);
+    }
+
+    private Bounds pageArrow(Bounds pager, boolean next) {
+        return new Bounds(next ? pager.x() + pager.w() - ARROW_WIDTH : pager.x(),
+                pager.y(), ARROW_WIDTH, pager.h());
+    }
+
+    private static int lastTargetPage(int shops) {
+        return shops == 0 ? 0 : (shops - 1) / SHOP_ROWS;
+    }
+
+    private void setTargetPage(int requested, int shops) {
+        targetPage = Mth.clamp(requested, 0, lastTargetPage(shops));
+        if (shops == 0) dropdown = false;
+    }
+
+    private void openTargetDropdown() {
+        int count = filteredShops().size();
+        setTargetPage(targetPage, count);
+        dropdown = count > 0;
+    }
+
     private void renderDropdown(GuiGraphics g, int mx, int my) {
-        int x = screenX(RequesterLayoutDebug.Widget.TARGET_BUTTON, 8);
-        int y = screenY(RequesterLayoutDebug.Widget.TARGET_BUTTON, 46);
-        RequesterTextures.dropdown(g, x, y);
-        drawText(g, Component.translatable("qshop_requester.target.dropdown"),
-                x - leftPos + 5, y - topPos + 4, WHITE);
-        int start = targetPage * 4;
+        Bounds picker = pickerBounds();
         List<RequesterNetwork.ShopInfo> visibleShops = filteredShops();
-        for (int i = 0; i < Math.min(4, visibleShops.size() - start); i++) {
+        if (visibleShops.isEmpty()) return;
+        setTargetPage(targetPage, visibleShops.size());
+        int last = lastTargetPage(visibleShops.size());
+        int panelHeight = picker.h() + (last > 0 ? PAGER_GAP + PAGER_HEIGHT + 4 : 0);
+        ShopTextures.menuPanel(g, picker.x(), picker.y(), picker.w(), panelHeight);
+        g.drawString(font, Component.translatable("qshop_requester.target.dropdown"),
+                picker.x() + 7, picker.y() + 5, 0xFF242424, false);
+        ShopTextures.divider(g, picker.x() + 4, picker.y() + ROW_OFFSET - 2, picker.w() - 8);
+        int start = targetPage * SHOP_ROWS;
+        for (int i = 0; i < Math.min(SHOP_ROWS, visibleShops.size() - start); i++) {
             RequesterNetwork.ShopInfo shop = visibleShops.get(start + i);
-            int rowY = y + 18 + i * 18;
-            boolean hovered = inside(mx, my, x + 2, rowY, 156, 18);
-            if (hovered) RequesterTextures.entryHighlight(g, x, rowY);
-            g.renderItem(shop.icon, x + 4, rowY + 1);
-            drawScrollingText(g, shop.shopName, x + 23, rowY + 5, 131);
+            Bounds row = shopRow(picker, i);
+            if (row.contains(mx, my)) {
+                ShopTextures.editTab(g, row.x() + 2, row.y() + 1, row.w() - 4, row.h() - 2, false, true);
+            }
+            g.renderItem(shop.icon, picker.x() + 5, row.y() + 1);
+            g.drawString(font, clipText(shop.shopName, PICKER_TEXT_WIDTH),
+                    picker.x() + 23, row.y() + 5, 0xFF242424, false);
+        }
+        if (last > 0) {
+            Bounds pager = pagerBounds(picker);
+            ShopTextures.divider(g, pager.x(), pager.y() - PAGER_GAP, pager.w());
+            Component label = Component.translatable("qshop_requester.target.page", targetPage + 1, last + 1);
+            g.drawString(font, label, pager.x() + (pager.w() - font.width(label)) / 2,
+                    pager.y() + 5, 0xFF242424, false);
+            drawPageArrow(g, mx, my, pageArrow(pager, false), false, targetPage > 0);
+            drawPageArrow(g, mx, my, pageArrow(pager, true), true, targetPage < last);
+        }
+    }
+
+    private void drawPageArrow(GuiGraphics g, int mx, int my, Bounds area, boolean next, boolean enabled) {
+        ShopTextures.button(g, area.x(), area.y(), area.w(), area.h(), area.contains(mx, my), enabled);
+        int cx = area.x() + area.w() / 2;
+        int cy = area.y() + area.h() / 2;
+        int color = enabled ? 0xFF242424 : 0xFF999999;
+        for (int d = -3; d <= 3; d++) {
+            int px = cx + (next ? 2 - Math.abs(d) : Math.abs(d) - 2);
+            g.fill(px, cy + d, px + 1, cy + d + 1, color);
+        }
+    }
+
+    private void renderNavigationTooltip(GuiGraphics g, int mx, int my) {
+        Component tooltip = null;
+        if (tab == 1 && dropdown) {
+            Bounds picker = pickerBounds();
+            List<RequesterNetwork.ShopInfo> visible = filteredShops();
+            int start = targetPage * SHOP_ROWS;
+            for (int row = 0; row < Math.min(SHOP_ROWS, visible.size() - start); row++) {
+                String name = visible.get(start + row).shopName;
+                if (font.width(name) > PICKER_TEXT_WIDTH && shopRow(picker, row).contains(mx, my)) {
+                    tooltip = Component.literal(name);
+                    break;
+                }
+            }
+            if (tooltip == null && lastTargetPage(visible.size()) > 0) {
+                Bounds pager = pagerBounds(picker);
+                if (pageArrow(pager, false).contains(mx, my)) {
+                    tooltip = Component.translatable("qshop_requester.target.previous_page");
+                } else if (pageArrow(pager, true).contains(mx, my)) {
+                    tooltip = Component.translatable("qshop_requester.target.next_page");
+                }
+            }
+        }
+        if (tooltip == null) {
+            for (int page = 0; page < tabButtons.length; page++) {
+                if (tabBounds(page).contains(mx, my)) {
+                    tooltip = tabLabel(page);
+                    break;
+                }
+            }
+        }
+        if (tooltip != null) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 700);
+            g.renderTooltip(font, font.split(tooltip, Math.min(220, Math.max(64, width - 36))), mx, my);
+            flushAll(g);
+            g.pose().popPose();
         }
     }
 
@@ -446,7 +582,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private String selectedLabel() {
         RequesterNetwork.TargetInfo selected = selectedTarget();
         return selected == null ? Component.translatable("qshop_requester.target.choose").getString()
-                : trim(selected.shopName + " / " + selected.label, 26);
+                : selected.shopName + " / " + selected.label;
     }
 
     private String formatPrice(RequesterNetwork.TargetInfo target) {
@@ -493,24 +629,24 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             searchInput.setY(screenY(RequesterLayoutDebug.Widget.SEARCH_INPUT, 32));
         }
         if (intervalInput != null) {
+            intervalInput.setVisible(tab == 1 && !dropdown);
             intervalInput.setX(screenX(RequesterLayoutDebug.Widget.INTERVAL_INPUT, 10));
             intervalInput.setY(screenY(RequesterLayoutDebug.Widget.INTERVAL_INPUT, 124));
         }
     }
 
     private void setTab(int next) {
-        if (tab == 1 && next != 1) sendSettings();
+        if (next == tab) return;
+        if (tab == 1) sendSettings();
         tab = next;
         imageHeight = pageHeight();
-        topPos = (height - imageHeight) / 2;
         RequesterEmiCompat.setSettingsScreen(next == 1);
-        dropdown = false;
         if (searchInput != null) {
             searchInput.setVisible(next == 1);
             if (next == 0) searchInput.setFocused(false);
         }
         if (intervalInput != null) {
-            intervalInput.setVisible(next == 1);
+            intervalInput.setVisible(next == 1 && !dropdown);
             if (next == 0) intervalInput.setFocused(false);
         }
         RequesterLayoutDebug.ensureSelected(next);
@@ -528,45 +664,59 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
         syncInputPosition();
+        for (int page = 0; page < tabButtons.length; page++) {
+            if (tabBounds(page).contains(mx, my)) {
+                if (button == 0) {
+                    setFocused(tabButtons[page]);
+                    setTab(page);
+                }
+                return true;
+            }
+        }
         if (button != 0) return tab == 0 ? super.mouseClicked(mx, my, button) : true;
-        if (inside(mx, my, screenX(RequesterLayoutDebug.Widget.TAB_ITEMS, 0),
-                screenY(RequesterLayoutDebug.Widget.TAB_ITEMS, -28), 26, 32)) {
-            setTab(0); return true;
-        }
-        if (inside(mx, my, screenX(RequesterLayoutDebug.Widget.TAB_SETTINGS, 27),
-                screenY(RequesterLayoutDebug.Widget.TAB_SETTINGS, -28), 26, 32)) {
-            setTab(1); return true;
-        }
         if (tab == 1) {
+            if (dropdown) {
+                if (handleSearchClick(mx, my, button)) return true;
+                Bounds picker = pickerBounds();
+                List<RequesterNetwork.ShopInfo> visibleShops = filteredShops();
+                setTargetPage(targetPage, visibleShops.size());
+                int last = lastTargetPage(visibleShops.size());
+                Bounds pager = pagerBounds(picker);
+                if (last > 0 && pager.contains(mx, my)) {
+                    if (pageArrow(pager, false).contains(mx, my)) setTargetPage(targetPage - 1, visibleShops.size());
+                    if (pageArrow(pager, true).contains(mx, my)) setTargetPage(targetPage + 1, visibleShops.size());
+                    return true;
+                }
+                int start = targetPage * SHOP_ROWS;
+                for (int i = 0; i < Math.min(SHOP_ROWS, visibleShops.size() - start); i++) {
+                    if (shopRow(picker, i).contains(mx, my)) {
+                        chooseShop(start + i);
+                        dropdown = false;
+                        return true;
+                    }
+                }
+                dropdown = false;
+                return true;
+            }
             Component claimLabel = Component.translatable("qshop_requester.owner.claim");
             int claimWidth = buttonWidth(claimLabel, 20, 60);
             int claimX = screenX(RequesterLayoutDebug.Widget.OWNER_BUTTON, 108);
             int claimY = screenY(RequesterLayoutDebug.Widget.OWNER_BUTTON, 4);
             if (inside(mx, my, claimX, claimY, claimWidth, BUTTON_H)) {
+                setFocused(null);
                 if (searchInput != null) searchInput.setFocused(false);
                 if (intervalInput != null) intervalInput.setFocused(false);
                 RequesterNetwork.sendClaimOwner(menu.pos());
                 return true;
             }
-            if (dropdown) {
-                if (handleSearchClick(mx, my, button)) return true;
-                int x = screenX(RequesterLayoutDebug.Widget.TARGET_BUTTON, 8);
-                int y = screenY(RequesterLayoutDebug.Widget.TARGET_BUTTON, 46);
-                int start = targetPage * 4;
-                List<RequesterNetwork.ShopInfo> visibleShops = filteredShops();
-                for (int i = 0; i < Math.min(4, visibleShops.size() - start); i++) {
-                    if (inside(mx, my, x + 2, y + 18 + i * 18, 156, 18)) {
-                        chooseShop(start + i); dropdown = false; return true;
-                    }
-                }
-                dropdown = false; return true;
-            }
             int targetX = screenX(RequesterLayoutDebug.Widget.TARGET_BUTTON, 8);
             int targetY = screenY(RequesterLayoutDebug.Widget.TARGET_BUTTON, 45);
             if (inside(mx, my, targetX, targetY, MAX_BUTTON_W, BUTTON_H)) {
+                setFocused(null);
                 if (searchInput != null) searchInput.setFocused(false);
                 if (intervalInput != null) intervalInput.setFocused(false);
-                dropdown = !filteredShops().isEmpty(); targetPage = 0; return true;
+                openTargetDropdown();
+                return true;
             }
             Component unit = Component.translatable(intervalUnit.key);
             int unitW = buttonWidth(unit, 20, 64);
@@ -593,7 +743,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             if (handleSearchClick(mx, my, button)) return true;
             if (intervalInput != null && intervalInput.mouseClicked(mx, my, button)) {
                 if (searchInput != null) searchInput.setFocused(false);
-                intervalInput.setFocused(true); return true;
+                setFocused(intervalInput);
+                return true;
             }
             return true;
         }
@@ -626,37 +777,50 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
                 return true;
             }
         }
-        if (tab == 1 && searchInput != null && searchInput.isFocused()) {
-            if (searchInput.keyPressed(keyCode, scanCode, modifiers)) {
-                refreshSearchDropdown();
+        if (tab == 1 && dropdown && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            dropdown = false;
+            return true;
+        }
+        if (tab == 1 && dropdown && (keyCode == GLFW.GLFW_KEY_PAGE_UP || keyCode == GLFW.GLFW_KEY_PAGE_DOWN)) {
+            setTargetPage(targetPage + (keyCode == GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1), filteredShops().size());
+            return true;
+        }
+        if (tab == 1 && searchInput != null && searchInput.isFocused()
+                && searchInput.keyPressed(keyCode, scanCode, modifiers)) return true;
+        if (tab == 1 && !dropdown && intervalInput != null && intervalInput.isFocused()) {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                setFocused(null);
+                intervalInput.setFocused(false);
+                sendSettings();
                 return true;
             }
-        }
-        if (tab == 1 && intervalInput != null && intervalInput.isFocused()) {
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-                intervalInput.setFocused(false); sendSettings(); return true;
-            }
             if (intervalInput.keyPressed(keyCode, scanCode, modifiers)) return true;
+        }
+        if (tab == 1 && dropdown && keyCode != GLFW.GLFW_KEY_TAB) {
+            // Only the picker, search and deliberately focused tabs can act while the picker is open.
+            for (Button tabButton : tabButtons) {
+                if (tabButton.isFocused()) tabButton.keyPressed(keyCode, scanCode, modifiers);
+            }
+            return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override public boolean charTyped(char codePoint, int modifiers) {
         if (tab == 1 && searchInput != null && searchInput.isFocused()
-                && searchInput.charTyped(codePoint, modifiers)) {
-            refreshSearchDropdown();
-            return true;
-        }
-        if (tab == 1 && intervalInput != null && intervalInput.isFocused()
+                && searchInput.charTyped(codePoint, modifiers)) return true;
+        if (tab == 1 && !dropdown && intervalInput != null && intervalInput.isFocused()
                 && intervalInput.charTyped(codePoint, modifiers)) return true;
         return super.charTyped(codePoint, modifiers);
     }
 
     @Override public boolean mouseScrolled(double mx, double my, double delta) {
-        if (tab == 1 && dropdown && filteredShops().size() > 4) {
-            int maxPage = (filteredShops().size() - 1) / 4;
-            targetPage = Mth.clamp(targetPage + (delta < 0 ? 1 : -1), 0, maxPage);
-            return true;
+        if (tab == 1 && dropdown && delta != 0) {
+            Bounds picker = pickerBounds();
+            if (picker.contains(mx, my) || pagerBounds(picker).contains(mx, my)) {
+                setTargetPage(targetPage + (delta < 0 ? 1 : -1), filteredShops().size());
+                return true;
+            }
         }
         if (tab == 1) return true;
         return super.mouseScrolled(mx, my, delta);
@@ -695,15 +859,22 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         if (searchInput != null && inside(mx, my, searchX, searchY, 160, 14)
                 && searchInput.mouseClicked(mx, my, button)) {
             if (intervalInput != null) intervalInput.setFocused(false);
-            searchInput.setFocused(true);
-            refreshSearchDropdown();
+            setFocused(searchInput);
+            openTargetDropdown();
             return true;
         }
         return false;
     }
 
+    private String clipText(String text, int maxWidth) {
+        if (font.width(text) <= maxWidth) return text;
+        String ellipsis = "\u2026";
+        int budget = maxWidth - font.width(ellipsis);
+        return budget > 0 ? font.plainSubstrByWidth(text, budget) + ellipsis : "";
+    }
+
     private void drawCentered(GuiGraphics g, String text, int x, int y, int color, int maxWidth) {
-        String value = font.plainSubstrByWidth(text, Math.max(1, maxWidth));
+        String value = clipText(text, Math.max(1, maxWidth));
         g.drawString(font, value, leftPos + x - font.width(value) / 2, topPos + y, color, true);
     }
     private int buttonWidth(Component label, int min, int max) { return Mth.clamp(font.width(label) + 12, min, max); }
@@ -725,10 +896,11 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         if (widget == RequesterLayoutDebug.Widget.TAB_ITEMS
                 || widget == RequesterLayoutDebug.Widget.TAB_SETTINGS) {
             int page = widget == RequesterLayoutDebug.Widget.TAB_ITEMS ? 0 : 1;
-            x = screenX(widget, page * 27);
-            y = screenY(widget, -28);
-            width = 26;
-            height = 32;
+            Bounds area = tabBounds(page);
+            x = area.x();
+            y = area.y();
+            width = area.w();
+            height = area.h();
         } else if (widget == RequesterLayoutDebug.Widget.ITEM_PURCHASE_TITLE) {
             x = leftPos + layoutX(widget, 8); y = topPos + layoutY(widget, 6);
             width = font.width(Component.translatable("qshop_requester.purchase")); height = font.lineHeight;

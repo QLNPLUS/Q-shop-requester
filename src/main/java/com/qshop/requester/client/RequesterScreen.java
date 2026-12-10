@@ -28,12 +28,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private static final int BUTTON_H = 16;
     private static final int CONTENT_INSET = 8;
     private static final int MAX_BUTTON_W = 160;
-    private static final int OWNER_AVATAR_SIZE = 20;
-    private static final int OWNER_AVATAR_Y = 8;
-    private static final int OWNER_INFO_X = CONTENT_INSET + OWNER_AVATAR_SIZE + 5;
-    private static final int OWNER_INFO_Y = 8;
     private static final int OWNER_LINE_GAP = 11;
-    private static final int HEADER_Y = OWNER_AVATAR_Y + (OWNER_AVATAR_SIZE - BUTTON_H) / 2;
     private static final int CHOOSER_Y = 38;
     private static final int PREVIEW_Y = 59;
     private static final int INTERVAL_LABEL_Y = 101;
@@ -253,16 +248,19 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
                 Math.max(0, screenY(widget, -TAB_HEIGHT - 2)), TAB_WIDTH, TAB_HEIGHT);
     }
 
-    private Bounds claimBounds() {
+    private RequesterHeaderLayout header() {
         int w = buttonWidth(Component.translatable("qshop_requester.owner.claim"), 28, 62);
-        return new Bounds(screenX(RequesterLayoutDebug.Widget.OWNER_BUTTON, imageWidth - CONTENT_INSET - w),
-                screenY(RequesterLayoutDebug.Widget.OWNER_BUTTON, HEADER_Y), w, BUTTON_H);
+        return RequesterHeaderLayout.place(leftPos, topPos, w, font.lineHeight,
+                layoutX(RequesterLayoutDebug.Widget.OWNER_AVATAR, 0),
+                layoutY(RequesterLayoutDebug.Widget.OWNER_AVATAR, 0),
+                layoutX(RequesterLayoutDebug.Widget.OWNER_INFO, 0),
+                layoutY(RequesterLayoutDebug.Widget.OWNER_INFO, 0),
+                layoutX(RequesterLayoutDebug.Widget.OWNER_BUTTON, 0),
+                layoutY(RequesterLayoutDebug.Widget.OWNER_BUTTON, 0));
     }
 
-    private Bounds ownerInfoBounds(Bounds claim) {
-        int x = screenX(RequesterLayoutDebug.Widget.OWNER_INFO, OWNER_INFO_X);
-        int y = screenY(RequesterLayoutDebug.Widget.OWNER_INFO, OWNER_INFO_Y);
-        return new Bounds(x, y, Math.max(1, claim.x() - x - 6), font.lineHeight + OWNER_LINE_GAP);
+    private static Bounds bounds(RequesterHeaderLayout.Box box) {
+        return new Bounds(box.x(), box.y(), box.w(), box.h());
     }
 
     private Bounds targetBounds() {
@@ -283,16 +281,18 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private void renderSettings(GuiGraphics g, int mx, int my) {
-        drawAvatar(g, screenX(RequesterLayoutDebug.Widget.OWNER_AVATAR, CONTENT_INSET),
-                screenY(RequesterLayoutDebug.Widget.OWNER_AVATAR, OWNER_AVATAR_Y), menu.owner());
-        Bounds claim = claimBounds();
-        Bounds owner = ownerInfoBounds(claim);
+        RequesterHeaderLayout header = header();
+        drawAvatar(g, header.avatar().x(), header.avatar().y(), menu.owner());
+        Bounds claim = bounds(header.claim());
+        Bounds owner = bounds(header.owner());
         g.drawString(font, clipText(ownerLabel().getString(), owner.w()), owner.x(), owner.y(), BODY_TEXT, false);
         if (menu.owner() != null) {
             boolean online = Minecraft.getInstance().getConnection() != null
                     && Minecraft.getInstance().getConnection().getPlayerInfo(menu.owner()) != null;
-            g.drawString(font, Component.translatable(online ? "qshop_requester.owner.online" : "qshop_requester.owner.offline"),
-                    owner.x(), owner.y() + OWNER_LINE_GAP, online ? 0xFF245C38 : 0xFF7E3232, false);
+            String status = Component.translatable(online ? "qshop_requester.owner.online"
+                    : "qshop_requester.owner.offline").getString();
+            g.drawString(font, clipText(status, owner.w()), owner.x(), owner.y() + OWNER_LINE_GAP,
+                    online ? 0xFF245C38 : 0xFF7E3232, false);
         }
         drawAction(g, claim, Component.translatable("qshop_requester.owner.claim"), mx, my,
                 state != null && state.canClaim());
@@ -364,8 +364,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         }
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, skin);
-        g.blit(skin, x, y, OWNER_AVATAR_SIZE, OWNER_AVATAR_SIZE, 8, 8, 8, 8, 64, 64);
-        g.blit(skin, x, y, OWNER_AVATAR_SIZE, OWNER_AVATAR_SIZE, 40, 8, 8, 8, 64, 64);
+        g.blit(skin, x, y, RequesterHeaderLayout.AVATAR_SIZE, RequesterHeaderLayout.AVATAR_SIZE, 8, 8, 8, 8, 64, 64);
+        g.blit(skin, x, y, RequesterHeaderLayout.AVATAR_SIZE, RequesterHeaderLayout.AVATAR_SIZE, 40, 8, 8, 8, 64, 64);
     }
 
     private String pickerStatusKey() {
@@ -382,7 +382,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             if (tabBounds(page).contains(mx, my)) { tip = tabLabel(page); break; }
         }
         if (tip == null && tab == 1) {
-            Bounds owner = ownerInfoBounds(claimBounds());
+            Bounds owner = bounds(header().owner());
             Component label = ownerLabel();
             String status = pickerStatusKey();
             if (owner.contains(mx, my) && font.width(label) > owner.w()) {
@@ -475,7 +475,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         }
         if (button != 0) return tab == 0 ? super.mouseClicked(mx, my, button) : true;
         if (tab == 1) {
-            if (claimBounds().contains(mx, my)) {
+            if (bounds(header().claim()).contains(mx, my)) {
                 if (state != null && state.canClaim()) RequesterNetwork.sendClaimOwner(menu);
                 return true;
             }
@@ -625,15 +625,16 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             width = font.width(Component.translatable("qshop_requester.supply")); height = font.lineHeight;
         } else {
             Bounds field = switch (widget) {
-                case OWNER_INFO -> ownerInfoBounds(claimBounds());
-                case OWNER_BUTTON -> claimBounds();
+                case OWNER_AVATAR -> bounds(header().avatar());
+                case OWNER_INFO -> bounds(header().owner());
+                case OWNER_BUTTON -> bounds(header().claim());
                 case TARGET_BUTTON -> targetBounds();
                 case INTERVAL_UNIT -> unitBounds();
                 default -> null;
             };
             x = field != null ? field.x() : screenX(widget, CONTENT_INSET);
             y = field != null ? field.y() : screenY(widget, switch (widget) {
-                case SETTINGS_TITLE, OWNER_AVATAR -> OWNER_AVATAR_Y;
+                case SETTINGS_TITLE -> CONTENT_INSET;
                 case SEARCH_INPUT -> 30;
                 case SELECTED_INFO -> PREVIEW_Y;
                 case INTERVAL_LABEL -> INTERVAL_LABEL_Y;
@@ -647,11 +648,10 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
                 case SETTINGS_TITLE, INTERVAL_LABEL -> 120;
                 case SEARCH_INPUT, SELECTED_INFO, ACTION_BAR_NOTIFICATION, CHAT_NOTIFICATION, OWNER_ONLY_OPEN -> MAX_BUTTON_W;
                 case INTERVAL_INPUT -> 96;
-                default -> OWNER_AVATAR_SIZE;
+                default -> RequesterHeaderLayout.AVATAR_SIZE;
             };
             height = field != null ? field.h() : switch (widget) {
                 case SETTINGS_TITLE, INTERVAL_LABEL -> font.lineHeight;
-                case OWNER_AVATAR -> OWNER_AVATAR_SIZE;
                 case SELECTED_INFO -> 34;
                 default -> 14;
             };

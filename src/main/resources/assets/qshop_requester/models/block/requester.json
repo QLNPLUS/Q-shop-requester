@@ -1,9 +1,10 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/orientable_with_bottom",
   "textures": {
-    "side": "qshop_requester:block/sell_box_side",
-    "bottom": "qshop_requester:block/sell_box_bottom",
-    "top": "qshop_requester:block/sell_box_top",
-    "particle": "qshop_requester:block/sell_box_side"
+    "front": "qshop_requester:block/requester_front",
+    "side": "qshop_requester:block/requester_side",
+    "top": "qshop_requester:block/requester_top",
+    "bottom": "qshop_requester:block/requester_bottom",
+    "particle": "qshop_requester:block/requester_side"
   }
 }

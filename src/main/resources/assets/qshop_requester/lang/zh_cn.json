@@ -5,6 +5,7 @@
   "qshop_requester.tab.items": "容器",
   "qshop_requester.tab.settings": "设置",
   "qshop_requester.owner.none": "未设置",
+  "qshop_requester.owner.unknown": "未知玩家",
   "qshop_requester.owner.claim": "认领",
   "qshop_requester.owner.online": "在线",
   "qshop_requester.owner.offline": "离线",

@@ -5,6 +5,7 @@
   "qshop_requester.tab.items": "Container",
   "qshop_requester.tab.settings": "Settings",
   "qshop_requester.owner.none": "Unassigned",
+  "qshop_requester.owner.unknown": "Unknown player",
   "qshop_requester.owner.claim": "Claim",
   "qshop_requester.owner.online": "Online",
   "qshop_requester.owner.offline": "Offline",

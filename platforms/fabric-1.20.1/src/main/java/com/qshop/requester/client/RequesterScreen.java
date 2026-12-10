@@ -14,6 +14,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -356,8 +357,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private void drawAvatar(GuiGraphics g, int x, int y, UUID owner) {
-        ResourceLocation skin = new ResourceLocation(
-                "minecraft", "textures/entity/steve.png");
+        ResourceLocation skin = owner == null ? DefaultPlayerSkin.getDefaultSkin()
+                : DefaultPlayerSkin.getDefaultSkin(owner);
         if (owner != null && Minecraft.getInstance().getConnection() != null) {
             PlayerInfo info = Minecraft.getInstance().getConnection().getPlayerInfo(owner);
             if (info != null) skin = info.getSkinLocation();

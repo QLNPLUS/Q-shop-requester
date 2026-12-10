@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.1.0]
+
+### Added
+
+- Choose an offer from QShop's native shop and category screens without making a purchase. The Requester keeps the chosen offer's stable identity when shops or offers are reordered.
+- New Settings tabs and clearer owner, claim, and interval controls. The Requester now has a spruce crate model with a delivery slot and a pickup drawer.
+
+### Changed
+
+- The selector and automated trading honor QShop's Requester visibility and requirements. Offline trading continues for a public offer or when FTB Quests can verify the owner's completion; uncertain, revoked, hidden, or stale targets pause without taking currency or items.
+- Requires the matching loader's QShop 2.3.0 or later, below 3.0. Update Requester on both the client and server. Existing storage and legacy target loading are preserved.
+
+### 新增
+
+- 使用 QShop 原生商店与分类界面选择交易，选择时不会发起购买。商店或条目重新排序后，收购箱仍按稳定标识识别已选交易。
+- 更新设置标签、所有者信息、认领按钮与交易间隔输入。收购箱换用带投递口和取货抽屉的云杉木箱模型。
+
+### 调整
+
+- 选择器与自动交易遵守 QShop 的收购箱可见性和资格要求。公开交易，或 FTB Quests 能确认所有者已完成任务的交易，可以在离线时继续；资格不明、被撤销、交易被隐藏或目标失效时暂停，不扣货币或物品。
+- 需要对应加载器的 QShop 2.3.0 或更高版本（低于 3.0）。客户端和服务端的收购箱都需更新，现有存档和旧目标读取方式保留。
+
 ## [2.0.1] - 2026-12-09
 
 ### Fixed

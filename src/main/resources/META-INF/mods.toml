@@ -27,6 +27,6 @@ side="BOTH"
 [[dependencies.qshop_requester]]
 modId="qshop"
 mandatory=true
-versionRange="[2.2.0,3.0)"
+versionRange="[2.3.0,3.0)"
 ordering="AFTER"
 side="BOTH"

@@ -112,18 +112,21 @@ public class RequesterJadePlugin implements IWailaPlugin {
             // Jade 的 theme.seconds(int) 接收的是 tick 数、内部自己换算成秒，这里不能再除 20。
             int interval = data.getInt("intervalTicks");
             if (interval > 0) {
-                tooltip.add(Component.translatable("qshop_requester.jade.interval", time(theme, interval)));
+                tooltip.add(Component.translatable("qshop_requester.jade.interval", time(interval)));
             }
             int remainingTicks = data.getInt("remainingTicks");
             if (remainingTicks > 0) {
-                tooltip.add(Component.translatable("qshop_requester.jade.countdown", time(theme, remainingTicks)));
+                tooltip.add(Component.translatable("qshop_requester.jade.countdown", time(remainingTicks)));
             }
         }
 
-        private static Component time(IThemeHelper theme, int ticks) {
-            return ticks % RequesterInterval.TICKS_PER_SECOND == 0 ? theme.seconds(ticks)
-                    : Component.translatable("qshop_requester.jade.time_ticks", ticks,
-                            RequesterInterval.Unit.SECONDS.format(ticks));
+        private static Component time(int ticks) {
+            if (ticks <= RequesterInterval.TICKS_PER_SECOND) {
+                return Component.translatable(ticks == 1
+                        ? "qshop_requester.jade.time_one_tick" : "qshop_requester.jade.time_ticks", ticks);
+            }
+            return Component.translatable("qshop_requester.jade.time_seconds",
+                    RequesterInterval.Unit.SECONDS.format(ticks));
         }
     }
 }

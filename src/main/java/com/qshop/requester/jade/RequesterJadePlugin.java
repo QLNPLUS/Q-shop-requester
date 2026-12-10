@@ -109,7 +109,7 @@ public class RequesterJadePlugin implements IWailaPlugin {
             tooltip.add(Component.translatable("qshop_requester.jade.working", statusText));
 
             // 显示倒计时（禁用时也显示剩余时间）。
-            // Jade 的 theme.seconds(int) 接收的是 tick 数、内部自己换算成秒，这里不能再除 20。
+            // Round up only the display; the server still tracks and sends actual ticks.
             int interval = data.getInt("intervalTicks");
             if (interval > 0) {
                 tooltip.add(Component.translatable("qshop_requester.jade.interval", time(interval)));
@@ -121,12 +121,7 @@ public class RequesterJadePlugin implements IWailaPlugin {
         }
 
         private static Component time(int ticks) {
-            if (ticks <= RequesterInterval.TICKS_PER_SECOND) {
-                return Component.translatable(ticks == 1
-                        ? "qshop_requester.jade.time_one_tick" : "qshop_requester.jade.time_ticks", ticks);
-            }
-            return Component.translatable("qshop_requester.jade.time_seconds",
-                    RequesterInterval.Unit.SECONDS.format(ticks));
+            return Component.translatable("qshop_requester.jade.time_seconds", RequesterInterval.jadeSeconds(ticks));
         }
     }
 }

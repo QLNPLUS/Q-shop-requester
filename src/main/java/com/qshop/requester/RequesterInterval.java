@@ -16,6 +16,11 @@ public final class RequesterInterval {
         return (int) Math.max(MIN_TICKS, Math.min(ticks, MAX_TICKS));
     }
 
+    /** Whole seconds for Jade only, rounded up without overflowing at large tick counts. */
+    public static int jadeSeconds(int ticks) {
+        return ticks <= 0 ? 0 : 1 + (ticks - 1) / TICKS_PER_SECOND;
+    }
+
     public enum Unit {
         SECONDS("qshop_requester.unit.seconds", TICKS_PER_SECOND),
         MINUTES("qshop_requester.unit.minutes", 1200),

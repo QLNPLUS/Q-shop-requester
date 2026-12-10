@@ -27,6 +27,16 @@ public final class RequesterIntervalAcceptance {
         eq(Unit.SECONDS.parse("."), null);
         eq(Unit.SECONDS.parse("1.024"), 20);
         eq(Unit.SECONDS.parse("1.025"), 21);
+        eq(jadeSeconds(Integer.MIN_VALUE), 0);
+        eq(jadeSeconds(0), 0);
+        eq(jadeSeconds(1), 1);
+        eq(jadeSeconds(19), 1);
+        eq(jadeSeconds(20), 1);
+        eq(jadeSeconds(21), 2);
+        eq(jadeSeconds(39), 2);
+        eq(jadeSeconds(40), 2);
+        eq(jadeSeconds(DEFAULT_TICKS), 60);
+        eq(jadeSeconds(Integer.MAX_VALUE), 107374183);
         eq(Unit.SECONDS.format(21), "1.05");
         eq(Unit.SECONDS.format(1), "0.05");
         eq(Unit.SECONDS.format(20), "1");

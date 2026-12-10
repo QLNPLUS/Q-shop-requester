@@ -33,6 +33,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private static final int PREVIEW_Y = 59;
     private static final int INTERVAL_LABEL_Y = 101;
     private static final int INTERVAL_INPUT_Y = 114;
+    private static final int INTERVAL_INPUT_W = 96;
+    private static final int INTERVAL_INPUT_H = 14;
+    private static final int INTERVAL_INPUT_PAD_X = 2;
     private static final int INTERVAL_UNIT_Y = 113;
     private static final int ACTION_BAR_Y = 136;
     private static final int CHAT_Y = 149;
@@ -78,10 +81,21 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             super(font, x, y, width, height, message);
         }
         private void renderManual(GuiGraphics g, int mx, int my, float partial) {
-            manualRender = true; render(g, mx, my, partial); manualRender = false;
+            manualRender = true;
+            try { render(g, mx, my, partial); }
+            finally { manualRender = false; }
         }
         @Override public void renderWidget(GuiGraphics g, int mx, int my, float partial) {
-            if (manualRender) super.renderWidget(g, mx, my, partial);
+            if (!manualRender) return;
+            // Borderless EditBox starts at getY(). Use its native 8 px text row and move
+            // the entire text/caret/selection render together, leaving our own frame and hitbox fixed.
+            g.pose().pushPose();
+            try {
+                g.pose().translate(0, (getHeight() - 8) / 2, 0);
+                super.renderWidget(g, mx, my, partial);
+            } finally {
+                g.pose().popPose();
+            }
         }
     }
 
@@ -108,7 +122,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             tabButtons[page] = addWidget(Button.builder(tabLabel(page), button -> setTab(next))
                     .bounds(area.x(), area.y(), area.w(), area.h()).build());
         }
-        intervalInput = new LayeredEditBox(font, leftPos + CONTENT_INSET + 2, topPos + INTERVAL_INPUT_Y + 1, 92, 12,
+        Bounds intervalFrame = intervalFrameBounds();
+        intervalInput = new LayeredEditBox(font, intervalFrame.x() + INTERVAL_INPUT_PAD_X, intervalFrame.y(),
+                intervalFrame.w() - 2 * INTERVAL_INPUT_PAD_X, intervalFrame.h(),
                 Component.translatable("qshop_requester.setting.interval_input"));
         intervalInput.setMaxLength(9);
         intervalInput.setFilter(value -> value.matches("\\d*"));
@@ -220,19 +236,11 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             button.setX(area.x());
             button.setY(area.y());
             boolean selected = page == tab;
-            RequesterTextures.navigationTab(g, area.x(), area.y(), area.w(), area.h(), selected, area.contains(mx, my));
+            RequesterTextures.navigationTab(g, area.x(), area.y(), area.w(), area.h(), selected,
+                    area.contains(mx, my) || button.isFocused());
             String label = clipText(button.getMessage().getString(), area.w() - 8);
             g.drawString(font, label, area.x() + (area.w() - font.width(label)) / 2,
                     area.y() + (area.h() - 8) / 2, WHITE, true);
-            if (button.isFocused()) {
-                int x = area.x() + 3, y = area.y() + 3;
-                int right = area.x() + area.w() - 3, bottom = area.y() + area.h() - 3;
-                int color = 0xFFFFE9B0;
-                g.fill(x, y, x + 3, y + 1, color);
-                g.fill(x, y, x + 1, y + 3, color);
-                g.fill(right - 3, bottom - 1, right, bottom, color);
-                g.fill(right - 1, bottom - 3, right, bottom, color);
-            }
         }
         flushAll(g);
     }
@@ -268,6 +276,11 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
                 screenY(RequesterLayoutDebug.Widget.TARGET_BUTTON, CHOOSER_Y), MAX_BUTTON_W, BUTTON_H);
     }
 
+    private Bounds intervalFrameBounds() {
+        return new Bounds(screenX(RequesterLayoutDebug.Widget.INTERVAL_INPUT, CONTENT_INSET),
+                screenY(RequesterLayoutDebug.Widget.INTERVAL_INPUT, INTERVAL_INPUT_Y), INTERVAL_INPUT_W, INTERVAL_INPUT_H);
+    }
+
     private Bounds unitBounds() {
         int w = buttonWidth(Component.translatable(intervalUnit.key), 30, 60);
         return new Bounds(screenX(RequesterLayoutDebug.Widget.INTERVAL_UNIT, imageWidth - CONTENT_INSET - w),
@@ -296,7 +309,6 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         }
         drawAction(g, claim, Component.translatable("qshop_requester.owner.claim"), mx, my,
                 state != null && state.canClaim());
-        divider(g, 33);
 
         drawAction(g, targetBounds(), Component.translatable(pickerPending
                 ? "qshop_requester.target.opening" : "qshop_requester.target.choose_trade"),
@@ -319,14 +331,12 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             drawBody(g, clipText(Component.translatable(status).getString(), MAX_BUTTON_W),
                     infoX, infoY + 24, 0xFF573C19);
         }
-        divider(g, 95);
 
         drawBody(g, Component.translatable("qshop_requester.setting.interval").getString(),
                 layoutX(RequesterLayoutDebug.Widget.INTERVAL_LABEL, CONTENT_INSET),
                 layoutY(RequesterLayoutDebug.Widget.INTERVAL_LABEL, INTERVAL_LABEL_Y), BODY_TEXT);
-        int intervalX = layoutX(RequesterLayoutDebug.Widget.INTERVAL_INPUT, CONTENT_INSET);
-        int intervalY = layoutY(RequesterLayoutDebug.Widget.INTERVAL_INPUT, INTERVAL_INPUT_Y);
-        RequesterTextures.input(g, leftPos + intervalX, topPos + intervalY, 96, 14,
+        Bounds intervalFrame = intervalFrameBounds();
+        RequesterTextures.input(g, intervalFrame.x(), intervalFrame.y(), intervalFrame.w(), intervalFrame.h(),
                 intervalInput != null && intervalInput.isFocused());
         drawAction(g, unitBounds(), Component.translatable(intervalUnit.key), mx, my, canEdit());
 
@@ -347,12 +357,6 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
 
     private void drawBody(GuiGraphics g, String text, int x, int y, int color) {
         g.drawString(font, text, leftPos + x, topPos + y, color, false);
-    }
-
-    private void divider(GuiGraphics g, int y) {
-        int end = leftPos + imageWidth - CONTENT_INSET;
-        g.fill(leftPos + CONTENT_INSET, topPos + y, end, topPos + y + 1, 0x28606060);
-        g.fill(leftPos + CONTENT_INSET, topPos + y + 1, end, topPos + y + 2, 0x35808080);
     }
 
     private void drawAvatar(GuiGraphics g, int x, int y, UUID owner) {
@@ -434,8 +438,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private void syncInputPosition() {
         if (intervalInput != null) {
             intervalInput.setVisible(tab == 1);
-            intervalInput.setX(screenX(RequesterLayoutDebug.Widget.INTERVAL_INPUT, CONTENT_INSET + 2));
-            intervalInput.setY(screenY(RequesterLayoutDebug.Widget.INTERVAL_INPUT, INTERVAL_INPUT_Y + 1));
+            Bounds frame = intervalFrameBounds();
+            intervalInput.setX(frame.x() + INTERVAL_INPUT_PAD_X);
+            intervalInput.setY(frame.y());
         }
     }
 
@@ -629,6 +634,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
                 case OWNER_INFO -> bounds(header().owner());
                 case OWNER_BUTTON -> bounds(header().claim());
                 case TARGET_BUTTON -> targetBounds();
+                case INTERVAL_INPUT -> intervalFrameBounds();
                 case INTERVAL_UNIT -> unitBounds();
                 default -> null;
             };
@@ -638,7 +644,6 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
                 case SEARCH_INPUT -> 30;
                 case SELECTED_INFO -> PREVIEW_Y;
                 case INTERVAL_LABEL -> INTERVAL_LABEL_Y;
-                case INTERVAL_INPUT -> INTERVAL_INPUT_Y;
                 case ACTION_BAR_NOTIFICATION -> ACTION_BAR_Y;
                 case CHAT_NOTIFICATION -> CHAT_Y;
                 case OWNER_ONLY_OPEN -> OWNER_ONLY_Y;
@@ -647,7 +652,6 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             width = field != null ? field.w() : switch (widget) {
                 case SETTINGS_TITLE, INTERVAL_LABEL -> 120;
                 case SEARCH_INPUT, SELECTED_INFO, ACTION_BAR_NOTIFICATION, CHAT_NOTIFICATION, OWNER_ONLY_OPEN -> MAX_BUTTON_W;
-                case INTERVAL_INPUT -> 96;
                 default -> RequesterHeaderLayout.AVATAR_SIZE;
             };
             height = field != null ? field.h() : switch (widget) {

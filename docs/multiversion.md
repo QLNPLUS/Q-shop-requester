@@ -10,7 +10,8 @@ Forge workflow sources are archived here as documentation only.
 | Forge 1.20.1 | 17 | `43222d486aed1101a0e6d2f61d4186cd95427a76` |
 | NeoForge 1.21.1 | 21 | `3f0461b006d0a48f0901141e7fef06b28d300f3e` |
 | NeoForge 26.1.2 | 25 | official Requester 1.5.2 source `d0b05bb130436b784bd53ad2178a1c4bb0214884` |
-| Fabric 1.20.1 | 17 | new loader adapter; no prior released Requester Fabric line |
+| Fabric 1.20.1 | 17 | native Java 17 adapter; release 2.1.0 is the baseline |
+| Fabric 1.21.1 | 21 | Fabric Requester semantics and dedicated native modern adapter, with separate typed wire |
 
 The Minecraft/loader bindings are kept per target: registry, block inventory
 automation, packet serialization, save APIs, and GUI extraction are not
@@ -41,6 +42,28 @@ to Modrinth version IDs Pr1h4azo and ahavHbAT, respectively. An offline
 developer can pass -PrequesterJadeJar=/absolute/path/to/the/exact/official.jar.
 No dependency jar is repackaged. The common tooltip rule suppresses the
 countdown at configured 1-19 ticks and shows whole seconds from 20 ticks up.
+
+
+### Fabric 1.21.1
+
+Use Java 21, Minecraft 1.21.1, Fabric Loader 0.20.1, Fabric API
+0.116.18+1.21.1, and the same target's remapped QShop jar. The Gradle wrapper
+checks the dependency's Fabric mod identity and Minecraft target. To lock a
+specific tested artifact, also pass `-PqshopJarSha256=<lowercase-hex>`.
+
+    ./gradlew --no-daemon -PqshopJar=/path/to/qshop-fabric-1.21.1-2.3.0.jar -PqshopJarSha256=<sha256> check build
+
+The standalone file is `qshop-requester-fabric-1.21.1-2.1.0.jar`. Jade
+15.10.6+fabric (version ID `adpNvTZS`) is optional and is not included.
+Eligibility comes from the corresponding QShop core; a missing or unverifiable
+quest/stage provider pauses the affected offer only, not all offline work.
+
+This target stores a catalogue selection by shop ID and stable tab/entry UUIDs.
+It will not reinterpret a saved index when an entry is removed. The bottom
+face extracts purchased goods; other faces only accept supplied goods.
+The adapter uses Minecraft 1.21.1 item components and registry-aware saved data.
+Use a new world for this target; cross-game or cross-loader save conversion is
+not supported.
 
 ## Saved state and transaction boundaries
 

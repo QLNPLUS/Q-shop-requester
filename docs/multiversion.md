@@ -12,6 +12,7 @@ Forge workflow sources are archived here as documentation only.
 | NeoForge 26.1.2 | 25 | official Requester 1.5.2 source `d0b05bb130436b784bd53ad2178a1c4bb0214884` |
 | Fabric 1.20.1 | 17 | native Java 17 adapter; release 2.1.0 is the baseline |
 | Fabric 1.21.1 | 21 | Fabric Requester semantics and dedicated native modern adapter, with separate typed wire |
+| Fabric 26.1.2 | 25 | unobfuscated native Fabric adapter; preserves the validated stable-ID semantics |
 
 The Minecraft/loader bindings are kept per target: registry, block inventory
 automation, packet serialization, save APIs, and GUI extraction are not
@@ -64,6 +65,24 @@ face extracts purchased goods; other faces only accept supplied goods.
 The adapter uses Minecraft 1.21.1 item components and registry-aware saved data.
 Use a new world for this target; cross-game or cross-loader save conversion is
 not supported.
+
+### Fabric 26.1.2
+
+Use Java 25, Gradle 9.6.1 (the included wrapper), Loom 1.17.21's
+non-remapping plugin, Fabric Loader 0.20.1 and Fabric API 0.155.3+26.1.2.
+Pass the exact same-target, plain QShop JAR via its `qshopJar` property;
+use `qshopJarSha256` to verify a frozen build input. Run `check build`
+and use `qshop-requester-fabric-26.1.2-2.1.0.jar`. There is no remap step.
+
+    ./gradlew --no-daemon -PqshopJar=/path/to/qshop-fabric-26.1.2-2.3.0.jar -PqshopJarSha256=<sha256> check build
+
+Jade 26.1.2+fabric (`23eHNK54`) is optional. Common automation, interval
+and picker rules remain in `common`. The new target also reuses the
+1.21.1 Fabric stable-target bridge and the native 26.1.2 rendering assets
+and helpers. The container, wire, menu and persistence use their native
+26.1.2 APIs. Dedicated Fabric item transfers remain a single item
+transaction, with compensation for wallet changes if it aborts.
+There is no cross-loader or cross-Minecraft save conversion.
 
 ## Saved state and transaction boundaries
 

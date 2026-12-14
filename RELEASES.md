@@ -1,4 +1,29 @@
-# QShop Requester · Releases / 正式版索引
+# QShop Requester · Releases / 版本索引
+
+## [2.1.1-beta.1](https://github.com/QLNPLUS/Q-shop-requester/releases/tag/v2.1.1-beta.1) · Fabric / NeoForge 26.2–26.4
+
+**Beta** · [Source / 源码](https://github.com/QLNPLUS/Q-shop-requester/commit/8289df21e4371507c468e0c83faec584ab92e8d6) · [SHA-256](https://github.com/QLNPLUS/Q-shop-requester/releases/download/v2.1.1-beta.1/SHA256SUMS.txt) · [Required QShop / 必装本体](https://github.com/QLNPLUS/Q-shop/releases/tag/v2.3.3-beta.1)
+
+Install the same target on both client and server. Java 25 required; add Fabric API on Fabric. No KubeJS or FTB integration for these targets. Do not pair NeoForge 26.4.0.31-beta with Jade 26.4.1.
+
+客户端和服务端安装相同游戏版本和加载器的收购箱与 QShop，使用 Java 25。Fabric 另需 Fabric API。这六个平台暂不支持 KubeJS 和 FTB 联动。NeoForge 26.4.0.31-beta 请勿搭配 Jade 26.4.1。
+
+### CurseForge submissions / CurseForge 提交记录
+
+The IDs below confirm receipt by CurseForge, not approval. Links may remain unavailable during review.
+
+下方编号表示 CurseForge 已受理，不代表审核通过；审核期间链接可能暂时打不开。
+
+| Minecraft | Loader | Requester | CurseForge ID | GitHub beta |
+| --- | --- | --- | --- | --- |
+| 26.2 | Fabric | 2.1.1-beta.1 | [#10305890](https://www.curseforge.com/minecraft/mc-mods/q-shop-addon-requester/files/10305890) | [JAR](https://github.com/QLNPLUS/Q-shop-requester/releases/download/v2.1.1-beta.1/qshop-requester-fabric-26.2-2.1.1-beta.1.jar) |
+| 26.2 | NeoForge | 2.1.1-beta.1 | [#10305904](https://www.curseforge.com/minecraft/mc-mods/q-shop-addon-requester/files/10305904) | [JAR](https://github.com/QLNPLUS/Q-shop-requester/releases/download/v2.1.1-beta.1/qshop-requester-neoforge-26.2-2.1.1-beta.1.jar) |
+| 26.3 | Fabric | 2.1.1-beta.1 | [#10305891](https://www.curseforge.com/minecraft/mc-mods/q-shop-addon-requester/files/10305891) | [JAR](https://github.com/QLNPLUS/Q-shop-requester/releases/download/v2.1.1-beta.1/qshop-requester-fabric-26.3-2.1.1-beta.1.jar) |
+| 26.3 | NeoForge | 2.1.1-beta.1 | [#10305907](https://www.curseforge.com/minecraft/mc-mods/q-shop-addon-requester/files/10305907) | [JAR](https://github.com/QLNPLUS/Q-shop-requester/releases/download/v2.1.1-beta.1/qshop-requester-neoforge-26.3-2.1.1-beta.1.jar) |
+| 26.4 | Fabric | 2.1.1-beta.1 | [#10305899](https://www.curseforge.com/minecraft/mc-mods/q-shop-addon-requester/files/10305899) | [JAR](https://github.com/QLNPLUS/Q-shop-requester/releases/download/v2.1.1-beta.1/qshop-requester-fabric-26.4-2.1.1-beta.1.jar) |
+| 26.4 | NeoForge | 2.1.1-beta.1 | [#10305909](https://www.curseforge.com/minecraft/mc-mods/q-shop-addon-requester/files/10305909) | [JAR](https://github.com/QLNPLUS/Q-shop-requester/releases/download/v2.1.1-beta.1/qshop-requester-neoforge-26.4-2.1.1-beta.1.jar) |
+
+## Stable / 正式版
 
 Latest stable file per target, verified 2026-12-13 (UTC). / 按平台列出截至 2026-12-13（UTC）核验的最新正式版。
 

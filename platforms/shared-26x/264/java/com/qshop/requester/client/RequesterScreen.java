@@ -467,14 +467,14 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         for (int page = 0; page < tabButtons.length; page++) {
             if (tabBounds(page).contains(mx, my)) {
                 ignoreTabRelease = true;
-                if (button == 0) {
+                if (button == InputConstants.MOUSE_BUTTON_LEFT) {
                     setFocused(tabButtons[page]);
                     setTab(page);
                 }
                 return true;
             }
         }
-        if (button != 0) return tab == 0 ? super.mouseClicked(event, doubled) : true;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return tab == 0 ? super.mouseClicked(event, doubled) : true;
         if (tab == 1) {
             if (bounds(header().claim()).contains(mx, my)) {
                 if (state != null && state.canClaim()) RequesterNetwork.sendClaimOwner(menu);

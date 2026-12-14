@@ -1,0 +1,3 @@
+# These text resources are archived verbatim. Preserve LF on Windows checkout.
+fabric-26.[234]/src/main/resources/** text eol=lf
+neoforge-26.[234]/src/main/resources/** text eol=lf

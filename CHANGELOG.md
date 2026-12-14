@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.1.1-beta.1] - 2026-12-14
+
+### Minecraft 26.2, 26.3 and 26.4 · Fabric and NeoForge
+
+- Added six targets for the Requester. Pick an offer in QShop without buying it, then automate purchases into the output slots. Selected offers keep their identity across reordering. Hidden offers and unmet requirements pause purchases.
+- Updated the selector and Settings inputs for 26.3 and 26.4 and localized the shop and category names in offer previews.
+- Install QShop 2.3.3-beta.1 for the **same Minecraft version and loader**, and install both mods on the client and server. Use Java 25 and add Fabric API on Fabric. KubeJS and FTB integrations are not supported on these six targets.
+- Do not use Jade 26.4.1 with NeoForge 26.4.0.31-beta: Jade fails during client startup.
+
+---
+
+### Minecraft 26.2、26.3、26.4 · Fabric 和 NeoForge
+
+- 新增六个平台。通过 QShop 选择交易时不会立即购买；启用后，收购箱自动将购得的物品放入输出槽。商店重排后仍能找到原交易，交易被隐藏或条件不满足时会暂停收购。
+- 适配 26.3、26.4 的鼠标与键盘输入，交易预览中的商店名和分类名使用客户端语言。
+- 客户端与服务端均需安装相同游戏版本和加载器的 QShop 2.3.3-beta.1 和收购箱，使用 Java 25。Fabric 另需 Fabric API。这六个平台暂不支持 KubeJS 和 FTB 联动。
+- NeoForge 26.4.0.31-beta 请勿安装 Jade 26.4.1，该组合会在 Jade 初始化时导致客户端启动失败。
+
 ## [2.1.0]
 
 ### Added

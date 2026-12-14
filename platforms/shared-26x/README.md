@@ -1,4 +1,4 @@
-# Requester 26.2, 26.3 and 26.4 (development)
+# Requester 26.2, 26.3 and 26.4 (Beta 1)
 
 Each `platforms/<loader>-<mc>` is a standalone Java 25 project. Build one JAR
 for each exact Minecraft/loader pair. Keep the existing projects and the
@@ -12,12 +12,16 @@ JARs for the chosen target belong in the game instance.
 | 26.3 | 0.20.1 / 0.169.4+26.3 | 26.3.0.118 | 71CTWqdE / dVB8U7Td |
 | 26.4 | 0.20.1 / 0.169.4+26.4 | 26.4.0.31-beta | b5M4b86v / eVIimVHY |
 
-The matching QShop core for this development series is `2.3.3-dev.1`.
+**Jade compatibility:** Do not install Jade 26.4.1 with NeoForge 26.4.0.31-beta.
+That combination fails during Jade client initialization. The Jade artifact in
+the table is a compile-only input, not a required runtime dependency.
+
+The matching QShop core for this beta is `2.3.3-beta.1`.
 Build and check from the target project directory, for example:
 
 ```powershell
 cd platforms/fabric-26.4
-$jar = 'D:/examples/qshop-fabric-26.4-2.3.3-dev.1.jar'
+$jar = 'D:/examples/qshop-fabric-26.4-2.3.3-beta.1.jar'
 .\gradlew.bat build "-PqshopJar=$jar" "-PqshopJarSha256=<expected SHA-256>"
 ```
 
@@ -27,7 +31,7 @@ the loader and Minecraft metadata checks are always run. Supply
 Jade JAR; otherwise Gradle resolves the target-specific Modrinth file.
 Set `CI=true` to use NeoForge's prepatched Minecraft binaries. Gradle
 `build` includes the shared interval and automation checks and the native
-loader checks. Build output: `build/libs/qshop-requester-<loader>-<mc>-2.1.1-dev.1.jar`.
+loader checks. Build output: `build/libs/qshop-requester-<loader>-<mc>-2.1.1-beta.1.jar`.
 Do not distribute a QA mod, a development world, or combined JARs.
 
 ## Source layout

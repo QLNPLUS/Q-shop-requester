@@ -1,0 +1,68 @@
+import java.security.MessageDigest
+group = 'com.qshop'
+version = project.mod_version
+base { archivesName = 'qshop-requester-fabric-' + project.minecraft_version }
+repositories { mavenCentral() }
+apply from: '../shared-26x/pair.gradle'
+repositories {
+    maven {
+        name = 'requesterJadeModrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeModule 'maven.modrinth', 'nvQzSEkH' }
+    }
+}
+
+dependencies {
+    def jade = providers.gradleProperty('requesterJadeJar').orNull
+    if (jade != null) {
+        def input = file(jade)
+        if (!input.isFile() || MessageDigest.getInstance('SHA-256').digest(input.bytes).encodeHex().toString() != project.jade_sha256) {
+            throw new GradleException('Expected target-matched Jade dependency')
+        }
+        compileOnly files(input)
+    }
+    else compileOnly("maven.modrinth:nvQzSEkH:" + project.jade_version_id) { transitive = false }
+    minecraft('com.mojang:minecraft:' + project.minecraft_version)
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    implementation('net.fabricmc:fabric-loader:' + project.loader_version)
+    implementation('net.fabricmc.fabric-api:fabric-api:' + project.fabric_api_version)
+}
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+tasks.named('processResources') {
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
+loom {
+    accessWidenerPath = file("src/main/resources/qshop_requester.classtweaker")
+    runs {
+        client { runDir 'run/client' }
+        server { runDir 'run/server' }
+    }
+}
+apply from: '../../common/gradle/requester-common.gradle'
+tasks.register('requesterIntervalCheck', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.main.output + sourceSets.test.output
+    mainClass.set('com.qshop.requester.RequesterIntervalAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterIntervalCheck') }
+
+tasks.register('requesterFabricNativeCheck', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    workingDir = new File(layout.buildDirectory.get().asFile, 'requester-native-verification')
+    doFirst { workingDir.mkdirs() }
+    mainClass.set('com.qshop.requester.FabricRequesterAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterFabricNativeCheck') }
+
+tasks.named('jar') { from(rootProject.file('../../LICENSE')) }
+tasks.named('test') { failOnNoDiscoveredTests = false }
+
+apply from: '../shared-26x/sources.gradle'

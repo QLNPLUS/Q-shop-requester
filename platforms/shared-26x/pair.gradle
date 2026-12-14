@@ -1,0 +1,36 @@
+import java.security.MessageDigest
+// A paired core is a build input, never shipped inside the Requester.
+def qshop = file(providers.gradleProperty('qshopJar').getOrElse('libs/qshop-local.jar'))
+if (!qshop.isFile() || qshop.name.endsWith('-dev.jar')) {
+    throw new GradleException("Use -PqshopJar=<paired " + loader_name + " " + minecraft_version + " QShop jar>")
+}
+def expected = providers.gradleProperty('qshopJarSha256').orNull
+if (expected) {
+    def actual = MessageDigest.getInstance('SHA-256').digest(qshop.bytes).encodeHex().toString()
+    if (!expected.equalsIgnoreCase(actual)) throw new GradleException('Paired QShop SHA-256 mismatch')
+}
+new java.util.zip.ZipFile(qshop).withCloseable { zip ->
+    def read = { String path ->
+        def e = zip.getEntry(path)
+        if (e == null) throw new GradleException("Paired QShop missing " + path)
+        zip.getInputStream(e).withCloseable { it.getText('UTF-8') }
+    }
+    if (zip.getEntry('com/qshop/api/QShopAddonApi.class') == null) throw new GradleException('Not a QShop core')
+    if (loader_name == 'fabric') {
+        def meta = new groovy.json.JsonSlurper().parseText(read('fabric.mod.json'))
+        if (meta.id != 'qshop' || meta.depends.minecraft != minecraft_version) {
+            throw new GradleException('Wrong QShop Fabric artifact or Minecraft target')
+        }
+    } else {
+        def sections = read('META-INF/neoforge.mods.toml').replaceAll(/\s+/, '').split(/\[\[/)
+        if (!sections.any { it.startsWith('mods]]') && it.contains('modId="qshop"') } ||
+            !sections.any { it.startsWith('dependencies.qshop]]') && it.contains('modId="minecraft"')
+                  && it.contains('versionRange="[' + minecraft_version + ']"') }) {
+            throw new GradleException('Wrong QShop NeoForge artifact or Minecraft target')
+        }
+    }
+}
+dependencies {
+    compileOnly files(qshop)
+    runtimeOnly files(qshop)
+}

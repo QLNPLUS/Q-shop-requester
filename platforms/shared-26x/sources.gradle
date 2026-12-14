@@ -1,0 +1,41 @@
+// Native sources: the newest, most specific adapter for a file wins.
+def platform = loader_name
+def guiAbi = minecraft_version == '26.4' ? '264' : '262-263'
+def selected = [:]
+def append = { String path, List files = null ->
+    def base = file(path + '/java/com/qshop/requester')
+    if (files == null) {
+        fileTree(base).matching { include '**/*.java' }.visit { e ->
+            if (!e.directory) selected[e.relativePath.pathString] = e.file
+        }
+    } else {
+        files.each { rel ->
+            def candidate = new File(base, rel + '.java')
+            if (!candidate.isFile()) throw new GradleException('Missing Requester native input: ' + candidate)
+            selected[rel + '.java'] = candidate
+        }
+    }
+}
+if (platform == 'fabric') {
+    append('../fabric-1.21.1/src/main', ['RequesterConfig','RequesterTarget','RequesterQShopBridge',
+            'client/RequesterPickerClient','client/RequesterEmiCompat'])
+    append('../neoforge-26.1.2/src/main', ['client/RequesterLayoutDebug'])
+} else {
+    append('../fabric-26.1.2/src/main', ['RequesterInventory'])
+}
+append('../' + platform + '-26.1.2/src/main')
+selected.remove('RequesterItemHandler.java')
+def inputAbi = minecraft_version == '26.2' ? '262' : '263-264'
+['both', platform, inputAbi, guiAbi, platform + '-' + inputAbi, platform + '-' + guiAbi].each { append('../shared-26x/' + it) }
+tasks.named('compileJava', JavaCompile) { source selected.values() }
+sourceSets.test.java.srcDir file('../shared-26x/' + platform + '/test')
+sourceSets.test.java.srcDir file('../shared-26x/' + platform + '-' + inputAbi + '/test')
+tasks.named('processResources') {
+    from('../' + platform + '-26.1.2/src/main/resources') {
+        include 'assets/**', 'data/**'
+    }
+}
+tasks.named('jar') {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}

@@ -1,0 +1,4 @@
+classTweaker v1 official
+# Native numeric draft filtering: read only vanilla cursor selection and length.
+accessible field net/minecraft/client/gui/components/EditBox highlightPos I
+accessible field net/minecraft/client/gui/components/EditBox maxLength I

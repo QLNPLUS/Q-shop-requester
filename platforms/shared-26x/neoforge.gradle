@@ -1,0 +1,100 @@
+import java.security.MessageDigest
+
+version = mod_version
+group = mod_group_id
+base { archivesName = 'qshop-requester-neoforge-' + project.minecraft_version }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+    version = project.neo_version
+    accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg'))
+    runs {
+        client { client() }
+        server { server() }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven { name = 'NeoForge'; url = 'https://maven.neoforged.net/releases/' }
+}
+
+repositories {
+    maven {
+        name = 'requesterJadeModrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeModule 'maven.modrinth', 'nvQzSEkH' }
+    }
+}
+
+dependencies {
+    def jade = providers.gradleProperty('requesterJadeJar').orNull
+    if (jade != null) {
+        def input = file(jade)
+        if (!input.isFile() || MessageDigest.getInstance('SHA-256').digest(input.bytes).encodeHex().toString() != project.jade_sha256) {
+            throw new GradleException('Expected target-matched Jade dependency')
+        }
+        compileOnly files(input)
+    }
+    else compileOnly("maven.modrinth:nvQzSEkH:" + project.jade_version_id) { transitive = false }
+}
+apply from: '../shared-26x/pair.gradle'
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+processResources {
+    inputs.properties([
+            mod_id: mod_id,
+            mod_name: mod_name,
+            mod_version: mod_version,
+            mod_license: mod_license,
+    ])
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
+                mod_license: mod_license
+    }
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) { from components.java }
+    }
+}
+
+apply from: '../../common/gradle/requester-common.gradle'
+
+tasks.register('requesterIntervalCheck', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.main.output + sourceSets.test.output
+    mainClass.set('com.qshop.requester.RequesterIntervalAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterIntervalCheck') }
+
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+tasks.register('requesterNeo26NativeCheck', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses'), tasks.named('createMinecraftArtifacts')
+    classpath = sourceSets.main.output + sourceSets.test.output + sourceSets.main.compileClasspath
+    workingDir = new File(buildDir, 'requester-native-verification')
+    doFirst { workingDir.mkdirs() }
+    mainClass.set('com.qshop.requester.Neo26RequesterAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterNeo26NativeCheck') }
+
+// This target's acceptance fixtures are JavaExec mains, not JUnit tests.
+tasks.named('test') { failOnNoDiscoveredTests = false }
+
+apply from: '../shared-26x/sources.gradle'

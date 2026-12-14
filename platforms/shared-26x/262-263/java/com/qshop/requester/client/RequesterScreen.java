@@ -317,8 +317,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         int infoY = layoutY(RequesterLayoutDebug.Widget.SELECTED_INFO, PREVIEW_Y);
         if (preview != null) {
             if (!preview.icon().isEmpty()) g.item(preview.icon(), leftPos + infoX, topPos + infoY + 1);
-            drawBody(g, clipText(preview.offer(), 138), infoX + 22, infoY + 1, BODY_TEXT);
-            drawBody(g, clipText(preview.shop() + " / " + preview.tab(), 138), infoX + 22, infoY + 13, 0xFF4C4C4C);
+            drawBody(g, clipText(RequesterPreviewText.offer(preview), 138), infoX + 22, infoY + 1, BODY_TEXT);
+            drawBody(g, clipText(RequesterPreviewText.location(preview), 138), infoX + 22, infoY + 13, 0xFF4C4C4C);
         } else {
             drawBody(g, clipText(Component.translatable(state != null && state.hasSavedTarget()
                     ? "qshop_requester.target.hidden" : "qshop_requester.target.none").getString(), MAX_BUTTON_W),
@@ -395,7 +395,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
                     screenX(RequesterLayoutDebug.Widget.SELECTED_INFO, CONTENT_INSET),
                     screenY(RequesterLayoutDebug.Widget.SELECTED_INFO, PREVIEW_Y), MAX_BUTTON_W, 25)) {
                 var preview = state.preview();
-                tip = Component.literal(preview.shop() + " / " + preview.tab() + " / " + preview.offer());
+                tip = Component.literal(RequesterPreviewText.tooltip(preview));
             }
         }
         if (tip != null) {

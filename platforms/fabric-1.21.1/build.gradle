@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.10.5'
+    id 'net.fabricmc.fabric-loom-remap' version '1.17.21'
 }
 group = 'com.qshop'
 version = project.mod_version
@@ -72,3 +72,10 @@ tasks.register('requesterFabricNativeCheck', JavaExec) {
     mainClass.set('com.qshop.requester.FabricRequesterAcceptance')
 }
 tasks.named('check') { dependsOn tasks.named('requesterFabricNativeCheck') }
+
+// Both test classes are executable Minecraft fixtures, not JUnit classes. Gradle 9.x
+// still runs them for 'test' and 'check' and propagates their exit codes.
+tasks.named('test') {
+    failOnNoDiscoveredTests = false
+    dependsOn tasks.named('requesterIntervalCheck'), tasks.named('requesterFabricNativeCheck')
+}

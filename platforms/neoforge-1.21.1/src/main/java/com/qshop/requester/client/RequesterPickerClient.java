@@ -1,7 +1,6 @@
 package com.qshop.requester.client;
 
 import com.qshop.api.QShopAddonApi;
-import com.qshop.client.RequesterShopListScreen;
 import com.qshop.client.ShopScreen;
 import com.qshop.net.OpenShopPacket;
 import com.qshop.requester.RequesterNetwork;
@@ -15,7 +14,7 @@ public final class RequesterPickerClient {
     private RequesterPickerClient() {}
 
     public static Screen list(List<RequesterNetwork.ShopCard> shops, Consumer<String> onOpen, Runnable onCancel) {
-        return RequesterShopListScreen.create(shops.stream()
+        return RequesterMerchantScreen.create(shops.stream()
                 .map(card -> new QShopAddonApi.RequesterShop(card.id(), card.name(), card.icon())).toList(),
                 card -> onOpen.accept(card.id()), onCancel);
     }

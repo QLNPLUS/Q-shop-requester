@@ -23,6 +23,22 @@ public final class RequesterTextures {
     public static final Identifier CHECKBOX_OFF = texture("checkbox_off.png");
     public static final Identifier CHECKBOX_OFF_HOVER = texture("checkbox_off_hover.png");
 
+
+    // These source sprites ship in Requester's namespace, independently replaceable by resource packs.
+    private static final Identifier MERCHANT_PANEL = texture("merchant_picker/panel_picker.png");
+    private static final Identifier MERCHANT_SLOT = texture("merchant_picker/slot.png");
+    private static final Identifier MERCHANT_BUTTON = texture("merchant_picker/button.png");
+    private static final Identifier MERCHANT_HOVER = texture("merchant_picker/button_hover.png");
+    private static final Identifier MERCHANT_DISABLED = texture("merchant_picker/button_disabled.png");
+    static void merchantPanel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        blitNine(g, MERCHANT_PANEL, x, y, w, h, 250, 214, 4);
+    }
+    static void merchantSlot(GuiGraphicsExtractor g, int x, int y) {
+        blitNine(g, MERCHANT_SLOT, x, y, 20, 20, 20, 20, 3);
+    }
+    static void merchantButton(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hot, boolean enabled) {
+        blitNine(g, !enabled ? MERCHANT_DISABLED : hot ? MERCHANT_HOVER : MERCHANT_BUTTON, x, y, w, h, 60, 16, 4);
+    }
     private RequesterTextures() {}
     private static Identifier texture(String name) {
         return Identifier.fromNamespaceAndPath("qshop_requester", "textures/gui/" + name);

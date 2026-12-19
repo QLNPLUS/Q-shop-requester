@@ -22,6 +22,22 @@ public final class RequesterTextures {
     public static final ResourceLocation CHECKBOX_OFF = texture("checkbox_off.png");
     public static final ResourceLocation CHECKBOX_OFF_HOVER = texture("checkbox_off_hover.png");
 
+
+    // These source sprites ship in Requester's namespace, independently replaceable by resource packs.
+    private static final ResourceLocation MERCHANT_PANEL = texture("merchant_picker/panel_picker.png");
+    private static final ResourceLocation MERCHANT_SLOT = texture("merchant_picker/slot.png");
+    private static final ResourceLocation MERCHANT_BUTTON = texture("merchant_picker/button.png");
+    private static final ResourceLocation MERCHANT_HOVER = texture("merchant_picker/button_hover.png");
+    private static final ResourceLocation MERCHANT_DISABLED = texture("merchant_picker/button_disabled.png");
+    static void merchantPanel(GuiGraphics g, int x, int y, int w, int h) {
+        blitNine(g, MERCHANT_PANEL, x, y, w, h, 250, 214, 4);
+    }
+    static void merchantSlot(GuiGraphics g, int x, int y) {
+        blitNine(g, MERCHANT_SLOT, x, y, 20, 20, 20, 20, 3);
+    }
+    static void merchantButton(GuiGraphics g, int x, int y, int w, int h, boolean hot, boolean enabled) {
+        blitNine(g, !enabled ? MERCHANT_DISABLED : hot ? MERCHANT_HOVER : MERCHANT_BUTTON, x, y, w, h, 60, 16, 4);
+    }
     private RequesterTextures() {}
     private static ResourceLocation texture(String name) {
         return new ResourceLocation("qshop_requester", "textures/gui/" + name);

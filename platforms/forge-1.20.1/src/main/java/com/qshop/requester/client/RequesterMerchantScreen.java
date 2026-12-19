@@ -1,0 +1,133 @@
+package com.qshop.requester.client;
+
+import com.qshop.client.QShopScreen;
+import java.util.ArrayList;
+
+import com.qshop.api.QShopAddonApi.RequesterShop;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
+
+/** Textured merchant picker; widget input and narration remain native. */
+public final class RequesterMerchantScreen extends QShopScreen {
+    private static final int WIDTH = 250;
+    private static final int HEIGHT = 214;
+    private static final int ROWS = 6;
+    private final List<RequesterShop> shops;
+    private final Consumer<RequesterShop> onSelected;
+    private final Runnable onCancel;
+    private final List<Button> controls = new ArrayList<>();
+    private int page;
+    private boolean finished;
+
+    private RequesterMerchantScreen(List<RequesterShop> shops, Consumer<RequesterShop> onSelected, Runnable onCancel) {
+        super(Component.translatable("qshop.requester.picker.shops"));
+        this.shops = List.copyOf(shops);
+        this.onSelected = Objects.requireNonNull(onSelected);
+        this.onCancel = Objects.requireNonNull(onCancel);
+    }
+
+    public static Screen create(List<RequesterShop> shops, Consumer<RequesterShop> onSelected, Runnable onCancel) {
+        return new RequesterMerchantScreen(shops, onSelected, onCancel);
+    }
+
+    @Override protected int qshopContentWidth() { return WIDTH; }
+    @Override protected int qshopContentHeight() { return HEIGHT; }
+
+    private int pages() { return Math.max(1, (shops.size() + ROWS - 1) / ROWS); }
+    private int left() { return (width - WIDTH) / 2; }
+    private int top() { return (height - HEIGHT) / 2; }
+
+    @Override
+    protected void init() {
+        addButtons();
+    }
+
+    private void addButtons() {
+        clearWidgets();
+        controls.clear();
+        int x = left();
+        int y = top();
+        for (int i = 0; i < ROWS && page * ROWS + i < shops.size(); i++) {
+            RequesterShop shop = shops.get(page * ROWS + i);
+            Component label = Component.literal(font.plainSubstrByWidth(shop.displayName(), WIDTH - 57));
+            track(Button.builder(label, b -> select(shop))
+                    .bounds(x + 10, y + 45 + i * 23, WIDTH - 20, 20).build());
+        }
+        Button previous = track(Button.builder(Component.literal("<"), b -> turn(-1))
+                .bounds(x + 10, y + HEIGHT - 23, 22, 18).build());
+        Button next = track(Button.builder(Component.literal(">"), b -> turn(1))
+                .bounds(x + 84, y + HEIGHT - 23, 22, 18).build());
+        previous.active = page > 0;
+        next.active = page + 1 < pages();
+        track(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
+                .bounds(x + WIDTH - 91, y + HEIGHT - 23, 81, 18).build());
+    }
+
+    private Button track(Button button) {
+        controls.add(button);
+        return addWidget(button); // register input, keyboard navigation and narration without drawing vanilla chrome
+    }
+
+    private void turn(int change) {
+        page = Math.max(0, Math.min(pages() - 1, page + change));
+        addButtons();
+    }
+
+    @Override
+    protected boolean mouseScrolledContent(double mx, double my, double delta) {
+        if (delta != 0 && mx >= left() && mx < left() + WIDTH && my >= top() && my < top() + HEIGHT) {
+            int step = delta > 0 ? -1 : 1;
+            if (page + step >= 0 && page + step < pages()) turn(step);
+            return true;
+        }
+        return super.mouseScrolledContent(mx, my, delta);
+    }
+
+    private void select(RequesterShop shop) {
+        if (finished) return;
+        // Selection starts an async request. Back must be able to reuse this
+        // exact screen with its current page; only Cancel closes it for good.
+        onSelected.accept(shop);
+    }
+
+    @Override
+    protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        int x = left();
+        int y = top();
+        RequesterTextures.merchantPanel(g, x, y, WIDTH, HEIGHT);
+        int rows = Math.min(ROWS, Math.max(0, shops.size() - page * ROWS));
+        for (int j = 0; j < controls.size(); j++) {
+            Button b = controls.get(j);
+            int bx = b.getX(), by = b.getY(), w = b.getWidth(), h = b.getHeight();
+            boolean hot = b.isFocused() || (mouseX >= bx && mouseY >= by && mouseX < bx + w && mouseY < by + h);
+            RequesterTextures.merchantButton(g, bx, by, w, h, hot, b.active);
+            if (j < rows) RequesterTextures.merchantSlot(g, bx + 2, by);
+            g.drawCenteredString(font, b.getMessage(), bx + (w + (j < rows ? 20 : 0)) / 2,
+                    by + (h - font.lineHeight) / 2 + 1, b.active ? 0xFFFFFFFF : 0xFF999999);
+        }
+        g.drawCenteredString(font, title, width / 2, y + 15, 0xffffff);
+        if (shops.isEmpty()) {
+            g.drawCenteredString(font, Component.translatable("qshop.requester.picker.empty"),
+                    width / 2, y + 111, 0xdedede);
+        }
+        for (int i = 0; i < ROWS && page * ROWS + i < shops.size(); i++) {
+            var icon = shops.get(page * ROWS + i).icon();
+            if (!icon.isEmpty()) g.renderItem(icon, x + 14, y + 47 + i * 23);
+        }
+        g.drawCenteredString(font, (page + 1) + "/" + pages(), x + 58, y + HEIGHT - 18, 0xffffff);
+        super.renderContent(g, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public void onClose() {
+        if (finished) return;
+        finished = true;
+        onCancel.run();
+    }
+}

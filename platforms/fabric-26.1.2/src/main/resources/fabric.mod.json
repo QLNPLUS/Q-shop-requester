@@ -21,7 +21,7 @@
     "minecraft": "26.1.2",
     "fabricloader": ">=0.20.1",
     "fabric-api": ">=0.155.3+26.1.2",
-    "qshop": ">=2.3.0 <3.0.0"
+    "qshop": ">=2.4.1 <3.0.0"
   },
   "accessWidener": "qshop_requester.classtweaker",
   "suggests": {

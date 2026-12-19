@@ -21,7 +21,7 @@
     "minecraft": "1.21.1",
     "fabricloader": ">=0.20.1",
     "fabric-api": ">=0.116.18",
-    "qshop": ">=2.3.0 <3.0.0"
+    "qshop": ">=2.4.1 <3.0.0"
   },
   "suggests": {
     "jade": "*"

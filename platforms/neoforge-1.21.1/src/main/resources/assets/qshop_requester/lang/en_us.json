@@ -83,7 +83,7 @@
   "qshop_requester.jade.powered": "Redstone off",
   "qshop_requester.workspace.ownership": "Ownership",
   "qshop_requester.workspace.automation": "Automation",
-  "qshop_requester.workspace.notifications": "Notifications & access",
-  "qshop_requester.workspace.purchased": "Purchased",
-  "qshop_requester.workspace.supplies": "Supplies"
+  "qshop_requester.workspace.notifications": "Alerts / access",
+  "qshop_requester.workspace.purchased": "Bought",
+  "qshop_requester.workspace.supplies": "Supply"
 }

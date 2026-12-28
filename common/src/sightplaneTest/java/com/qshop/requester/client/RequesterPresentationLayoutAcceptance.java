@@ -8,34 +8,34 @@ import java.util.Arrays;
 public final class RequesterPresentationLayoutAcceptance {
     private static int checks;
     private static final int[][] RECEIPTS = {
-        {1920,1080,12,6,12,20,18,28,36,28,0, 766, 450, 388, 180, 766, 450, 388, 60, 766, 516, 174, 90, 968, 516, 186, 114, 779, 541, 78, 981, 541, 981, 601},
-        {1600,900,12,6,12,20,18,28,36,28,0, 606, 360, 388, 180, 606, 360, 388, 60, 606, 426, 174, 90, 808, 426, 186, 114, 619, 451, 78, 821, 451, 821, 511},
-        {1280,960,12,6,12,20,18,28,36,28,0, 446, 390, 388, 180, 446, 390, 388, 60, 446, 456, 174, 90, 648, 456, 186, 114, 459, 481, 78, 661, 481, 661, 541},
-        {1280,720,12,6,12,20,18,28,36,28,0, 446, 270, 388, 180, 446, 270, 388, 60, 446, 336, 174, 90, 648, 336, 186, 114, 459, 361, 78, 661, 361, 661, 421},
-        {1024,768,12,6,12,20,18,28,36,28,0, 318, 294, 388, 180, 318, 294, 388, 60, 318, 360, 174, 90, 520, 360, 186, 114, 331, 385, 78, 533, 385, 533, 445},
-        {2560,1440,12,6,12,20,18,28,36,28,0, 1086, 630, 388, 180, 1086, 630, 388, 60, 1086, 696, 174, 90, 1288, 696, 186, 114, 1099, 721, 78, 1301, 721, 1301, 781},
-        {960,540,6,3,12,10,9,14,18,14,0, 306, 204, 347, 132, 306, 204, 347, 30, 306, 237, 159, 78, 479, 237, 174, 99, 313, 256, 75, 486, 256, 486, 313},
-        {800,450,6,3,12,10,9,14,18,14,0, 226, 159, 347, 132, 226, 159, 347, 30, 226, 192, 159, 78, 399, 192, 174, 99, 233, 211, 75, 406, 211, 406, 268},
-        {640,480,6,3,12,10,9,14,18,14,0, 146, 174, 347, 132, 146, 174, 347, 30, 146, 207, 159, 78, 319, 207, 174, 99, 153, 226, 75, 326, 226, 326, 283},
-        {640,360,6,3,12,10,9,14,18,14,0, 146, 114, 347, 132, 146, 114, 347, 30, 146, 147, 159, 78, 319, 147, 174, 99, 153, 166, 75, 326, 166, 326, 223},
-        {512,384,6,3,12,10,9,14,18,14,0, 82, 126, 347, 132, 82, 126, 347, 30, 82, 159, 159, 78, 255, 159, 174, 99, 89, 178, 75, 262, 178, 262, 235},
-        {1280,720,6,3,12,10,9,14,18,14,0, 466, 294, 347, 132, 466, 294, 347, 30, 466, 327, 159, 78, 639, 327, 174, 99, 473, 346, 75, 646, 346, 646, 403},
-        {640,360,4,2,12,7,6,9,13,13,0, 153, 121, 333, 117, 153, 121, 333, 21, 153, 144, 154, 74, 316, 144, 170, 94, 158, 161, 74, 321, 161, 321, 217},
-        {533,300,4,2,12,7,6,9,13,13,0, 100, 91, 333, 117, 100, 91, 333, 21, 100, 114, 154, 74, 263, 114, 170, 94, 105, 131, 74, 268, 131, 268, 187},
-        {426,320,4,2,12,7,6,9,13,13,0, 46, 101, 333, 117, 46, 101, 333, 21, 46, 124, 154, 74, 209, 124, 170, 94, 51, 141, 74, 214, 141, 214, 197},
-        {426,240,4,2,12,7,6,9,13,13,0, 46, 61, 333, 117, 46, 61, 333, 21, 46, 84, 154, 74, 209, 84, 170, 94, 51, 101, 74, 214, 101, 214, 157},
-        {341,256,4,2,12,7,6,9,13,13,1, 85, 28, 170, 200, 85, 28, 170, 21, 85, 51, 170, 74, 85, 134, 170, 94, 98, 68, 74, 90, 151, 90, 207},
-        {853,480,4,2,12,7,6,9,13,13,0, 260, 181, 333, 117, 260, 181, 333, 21, 260, 204, 154, 74, 423, 204, 170, 94, 265, 221, 74, 428, 221, 428, 277},
-        {480,270,3,2,12,5,5,7,13,13,0, 76, 78, 327, 113, 76, 78, 327, 19, 76, 99, 152, 72, 235, 99, 168, 92, 80, 115, 74, 239, 115, 239, 171},
-        {320,240,3,2,12,5,5,7,13,13,1, 76, 24, 168, 192, 76, 24, 168, 19, 76, 45, 168, 72, 76, 124, 168, 92, 88, 61, 74, 80, 140, 80, 196},
-        {640,360,3,2,12,5,5,7,13,13,0, 156, 123, 327, 113, 156, 123, 327, 19, 156, 144, 152, 72, 315, 144, 168, 92, 160, 160, 74, 319, 160, 319, 216},
+        {1920,1080,12,6,12,20,18,28,36,28,33,1,27,0, 766, 436, 388, 208, 766, 436, 388, 67, 766, 509, 174, 111, 968, 509, 186, 135, 779, 555, 78, 981, 555, 981, 615},
+        {1600,900,12,6,12,20,18,28,36,28,33,1,27,0, 606, 346, 388, 208, 606, 346, 388, 67, 606, 419, 174, 111, 808, 419, 186, 135, 619, 465, 78, 821, 465, 821, 525},
+        {1280,960,12,6,12,20,18,28,36,28,33,1,27,0, 446, 376, 388, 208, 446, 376, 388, 67, 446, 449, 174, 111, 648, 449, 186, 135, 459, 495, 78, 661, 495, 661, 555},
+        {1280,720,12,6,12,20,18,28,36,28,33,1,27,0, 446, 256, 388, 208, 446, 256, 388, 67, 446, 329, 174, 111, 648, 329, 186, 135, 459, 375, 78, 661, 375, 661, 435},
+        {1024,768,12,6,12,20,18,28,36,28,33,1,27,0, 318, 280, 388, 208, 318, 280, 388, 67, 318, 353, 174, 111, 520, 353, 186, 135, 331, 399, 78, 533, 399, 533, 459},
+        {2560,1440,12,6,12,20,18,28,36,28,33,1,27,0, 1086, 616, 388, 208, 1086, 616, 388, 67, 1086, 689, 174, 111, 1288, 689, 186, 135, 1099, 735, 78, 1301, 735, 1301, 795},
+        {960,540,6,3,12,10,9,14,18,14,17,1,14,0, 306, 199, 347, 141, 306, 199, 347, 34, 306, 236, 159, 83, 479, 236, 174, 104, 313, 260, 75, 486, 260, 486, 317},
+        {800,450,6,3,12,10,9,14,18,14,17,1,14,0, 226, 154, 347, 141, 226, 154, 347, 34, 226, 191, 159, 83, 399, 191, 174, 104, 233, 215, 75, 406, 215, 406, 272},
+        {640,480,6,3,12,10,9,14,18,14,17,1,14,0, 146, 169, 347, 141, 146, 169, 347, 34, 146, 206, 159, 83, 319, 206, 174, 104, 153, 230, 75, 326, 230, 326, 287},
+        {640,360,6,3,12,10,9,14,18,14,17,1,14,0, 146, 109, 347, 141, 146, 109, 347, 34, 146, 146, 159, 83, 319, 146, 174, 104, 153, 170, 75, 326, 170, 326, 227},
+        {512,384,6,3,12,10,9,14,18,14,17,1,14,0, 82, 121, 347, 141, 82, 121, 347, 34, 82, 158, 159, 83, 255, 158, 174, 104, 89, 182, 75, 262, 182, 262, 239},
+        {1280,720,6,3,12,10,9,14,18,14,17,1,14,0, 466, 289, 347, 141, 466, 289, 347, 34, 466, 326, 159, 83, 639, 326, 174, 104, 473, 350, 75, 646, 350, 646, 407},
+        {640,360,4,2,12,7,6,9,13,13,12,1,10,0, 153, 120, 333, 120, 153, 120, 333, 24, 153, 146, 154, 74, 316, 146, 170, 94, 158, 163, 74, 321, 163, 321, 219},
+        {533,300,4,2,12,7,6,9,13,13,12,1,10,0, 100, 90, 333, 120, 100, 90, 333, 24, 100, 116, 154, 74, 263, 116, 170, 94, 105, 133, 74, 268, 133, 268, 189},
+        {426,320,4,2,12,7,6,9,13,13,12,1,10,0, 46, 100, 333, 120, 46, 100, 333, 24, 46, 126, 154, 74, 209, 126, 170, 94, 51, 143, 74, 214, 143, 214, 199},
+        {426,240,4,2,12,7,6,9,13,13,12,1,10,0, 46, 60, 333, 120, 46, 60, 333, 24, 46, 86, 154, 74, 209, 86, 170, 94, 51, 103, 74, 214, 103, 214, 159},
+        {341,256,4,2,12,7,6,9,13,13,12,1,10,1, 85, 26, 170, 203, 85, 26, 170, 24, 85, 52, 170, 74, 85, 135, 170, 94, 98, 69, 74, 90, 152, 90, 208},
+        {853,480,4,2,12,7,6,9,13,13,12,1,10,0, 260, 180, 333, 120, 260, 180, 333, 24, 260, 206, 154, 74, 423, 206, 170, 94, 265, 223, 74, 428, 223, 428, 279},
+        {480,270,3,2,12,5,5,7,13,13,12,1,8,0, 76, 77, 327, 116, 76, 77, 327, 22, 76, 101, 152, 72, 235, 101, 168, 92, 80, 117, 74, 239, 117, 239, 173},
+        {320,240,3,2,12,5,5,7,13,13,12,1,8,1, 76, 22, 168, 195, 76, 22, 168, 22, 76, 46, 168, 72, 76, 125, 168, 92, 88, 62, 74, 80, 141, 80, 197},
+        {640,360,3,2,12,5,5,7,13,13,12,1,8,0, 156, 122, 327, 116, 156, 122, 327, 22, 156, 146, 152, 72, 315, 146, 168, 92, 160, 162, 74, 319, 162, 319, 218},
     };
     public static void main(String[] args) {
         int stacked=0,wide=0,standardHeaders=0;
         for(int[] a:RECEIPTS){
-            int width=a[0],height=a[1],pad=a[2],peer=a[3],caption=a[4],outer=a[5],section=a[6],gutter=a[7],control=a[8],compact=a[9];
-            int[] packed=Arrays.copyOfRange(a,10,a.length);
-            var w=RequesterWorkspace.from(packed,width,height,pad,peer,caption,outer,section,gutter,control,compact);
+            int width=a[0],height=a[1],pad=a[2],peer=a[3],caption=a[4],outer=a[5],section=a[6],gutter=a[7],control=a[8],compact=a[9],stockReserve=a[10],hairline=a[11],headingH=a[12];
+            int[] packed=Arrays.copyOfRange(a,13,a.length);
+            var w=RequesterWorkspace.from(packed,width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,compact);
             check(w!=null,"valid UI Lib receipt: "+width+"x"+height);
             if(w.stacked)stacked++;else wide++;
             check(w.coordinates().length==120,"60 real slots");
@@ -52,7 +52,16 @@ public final class RequesterPresentationLayoutAcceptance {
             checkGlass(stockGlass,screen);
             // Header visual allocation may grow the Settings body but cannot
             // displace the canonical item plane or change a single native hit.
-            int headingH=Math.max(caption,Math.round(20f*peer/6)+pad+1);
+            check(w.headerContent.equals(w.header.inset(pad)),"one actual inset");
+            check(w.headerContent.bottom()-w.itemsTab.bottom()>=peer+hairline&&w.headerContent.bottom()-w.settingsTab.bottom()>=peer+hairline,"tabs above full-width bottom rule");
+            RequesterWorkspace.Rect[] titleBands={w.purchasedTitle,w.suppliedTitle,w.playerTitle};
+            int[] first={0,12,24};
+            int[] widths={72,72,162};
+            for(int j=0;j<3;j++){
+                var band=titleBands[j];var hit=w.nativeHit(first[j]);
+                check(band.x()==hit.x()&&band.w()==widths[j],"title rule spans actual slot content width");
+                check(hit.y()-band.bottom()==peer&&band.h()>=headingH,"semantic gap below rule");
+            }
             if(w.enhanceSettingsHeaders(headingH,height))standardHeaders++;
             check(Arrays.equals(xy,w.coordinates())&&Arrays.equals(stockGlass,w.glassRects(0)),"settings headings don't move slots/stock panes");
             check(w.glassRects(1).length==8,"one header + one real settings pane in glass batch");
@@ -63,6 +72,9 @@ public final class RequesterPresentationLayoutAcceptance {
             check(xy[2*51+1]-xy[2*24+1]>=54,"hotbar after player rows");
             xy[0]=-1;check(w.coordinates()[0]!=-1,"defensive coordinates");
             var s=w.settings;
+            check(s.ownership().x()==s.avatar().x()&&s.targetTitle().x()==s.preview().x()&&s.targetTitle().w()==s.choose().w(),"left group shares title/content");
+            check(s.automation().x()==s.input().x()&&s.notifications().x()==s.toggles()[0].x()&&s.notifications().w()==s.toggles()[0].w(),"right group shares title/content");
+            check(s.preview().y()-s.targetTitle().bottom()==peer&&s.intervalLabel().y()-s.automation().bottom()==peer&&s.toggles()[0].y()-s.notifications().bottom()==peer,"semantic gap after settings title rules");
             var controls=new RequesterWorkspace.Rect[]{s.ownership(),s.avatar(),s.ownerName(),s.ownerStatus(),s.claim(),s.targetTitle(),
                 s.preview(),s.choose(),s.automation(),s.intervalLabel(),s.input(),s.unit(),s.notifications(),s.toggles()[0],s.toggles()[1],s.toggles()[2]};
             for(int i=0;i<controls.length;i++){
@@ -72,10 +84,10 @@ public final class RequesterPresentationLayoutAcceptance {
             check(s.unit().h()==s.input().h()&&s.unit().x()-s.input().right()==peer&&s.input().h()>=compact,"equal-height normative interval controls");
             check(s.panel().contains(s.divider()),"semantic separator");
             int[] bad=packed.clone();bad[19]=0;
-            check(RequesterWorkspace.from(bad,width,height,pad,peer,caption,outer,section,gutter,control,compact)==null,"overlapping native groups refused");
+            check(RequesterWorkspace.from(bad,width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,compact)==null,"overlapping native groups refused");
             bad=packed.clone();bad[17]=-1;
-            check(RequesterWorkspace.from(bad,width,height,pad,peer,caption,outer,section,gutter,control,compact)==null,"negative coordinate refused");
-            check(RequesterWorkspace.from(new int[2],width,height,pad,peer,caption,outer,section,gutter,control,compact)==null,"invalid ABI refused");
+            check(RequesterWorkspace.from(bad,width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,compact)==null,"negative coordinate refused");
+            check(RequesterWorkspace.from(new int[2],width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,compact)==null,"invalid ABI refused");
             int rosterH=RequesterMerchantLayout.requiredHeight(pad,peer,control);
             var m=RequesterMerchantLayout.fit(0,0,250,rosterH,pad,peer,control);
             check(m!=null,"all roster controls fit");
@@ -85,9 +97,10 @@ public final class RequesterPresentationLayoutAcceptance {
                 check(!m.rows()[i].intersects(m.prev())&&!m.rows()[i].intersects(m.next())&&!m.rows()[i].intersects(m.cancel()),"footer no overlap");
             }
             check(m.prev().w()==m.next().w()&&m.next().w()==m.cancel().w(),"equal footer peers");
+            check(m.heading().x()==m.rows()[0].x() && m.rows()[0].y()-m.heading().bottom()==peer,"roster title and rows share the same content inset/gap");
         }
         check(stacked>0&&wide>0,"both layout modes exercised");
-        check(standardHeaders>0,"standard heading rects exercised");
+        check(standardHeaders==RECEIPTS.length,"all normally sized receipts fit standard heading bands");
         System.out.println("Requester workspace receipt acceptance passed: "+checks+" checks; "+wide+" side-by-side, "+stacked+" stacked, "+standardHeaders+" budgets with enhanced settings heading");
     }
     private static void checkGlass(int[] tuples,RequesterWorkspace.Rect screen){

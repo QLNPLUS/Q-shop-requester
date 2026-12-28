@@ -226,7 +226,7 @@ public final class RequesterMerchantScreen extends QShopScreen {
         var m=merchant; // the real pane was already glass-composited at root
         int text=RequesterPresentation.color("text",0xffffffff),muted=RequesterPresentation.color("muted",0xffbdbdbd);
         double local=QShopScreenInput.renderScale();
-        if(!RequesterPresentation.sectionHeader(g,title,m.heading().x(),m.heading().y(),m.panel().w()-2*m.pad(),m.heading().h(),local,
+        if(!RequesterPresentation.panelHeader(g,title,m.heading().x(),m.heading().y(),m.panel().w()-2*m.pad(),m.heading().h(),local,
                 RequesterWorkspace.tuples(m.pageLabel())))
             caption(g,title,m.heading(),"heading",false,text);
         caption(g,Component.literal((page+1)+" / "+pages()),m.pageLabel(),"description",true,muted);

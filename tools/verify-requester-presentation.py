@@ -55,7 +55,7 @@ public final class Acceptance {
     static boolean caption(){return RequesterPresentation.text(null,null,1,2,30,12,"body",true,-1);}
     public static void main(String[] args) throws Exception {
         String mode=args[0];
-        if(mode.equals("absent") || mode.equals("old") || mode.equals("ui1") || mode.equals("ui2-controls1")) {
+        if(mode.equals("absent") || mode.equals("old") || mode.equals("ui1") || mode.equals("ui2-controls1") || mode.equals("ui2-controls2")) {
             ok(!RequesterPresentation.enabled() && !draw() && !caption());
             ok(RequesterPresentation.workspace(640,480,22,12,6,14,3,10)==null);
             ok(RequesterPresentation.capture(java.util.List.of())==null);
@@ -66,7 +66,7 @@ public final class Acceptance {
             ok(RequesterPresentation.enabled());
             ok(draw() && caption());
             ok(RequesterPresentation.panelGlass(null,640,480,new int[]{0,0,10,10}));
-            ok(RequesterPresentation.sectionHeader(null,null,1,2,30,16,1.0,new int[0]));
+            ok(RequesterPresentation.panelHeader(null,null,1,2,30,16,1.0,new int[0]));
             ok(RequesterPresentation.inputField(null,1,2,30,16,null,8)!=null);
             int[] xy=RequesterPresentation.workspace(640,480,22,12,6,14,3,10);
             ok(xy!=null && xy.length==120);
@@ -115,24 +115,26 @@ def run():
         cs=[save(base,name,source) for name,source in STUB.items()]
         subprocess.run([javac,"--release","17","-d",str(classes),str(CLIENT/"RequesterPresentation.java"),
                         save(base,BASE+".Acceptance",MAIN),*cs],check=True)
-        for mode in ["absent","old","ui1","ui2-controls1","enabled","broken"]:
+        for mode in ["absent","old","ui1","ui2-controls1","ui2-controls2","enabled","broken"]:
             extra=tmp/mode
             extra.mkdir()
             if mode!="absent":
                 metric={"old":"","ui1":"public static int metric(String r,int n){return live?n+2:n;}",
                         "ui2-controls1":"public static int metric(String r,int n){return live?n+2:n;}",
+                        "ui2-controls2":"public static int metric(String r,int n){return live?n+2:n;}",
                         "enabled":"public static int metric(String r,int n){return live?n+2:n;}",
                         "broken":'public static int metric(String r,int n){throw new NoSuchMethodError("fixture");}'}[mode]
                 workspace="" if mode in ("old","ui1") else "public static int[] workspace(int a,int b,int c,int d,int e,int f,int g,int h,int i,int j,int k,int l){return live&&c==2&&d==4&&e==3&&f==18?new int[120]:null;}"
                 visuals="" if mode in ("old","ui1","ui2-controls1") else """
                     public static boolean panelGlass(GuiGraphics g,int w,int h,int[] rects){return live&&w==640&&h==480&&rects.length==4;}
-                    public static boolean sectionHeader(GuiGraphics g,Component c,int x,int y,int w,int h,double scale,int[] trail){return live&&scale==1&&x==1&&trail.length==0;}
+                    public static boolean panelHeader(GuiGraphics g,Component c,int x,int y,int w,int h,double scale,int[] trail){return live&&scale==1&&x==1&&trail.length==0;}
                     public static EditBox inputField(Font f,int x,int y,int w,int h,Component c,int cap){return live&&cap==8?new EditBox():null;}
                     public static void closeScreen(){}
                 """
+                if mode=="ui2-controls2":visuals=visuals.replace("panelHeader(","sectionHeader(")
                 path=save(base,HOST,HOST_SRC.replace("METRIC",metric).replace("WORKSPACE",workspace).replace("VISUALS",visuals))
                 sources=[path]
-                if mode in ("ui2-controls1","enabled","broken"):sources.append(save(base,SLOTS,SLOT_SRC))
+                if mode in ("ui2-controls1","ui2-controls2","enabled","broken"):sources.append(save(base,SLOTS,SLOT_SRC))
                 subprocess.run([javac,"--release","17","-cp",str(classes),"-d",str(extra),*sources],check=True)
             subprocess.run([java,"-cp",os.pathsep.join([str(classes),str(extra)]),BASE+".Acceptance",mode],check=True)
 if __name__=="__main__":

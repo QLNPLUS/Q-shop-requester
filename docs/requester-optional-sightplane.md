@@ -10,7 +10,7 @@ host nor the Config Mod is required. The library remains unnecessary on servers.
 ## Design
 
 - A single title header and two equal page tabs belong to both the stock and
-  settings pages. Storage and player inventory are the two ordinary UI Lib
+  settings pages. Its already-inset content band uses the shared below-title rule, with a peer gap between the tab bottoms and the rule. Storage and player inventory are the two ordinary UI Lib
   container panes: side by side when possible, otherwise vertically stacked.
   The hotbar remains with the player inventory. Header and pane rectangles are passed once, before any content, to the shared UI Lib scene-glass batch (standard Gaussian, tint and physical frame), without a second FIELD panel. No additional stock card,
   corner motif, faux item slot, or simulated trade status is introduced.
@@ -21,7 +21,7 @@ host nor the Config Mod is required. The library remains unnecessary on servers.
   holds the original interval editor plus the unit and the three existing
   notification/access settings. Labels are left aligned, checkbox states are
   right aligned, and input/unit share a row height. Interactive controls use the common 36px preferred height and 28px compact minimum, converted at the actual GUI scale and never reduced below the native text editor requirement. The compatible mode constructs the library's real UiTextField EditBox; its own input frame is the only input fill, and original responders/filter/permissions still own the actual value. The original mode retains the original EditBox. Settings groups reserve measured shared section-header bands where they fit; this never changes the canonical stock slot map. The two groups share the
-  UI Lib pane gutter in wide view; narrow view stacks them. Section gaps use
+  UI Lib pane gutter in wide view; narrow view stacks them. The shared formal panel header draws the full content-width rule **below** each title (one physical pixel); each following section starts after its standard peer gap. Title markers, slot frames and settings labels/actions are anchored to the same content edge, without double inset. Section gaps use
   the common semantic token, or the existing peer gap if needed to preserve
   every control in an exceptionally compact viewport.
 - The merchant roster selects the same real server-supplied shop records and
@@ -52,13 +52,13 @@ A Gradle check verifies that only one chosen screen class enters each target.
 
 ## Local verification
 
-Build checks include 42,233 workspace-receipt assertions from 21 real UI Lib
+Build checks include 42,485 workspace-receipt assertions from 21 real UI Lib
 geometry outputs (19 side by side, 2 stacked), including all 60 native slot
 hit bounds, both pages, settings control geometry, roster and invalid receipts.
 `python tools/verify-requester-presentation.py` checks fresh JVM optional API
-fixtures: absent, old, UI1-only host, UI2-controls1 host lacking the newer glass/input contract, enabled/off-on, and an incompatible
+fixtures: absent, old, UI1-only host, UI2-controls1 host lacking the newer glass/input contract, UI2-controls2 host lacking the below-rule contract, enabled/off-on, and an incompatible
 runtime failure with restoration still available. The shared native-slot
 adapter was separately exercised with real mapped Forge/NeoForge Slot classes
 and against the production-reobfuscated Forge SRG coordinate field names.
-Actual Minecraft graphical, multiplayer and transaction acceptance is the
+The additional shared-library measureBelow geometry smoke exercised 189 title bands including the roster and the real trailing tab controls, with deterministic width fixtures (not a rendered glyph measurement). Actual Minecraft graphical, multiplayer and transaction acceptance is the
 separate integrated QA gate, not inferred from these checks.

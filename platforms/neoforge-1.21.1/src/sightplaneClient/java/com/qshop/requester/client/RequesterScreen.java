@@ -94,20 +94,26 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         int section=Math.max(peer,RequesterPresentation.metric("sectionGap",9));
         int minControl=Math.max(font.lineHeight+4,RequesterPresentation.metric("controlMinHeight",28));
         int control=Math.max(minControl,RequesterPresentation.metric("controlHeight",36));
-        int titleH=Math.max(caption,control)+2*pad;
-        var next=RequesterWorkspace.from(RequesterPresentation.workspace(width,height,titleH,caption,pad,gutter,peer,outer),
-                width,height,pad,peer,caption,outer,section,gutter,control,minControl);
+        int hairline=Math.max(1,RequesterPresentation.metric("hairline",1));
+        int headingH=RequesterPresentation.metric("heading",20)+peer+hairline;
+        int stockReserve=Math.max(caption,headingH+peer);
+        int titleH=Math.max(headingH,control+peer+hairline)+2*pad;
+        var next=RequesterWorkspace.from(RequesterPresentation.workspace(width,height,titleH,stockReserve,pad,gutter,peer,outer),
+                width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,minControl);
         if(next==null && control>minControl){
-            titleH=Math.max(caption,minControl)+2*pad;
-            next=RequesterWorkspace.from(RequesterPresentation.workspace(width,height,titleH,caption,pad,gutter,peer,outer),
-                    width,height,pad,peer,caption,outer,section,gutter,minControl,minControl);
+            titleH=Math.max(headingH,minControl+peer+hairline)+2*pad;
+            next=RequesterWorkspace.from(RequesterPresentation.workspace(width,height,titleH,stockReserve,pad,gutter,peer,outer),
+                    width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,minControl,minControl);
         }
         if(next==null){
             // Minimum viewport/incompatible workspace: no provisional slot geometry.
             return returnToNative();
         }
-        int headingH=Math.max(caption,RequesterPresentation.metric("heading",20)+RequesterPresentation.metric("contentPadding",12)+1);
-        next.enhanceSettingsHeaders(headingH,height); // settings only; all 60 slot receipts stay unchanged
+        if(!next.enhanceSettingsHeaders(headingH,height)){
+            // If the standard section bands cannot safely fit, display the
+            // original screen rather than clip a title or an editable field.
+            return returnToNative();
+        }
         if(slotBinding==null)slotBinding=RequesterPresentation.capture(menu.slots);
         if(slotBinding==null){
             bindingDisabled=true;
@@ -189,7 +195,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         if(!dimmed)legacy.run();
     }
     private void section(GuiGraphics g,Component title,RequesterWorkspace.Rect r,int[] trailing){
-        if(!RequesterPresentation.sectionHeader(g,title,r.x(),r.y(),r.w(),r.h(),1.0,trailing))
+        if(!RequesterPresentation.panelHeader(g,title,r.x(),r.y(),r.w(),r.h(),1.0,trailing))
             label(g,title,r,"heading",false,ink("text"));
     }
     private void section(GuiGraphics g,String key,RequesterWorkspace.Rect r){
@@ -207,9 +213,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
     private void workspaceHeader(GuiGraphics g,int mx,int my){
         var w=workspace;
-        // The root backdrop already painted the header. Use its full real
-        // band and let the standard measured header reserve trailing tabs.
-        if(!RequesterPresentation.sectionHeader(g,title,w.header.x(),w.header.y(),w.header.w(),w.header.h(),1.0,
+        // The root backdrop already painted the header. Use the once-inset
+        // content band, with the full below-title rule and actual trailing tabs.
+        if(!RequesterPresentation.panelHeader(g,title,w.headerContent.x(),w.headerContent.y(),w.headerContent.w(),w.headerContent.h(),1.0,
                 RequesterWorkspace.tuples(w.itemsTab,w.settingsTab)))
             label(g,title,w.heading,"heading",false,ink("text"));
         for(int page=0;page<tabButtons.length;page++){

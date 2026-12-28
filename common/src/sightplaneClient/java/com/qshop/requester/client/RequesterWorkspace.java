@@ -13,27 +13,33 @@ final class RequesterWorkspace {
     record Settings(Rect panel,Rect ownership,Rect avatar,Rect ownerName,Rect ownerStatus,Rect claim,
                     Rect targetTitle,Rect preview,Rect choose,Rect automation,Rect intervalLabel,Rect input,Rect unit,Rect notifications,
                     Rect[] toggles,Rect divider,boolean vertical) {}
-    final Rect root,header,container,inventory,heading,itemsTab,settingsTab,purchasedTitle,suppliedTitle,playerTitle;
+    final Rect root,header,headerContent,container,inventory,heading,itemsTab,settingsTab,purchasedTitle,suppliedTitle,playerTitle;
     Settings settings;
     final int[] xy;
-    final int pad,peer,caption,outer,section,gutter,control,compact;
+    final int pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,compact;
     final boolean stacked;
 
     private RequesterWorkspace(Rect root,Rect header,Rect container,Rect inventory,boolean stacked,
-        int gx,int gy,int step,int px,int py,int hx,int hy,int pad,int peer,int caption,int outer,int section,int gutter,int control,int compact,int screenH) {
+        int gx,int gy,int step,int px,int py,int hx,int hy,int pad,int peer,int caption,int stockReserve,int hairline,int outer,int section,int gutter,int control,int compact,int screenH) {
         this.root=root;this.header=header;this.container=container;this.inventory=inventory;
         this.stacked=stacked;this.pad=pad;this.peer=peer;this.caption=caption;
+        this.stockReserve=stockReserve;this.hairline=hairline;
         this.outer=outer;this.section=section;this.gutter=gutter;this.control=control;this.compact=compact;
-        // The three top-header regions are present on every page, in that order.
-        int tabW=Math.min(86,Math.max(44,(header.w-2*pad-peer*2)/4));
-        int tabH=Math.max(14,header.h-2*pad);
-        int tabY=header.y+(header.h-tabH)/2;
-        settingsTab=new Rect(header.right()-pad-tabW,tabY,tabW,tabH);
+        // The panel header consumes one already-inset content band. Keep its
+        // full-width bottom rule separated from the genuine navigation tabs.
+        headerContent=header.inset(pad);
+        int tabW=Math.min(86,Math.max(44,(headerContent.w-peer*2)/4));
+        int tabH=Math.min(control,headerContent.h-peer-hairline);
+        int tabY=headerContent.y;
+        settingsTab=new Rect(headerContent.right()-tabW,tabY,tabW,tabH);
         itemsTab=new Rect(settingsTab.x-peer-tabW,tabY,tabW,tabH);
-        heading=new Rect(header.x+pad,header.y,itemsTab.x-peer-header.x-pad,header.h);
-        purchasedTitle=new Rect(gx-1,Math.max(container.y+pad,gy-caption-1),Math.min(step-peer,72),caption);
-        suppliedTitle=new Rect(gx+step-1,purchasedTitle.y,72,caption);
-        playerTitle=new Rect(px-1,Math.max(inventory.y+pad,py-caption-1),162,caption);
+        heading=new Rect(headerContent.x,headerContent.y,itemsTab.x-peer-headerContent.x,headerContent.h-peer-hairline);
+        // The very same rectangular content as each fixed native grid. The
+        // rule ends before the standard peer gap and the first real slot.
+        int headBand=stockReserve-peer;
+        purchasedTitle=new Rect(gx-1,gy-stockReserve-1,72,headBand);
+        suppliedTitle=new Rect(gx+step-1,purchasedTitle.y,72,headBand);
+        playerTitle=new Rect(px-1,py-stockReserve-1,162,headBand);
         xy=new int[120];
         // All 60 bindings use the existing native slot index and inventory type.
         for(int k=0;k<24;k++){int j=k%12;set(k,gx+(k/12)*step+(j%4)*18,gy+(j/4)*18);}
@@ -64,25 +70,25 @@ final class RequesterWorkspace {
         return a;
     }
 
-    static RequesterWorkspace from(int[] a,int width,int height,int pad,int peer,int caption,int outer,int section,int gutter,int control,int compact) {
+    static RequesterWorkspace from(int[] a,int width,int height,int pad,int peer,int caption,int stockReserve,int hairline,int outer,int section,int gutter,int control,int compact) {
         if(a==null||a.length!=24||a[0]<0||a[0]>1)return null;
         for(int i=1;i<a.length;i++)if(a[i]<0||a[i]>8192)return null;
         Rect root=rect(a,1),header=rect(a,5),storage=rect(a,9),player=rect(a,13);
         if(!new Rect(0,0,width,height).contains(root)||!root.contains(header)||!root.contains(storage)||!root.contains(player)||
                 header.intersects(storage)||header.intersects(player)||storage.intersects(player))return null;
         var w=new RequesterWorkspace(root,header,storage,player,a[0]==1,a[17],a[18],a[19],a[20],a[21],a[22],a[23],
-                pad,peer,caption,outer,section,gutter,control,compact,height);
+                pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,compact,height);
         if(w.settings==null && root.y>Math.max(0,outer)){
             int[] shifted=a.clone();
             int dy=root.y-Math.max(0,outer);
             for(int index:new int[]{2,6,10,14,18,21,23})shifted[index]-=dy;
-            return from(shifted,width,height,pad,peer,caption,outer,section,gutter,control,compact);
+            return from(shifted,width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,compact);
         }
         if(w.settings==null && control>compact)
-            return from(a,width,height,pad,peer,caption,outer,section,gutter,compact,compact);
+            return from(a,width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,compact,compact);
         if(w.settings==null && section>peer)
-            return from(a,width,height,pad,peer,caption,outer,peer,gutter,control,compact);
-        if(w.settings==null || !header.contains(w.heading)||!header.contains(w.itemsTab)||!header.contains(w.settingsTab)
+            return from(a,width,height,pad,peer,caption,stockReserve,hairline,outer,peer,gutter,control,compact);
+        if(w.settings==null || !header.contains(w.headerContent)||!w.headerContent.contains(w.heading)||!w.headerContent.contains(w.itemsTab)||!w.headerContent.contains(w.settingsTab)
                 ||!storage.contains(w.purchasedTitle)||!storage.contains(w.suppliedTitle)||!player.contains(w.playerTitle))return null;
         for(int k=0;k<60;k++){
             Rect hit=w.nativeHit(k);

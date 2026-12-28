@@ -7,11 +7,11 @@ record RequesterMerchantLayout(RequesterWorkspace.Rect panel,RequesterWorkspace.
     RequesterWorkspace.Rect prev,RequesterWorkspace.Rect next,RequesterWorkspace.Rect cancel,int pad,int peer) {
     static int requiredHeight(int pad,int peer,int control){
         int row=Math.max(20,control),footer=Math.max(14,control),head=Math.max(18,control);
-        return 2*pad+head+3*peer+row*6+Math.max(1,peer/2)*5+footer;
+        return 2*pad+head+2*peer+row*6+Math.max(1,peer/2)*5+footer;
     }
     static RequesterMerchantLayout fit(int x,int y,int w,int h,int pad,int peer,int control){
         int innerW=w-2*pad,headH=Math.max(18,control),footerH=Math.max(14,control);
-        int footerY=y+h-pad-footerH, rowTop=y+pad+headH+peer*2;
+        int footerY=y+h-pad-footerH, rowTop=y+pad+headH+peer;
         int rowGap=Math.max(1,peer/2);
         int pitch=(footerY-peer-rowTop+rowGap)/6;
         int rowH=pitch-rowGap;
@@ -20,7 +20,7 @@ record RequesterMerchantLayout(RequesterWorkspace.Rect panel,RequesterWorkspace.
         if(peerW<35)return null;
         var panel=new RequesterWorkspace.Rect(x,y,w,h);
         var heading=new RequesterWorkspace.Rect(x+pad,y+pad,innerW-54,headH);
-        var page=new RequesterWorkspace.Rect(x+w-pad-50,y+pad,50,headH);
+        var page=new RequesterWorkspace.Rect(x+w-pad-50,y+pad,50,Math.max(1,headH-peer-1));
         var divider=new RequesterWorkspace.Rect(x+pad,rowTop-peer,innerW,1);
         var rows=new RequesterWorkspace.Rect[6];
         for(int i=0;i<rows.length;i++)rows[i]=new RequesterWorkspace.Rect(x+pad,rowTop+i*pitch,innerW,rowH);

@@ -55,7 +55,7 @@ final class RequesterPresentation {
                 l.findStatic(slots,"matches",MethodType.methodType(boolean.class,Object.class,List.class)),
                 l.findStatic(slots,"restore",MethodType.methodType(boolean.class,Object.class,List.class)),
                 l.findStatic(ui,"panelGlass",MethodType.methodType(boolean.class,GuiGraphics.class,int.class,int.class,int[].class)),
-                l.findStatic(ui,"sectionHeader",MethodType.methodType(boolean.class,GuiGraphics.class,Component.class,int.class,int.class,int.class,int.class,double.class,int[].class)),
+                l.findStatic(ui,"panelHeader",MethodType.methodType(boolean.class,GuiGraphics.class,Component.class,int.class,int.class,int.class,int.class,double.class,int[].class)),
                 l.findStatic(ui,"inputField",MethodType.methodType(EditBox.class,Font.class,int.class,int.class,int.class,int.class,Component.class,int.class)),
                 l.findStatic(ui,"closeScreen",MethodType.methodType(void.class)));
         } catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException | LinkageError e) {
@@ -87,7 +87,7 @@ final class RequesterPresentation {
         if(NATIVE==null||!enabled())return false;
         try{return (boolean)NATIVE.glass.invokeExact(g,width,height,rects);}catch(Throwable e){return off(e);}
     }
-    static boolean sectionHeader(GuiGraphics g,Component title,int x,int y,int w,int h,double scale,int[] trailing){
+    static boolean panelHeader(GuiGraphics g,Component title,int x,int y,int w,int h,double scale,int[] trailing){
         if(NATIVE==null||!enabled())return false;
         try{return (boolean)NATIVE.heading.invokeExact(g,title,x,y,w,h,scale,trailing);}catch(Throwable e){return off(e);}
     }

@@ -97,7 +97,72 @@ final class RequesterPresentation {
         if(NATIVE==null||!enabled())return 0;
         try{return (int)NATIVE.textWidth.invokeExact(c,role,scale);}catch(Throwable e){off(e);return 0;}
     }
+    /** Additive formal settings ABI is independent of the original bridge so
+     * older compatible cores retain their V1 behavior rather than losing UI. */
+    private record FormalApi(MethodHandle density,MethodHandle metrics,MethodHandle trailing,MethodHandle frame,
+                             MethodHandle probe,MethodHandle columns,MethodHandle paint,MethodHandle fits){}
+    private static final FormalApi FORMAL=bindFormal();
+    private static FormalApi bindFormal(){
+        try{
+            Class<?> ui=Class.forName("com.qshop.client.presentation.ShopUi",false,RequesterPresentation.class.getClassLoader());
+            var l=MethodHandles.publicLookup();Class<?> i=int.class,a=int[].class;
+            return new FormalApi(
+                l.findStatic(ui,"formalDensityCandidates",MethodType.methodType(int[][].class,double.class,boolean.class)),
+                l.findStatic(ui,"formalMetrics",MethodType.methodType(a,double.class,a,i)),
+                l.findStatic(ui,"formalTrailing",MethodType.methodType(a,a,i,i,a,a)),
+                l.findStatic(ui,"formColumnsFrame",MethodType.methodType(a,i,i,i,i,i,i,i,i,i,i,i,i,i,i,i)),
+                l.findStatic(ui,"formColumnsProbe",MethodType.methodType(a,i,i,i,i,i,i,i,i)),
+                l.findStatic(ui,"formColumnsPlan",MethodType.methodType(a,i,i,i,i,i,i,i,i,i,a,a,a,a)),
+                l.findStatic(ui,"formalHeaderV2",MethodType.methodType(boolean.class,GuiGraphics.class,Component.class,a,a,double.class,i,a)),
+                l.findStatic(ui,"formalHeaderFits",MethodType.methodType(boolean.class,Component.class,a,a,double.class,i,a)));
+        }catch(ReflectiveOperationException|LinkageError absent){return null;}
+    }
+    static int[][] formalDensities(){return formalDensities(1.0,true);}
+    static int[][] formalDensities(double local,boolean reserve){
+        if(FORMAL==null||!enabled())return new int[0][];
+        try{int[][] a=(int[][])FORMAL.density.invokeExact(local,reserve);return a==null?new int[0][]:a;}
+        catch(Throwable e){off(e);return new int[0][];}
+    }
+    static int[] formalMetrics(double local,int[] controls,int insetPx){
+        if(FORMAL==null||!enabled())return null;
+        try{return (int[])FORMAL.metrics.invokeExact(local,controls,insetPx);}catch(Throwable e){off(e);return null;}
+    }
+    static boolean formalHeaderFits(Component title,RequesterWorkspace.Rect band,int rowH,int physicalInset,int[] trailing){
+        return formalHeaderFits(title,band,new RequesterWorkspace.Rect(band.x(),band.y(),band.w(),rowH),1.0,physicalInset,trailing);
+    }
+    static boolean formalHeaderFits(Component title,RequesterWorkspace.Rect band,RequesterWorkspace.Rect row,double local,int physicalInset,int[] trailing){
+        if(FORMAL==null||!enabled()||band==null||row==null)return false;
+        try{return (boolean)FORMAL.fits.invokeExact(title,RequesterWorkspace.tuples(band),RequesterWorkspace.tuples(row),local,physicalInset,trailing);}
+        catch(Throwable e){return off(e);}
+    }
+    static boolean formalHeaderV2(GuiGraphics g,Component title,RequesterWorkspace.Rect band,int rowH,int physicalInset,int[] trailing){
+        return formalHeaderV2(g,title,band,new RequesterWorkspace.Rect(band.x(),band.y(),band.w(),rowH),1.0,physicalInset,trailing);
+    }
+    static boolean formalHeaderV2(GuiGraphics g,Component title,RequesterWorkspace.Rect band,RequesterWorkspace.Rect row,double local,int physicalInset,int[] trailing){
+        if(FORMAL==null||!enabled()||band==null||row==null)return false;
+        try{return (boolean)FORMAL.paint.invokeExact(g,title,RequesterWorkspace.tuples(band),RequesterWorkspace.tuples(row),local,physicalInset,trailing);}
+        catch(Throwable e){return off(e);}
+    }
     static final RequesterWorkspace.Geometry GEOMETRY=new RequesterWorkspace.Geometry(){
+        public int[] formalMetrics(int[] controls,int insetPx){
+            return RequesterPresentation.formalMetrics(1.0,controls,insetPx);
+        }
+        public int[] formalTrailing(RequesterWorkspace.Rect r,int rowH,int peer,int[] widths,int[] heights){
+            if(FORMAL==null||!enabled())return null;
+            try{return (int[])FORMAL.trailing.invokeExact(RequesterWorkspace.tuples(r),rowH,peer,widths,heights);}catch(Throwable e){off(e);return null;}
+        }
+        public int[] formFrame(int sw,int sh,int pl,int pr,int ml,int mr,int pad,int gutter,int outer,int band,int after,int rail,int total){
+            if(FORMAL==null||!enabled())return null;
+            try{return (int[])FORMAL.frame.invokeExact(sw,sh,pl,pr,ml,mr,pad,gutter,outer,band,after,0,0,rail,total);}catch(Throwable e){off(e);return null;}
+        }
+        public int[] formProbe(RequesterWorkspace.Rect r,int gutter,int ml,int mr,int section){
+            if(FORMAL==null||!enabled())return null;
+            try{return (int[])FORMAL.probe.invokeExact(r.x(),r.y(),r.w(),r.h(),gutter,ml,mr,section);}catch(Throwable e){off(e);return null;}
+        }
+        public int[] formColumns(RequesterWorkspace.Rect r,int gutter,int ml,int mr,int section,int offset,int[] ah,int[] ag,int[] bh,int[] bg){
+            if(FORMAL==null||!enabled())return null;
+            try{return (int[])FORMAL.columns.invokeExact(r.x(),r.y(),r.w(),r.h(),gutter,ml,mr,section,offset,ah,ag,bh,bg);}catch(Throwable e){off(e);return null;}
+        }
         public int[] panel(RequesterWorkspace.Rect r,int p,int rail,int head,int after,int foot,int before){
             if(NATIVE==null||!enabled())return null;
             try{return (int[])NATIVE.panel.invokeExact(r.x(),r.y(),r.w(),r.h(),p,rail,head,after,foot,before);}

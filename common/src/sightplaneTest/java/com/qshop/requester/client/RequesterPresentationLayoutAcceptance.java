@@ -77,6 +77,29 @@ public final class RequesterPresentationLayoutAcceptance {
             return (int[][])call("UiDensity","candidateTokensProjected",new Class[]{double.class,boolean.class,d.getClass(),f.getClass()},scale*local,reserve,d,f);
         }
         int text(int normalPx,double local){return Math.max(1,(int)Math.round(normalPx*fontFactor/(scale*local)));}
+        int[][] physicalProfiles(String name)throws ReflectiveOperationException{
+            Object d=density(name),f=font();return (int[][])call("UiDensity","candidateTokens",new Class[]{d.getClass(),f.getClass()},d,f);
+        }
+        public int[] formalMetrics(int[] controls,int insetPx){return formalMetrics(1.0,controls,insetPx);}
+        int[] formalMetrics(double local,int[] controls,int insetPx){
+            try{return (int[])call("UiFormalHeader","bandForTransform",new Class[]{double.class,double.class,int[].class,int.class,int[].class},scale,local,controls,insetPx,physical());}
+            catch(ReflectiveOperationException e){throw new AssertionError(e);}
+        }
+        public int[] formalTrailing(RequesterWorkspace.Rect band,int rowH,int peer,int[] widths,int[] heights){
+            return (int[])call("UiFormalHeader","trailingRects",new Class[]{int[].class,int.class,int.class,int[].class,int[].class},RequesterWorkspace.tuples(band),rowH,peer,widths,heights);
+        }
+        public int[] formFrame(int sw,int sh,int pl,int pr,int ml,int mr,int pad,int gutter,int outer,int band,int after,int rail,int natural){
+            Class<?>[] i=new Class<?>[15];Arrays.fill(i,int.class);
+            return (int[])call("UiFormColumns","frameRects",i,sw,sh,pl,pr,ml,mr,pad,gutter,outer,band,after,0,0,rail,natural);
+        }
+        public int[] formProbe(RequesterWorkspace.Rect b,int gutter,int ml,int mr,int sec){
+            Class<?>[] i=new Class<?>[8];Arrays.fill(i,int.class);
+            return (int[])call("UiFormColumns","columnRects",i,b.x(),b.y(),b.w(),b.h(),gutter,ml,mr,sec);
+        }
+        public int[] formColumns(RequesterWorkspace.Rect b,int gutter,int ml,int mr,int sec,int at,int[] ah,int[] ag,int[] bh,int[] bg){
+            return (int[])call("UiFormColumns","planRects",new Class[]{int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int[].class,int[].class,int[].class,int[].class},
+                    b.x(),b.y(),b.w(),b.h(),gutter,ml,mr,sec,at,ah,ag,bh,bg);
+        }
     }
     private static int px(int p,int s){return Math.max(1,(int)Math.round((double)p/s));}
     private static void check(boolean v,String m){checks++;if(!v)throw new AssertionError(m);}
@@ -195,6 +218,109 @@ public final class RequesterPresentationLayoutAcceptance {
         for(boolean present:identities)check(present,"all actual menu slots preserved once");
         check(RequesterWorkspace.from(null,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,new Shared(1,1))==null,"unsafe empty receipt");
         System.out.println("Requester density: "+checks+" checks, "+viable+" layouts, "+side+" side, "+stacked+" stacked, "+scroll+" scroll, "+compact+" compact alternatives, "+fallback+" safe fallback, "+rosters+" rosters, "+modalCount+" no-slot centered modals; font-scale 0.75/1/1.5="+Arrays.toString(accepted));
+        if(formalPresent())formalMatrix();else System.out.println("Requester V2 matrix not requested: legacy library has no UiFormColumns ABI.");
+    }
+    private static boolean formalPresent(){
+        try{Class.forName("dev.sightplane.ui.UiFormColumns");return true;}catch(ClassNotFoundException absent){return false;}
+    }
+    /** Independently validates the actual new library receipt, not a locally
+     * reconstructed form planner. V1 tests above remain a matching old-lib regression. */
+    private static void formalMatrix()throws Exception{
+        int modal=0,independent=0,side=0,stack=0,scrolled=0,fallback=0,sameItems=0,merchants=0;
+        for(int[] size:new int[][]{{1920,1080},{1600,1000},{1280,960},{1280,720},{2560,1440},{1024,768},{800,900},{640,800},{600,500}})
+            for(int scale=1;scale<=4;scale++)for(String preference:new String[]{"COMPACT","DEFAULT","COMFORTABLE"})
+                for(boolean longLabels:new boolean[]{false,true})for(double factor:new double[]{.75,1,1.5}){
+            int w=size[0]/scale,h=size[1]/scale;Shared geo=new Shared(scale,factor);
+            int[] roles=geo.roles(1);int[][] logical=geo.profiles(preference,1,true),physical=geo.physicalProfiles(preference);
+            check(logical.length==physical.length,"captured density candidates align");
+            RequesterWorkspace a=null,m=null;
+            for(int i=0;i<logical.length;i++){
+                int[] t=logical[i];int d=physical[i][0],p=t[0],peer=t[3],ctrl=Math.max(13,roles[7]),heading=geo.header(1,0),
+                    stock=heading+peer,title=Math.max(geo.header(1,ctrl),ctrl+peer+1)+2*p;
+                int claim=geo.text(longLabels?190:40,1),unit=geo.text(longLabels?150:70,1),tab=geo.text(longLabels?110:65,1),
+                    choose=geo.text(longLabels?180:100,1),toggle=geo.text(longLabels?220:150,1),headingText=geo.text(longLabels?200:110,1);
+                if(m==null)m=RequesterWorkspace.modal(w,h,p,peer,roles[6],title,1,t[5],t[2],t[1],ctrl,t[4],heading,roles[1],claim,unit,tab,choose,toggle,headingText,roles[0],d,geo);
+                if(a==null){
+                    int[] raw=Shared.workspace(w,h,title,stock,p,t[1],peer,t[5]);
+                    a=RequesterWorkspace.from(raw,w,h,p,peer,roles[6],stock,1,t[5],t[2],t[1],ctrl,t[4],heading,roles[1],claim,unit,tab,choose,toggle,headingText,roles[0],d,geo);
+                    if(a!=null){
+                        var previous=RequesterWorkspace.from(raw,w,h,p,peer,roles[6],stock,1,t[5],t[2],t[1],ctrl,t[4],heading,roles[1],claim,unit,tab,choose,toggle,headingText,roles[0],geo);
+                        if(previous!=null){check(previous.root.equals(a.root)&&Arrays.equals(previous.coordinates(),a.coordinates()),"V2 never changes actual item origin/mapping");sameItems++;}
+                    }
+                }
+                if(m!=null&&a!=null)break;
+            }
+            for(double local:new double[]{.8,1,1.1266,1.5}){
+                int[] rs=geo.roles(local);int[][] profiles=geo.profiles(preference,local,false);int[][] dp=geo.physicalProfiles(preference);
+                for(int i=0;i<profiles.length;i++){
+                    int[] t=profiles[i];int d=dp[i][0],pad=t[0],peer=t[3],control=rs[7],glyph=rs[1];
+                    int[] met=geo.formalMetrics(local,new int[]{rs[6]},d);int fitH=RequesterMerchantLayout.requiredHeightFormal(pad,peer,control,met[0],glyph,met[2]);
+                    if((fitH+2*t[5])*local>h||(250+2*t[5])*local>w)continue;
+                    var x=RequesterMerchantLayout.fit((w-250)/2,(h-fitH)/2,250,fitH,pad,peer,control,met[0],glyph,rs[6],geo.text(40,local),geo.text(50,local),d,met[1],met[2],geo);
+                    if(x==null)continue;
+                    var band0=x.headerBand();var band=RequesterMerchantLayout.screenRect(band0,w,h,local);
+                    var row=RequesterMerchantLayout.screenRect(new RequesterWorkspace.Rect(band0.x(),band0.y(),band0.w(),x.rowH()),w,h,local);
+                    var pg=RequesterMerchantLayout.screenRect(x.pageLabel(),w,h,local);
+                    check(band!=null&&pg!=null&&row!=null,"actual merchant local projections");
+                    proveFormalHeader(geo,band,row,d,new RequesterWorkspace.Rect[]{pg},local);
+                    check(x.rows()[0].y()-band0.bottom()==x.afterSection()&&x.prev().y()-x.rows()[5].bottom()==x.afterSection(),"formal merchant shared section gaps and footer");
+                    check(x.prev().w()<=x.next().w()+1&&x.cancel().w()<=x.prev().w()+1,"same actual footer peers");
+                    merchants++;break;
+                }
+            }
+            if(m==null&&a==null){fallback++;continue;}
+            if(m!=null&&a!=null&&m.formalPage.densityPx()==a.formalPage.densityPx())
+                check(m.formalPage.equals(a.formalPage),"host modal and standalone use exactly same shared single frame");
+            for(RequesterWorkspace q:new RequesterWorkspace[]{m,a})if(q!=null){
+                if(q.modal)modal++;else independent++;
+                var f=q.formalPage;var initial=q.settings;check(f!=null,"matching Lib must use formal shared receipt");
+                check(q.glassRects(1).length==4&&Arrays.equals(q.glassRects(1),RequesterWorkspace.tuples(f.frame())),"single actual settings glass frame");
+                check(q.contentBounds(1).equals(f.frame())&&Math.abs(2*f.frame().x()+f.frame().w()-w)<=1&&Math.abs(2*f.frame().y()+f.frame().h()-h)<=1,"centered separate settings");
+                sameInset(f.frame(),f.content(),q.pad);
+                check(f.band().x()==f.body().x()&&f.band().w()==f.body().w()&&f.body().y()-f.band().bottom()==f.afterSection(),"common content and formal heading/body gap");
+                check(f.rail().x()==f.body().right()&&f.rail().right()<=f.frame().right(),"single rail inside right inset");
+                check(f.firstTab().w()==f.secondTab().w()&&f.firstTab().h()==f.secondTab().h()&&f.firstTab().y()==f.secondTab().y()&&f.secondTab().x()-f.firstTab().right()==q.peer,"true equal trailing peers");
+                check(Math.abs(2*(f.firstTab().y()-f.band().y())+f.firstTab().h()-f.rowH())<=1,"actual trailing button center in shared row");
+                proveFormalHeader(geo,f.band(),f.rowH(),f.densityPx(),new RequesterWorkspace.Rect[]{f.firstTab(),f.secondTab()});
+                proveFormalHeader(geo,initial.ownership(),f.nestedRowH(),f.densityPx(),new RequesterWorkspace.Rect[0]);
+                if(f.stacked())stack++;else{side++;check(initial.targetTitle().right()+q.gutter==initial.automation().x(),"single actual column gutter");}
+                int afterNested=geo.formalMetrics(new int[0],f.densityPx())[2];
+                check(initial.avatar().y()>=initial.ownership().bottom()+afterNested&&Math.min(initial.avatar().y(),Math.min(initial.claim().y(),initial.ownerName().y()))==initial.ownership().bottom()+afterNested,"Owner divider/identity row uses section gap");
+                check(initial.preview().y()-initial.targetTitle().bottom()==afterNested&&initial.intervalLabel().y()-initial.automation().bottom()==afterNested&&initial.toggles()[0].y()-initial.notifications().bottom()==afterNested,"each semantic heading uses shared after-section");
+                int[] slots=q.coordinates();int mx=initial.maximum();if(mx>0)scrolled++;
+                boolean[] visible=new boolean[16];
+                for(int at=0;at<=mx;at++){q.settingsScroll(at);var s=q.settings;
+                    check(s.offset()==at&&q.formalPage.frame().equals(f.frame()),"one exact offset, frame stays stable");
+                    var fields=new RequesterWorkspace.Rect[]{s.ownership(),s.avatar(),s.ownerName(),s.ownerStatus(),s.claim(),s.targetTitle(),s.preview(),s.choose(),s.automation(),s.intervalLabel(),s.input(),s.unit(),s.notifications(),s.toggles()[0],s.toggles()[1],s.toggles()[2]};
+                    for(int i=0;i<fields.length;i++)visible[i]|=s.visible(fields[i]);
+                }
+                for(boolean v:visible)check(v,"all real settings fields fully reachable");
+                check(Arrays.equals(slots,q.coordinates()),"settings scroll never changes actual menu coordinates");
+                if(q.modal)check(slots.length==0,"host modal owns zero native slots");
+                else{check(slots.length==120&&q.glassRects(0).length==12,"item mode retains 60 true slots and previous item panes");}
+            }
+        }
+        check(modal>0&&independent>0&&side>0&&stack>0&&scrolled>0&&sameItems>0&&merchants>0,"V2 matrix exercises all modes");
+        Shared tiny=new Shared(4,1.5);int[] t=tiny.profiles("DEFAULT",1,true)[0],r=tiny.roles(1);int ctrl=Math.max(13,r[7]);
+        check(RequesterWorkspace.modal(80,60,t[0],t[3],r[6],ctrl+2*t[0],1,t[5],t[2],t[1],ctrl,t[4],tiny.header(1,0),r[1],50,45,36,48,60,60,r[0],24,tiny)==null,"impossible formal settings refuses safely");fallback++;
+        System.out.println("Requester Formal V2: "+modal+" host modals, "+independent+" independent, "+side+" two-column, "+stack+" stacked, "+scrolled+" shared scroll, "+sameItems+" exact legacy item mappings, "+merchants+" measured transformed V2 merchant headers, "+fallback+" safe no-fit.");
+    }
+    private static void proveFormalHeader(Shared geo,RequesterWorkspace.Rect band,int rowH,int inset,RequesterWorkspace.Rect[] controls)throws Exception{
+        proveFormalHeader(geo,band,new RequesterWorkspace.Rect(band.x(),band.y(),band.w(),rowH),inset,controls,1.0);
+    }
+    private static void proveFormalHeader(Shared geo,RequesterWorkspace.Rect band,RequesterWorkspace.Rect projectedRow,int inset,RequesterWorkspace.Rect[] controls,double local)throws Exception{
+        Object h=geo.track(band),row=geo.track(projectedRow),sc=geo.scale();
+        Object density=Shared.density(inset==16?"COMPACT":inset==24?"DEFAULT":"COMFORTABLE");
+        Class<?> styleType=Class.forName("dev.sightplane.ui.UiSectionHeader$Style"),measureType=Class.forName("dev.sightplane.ui.UiSectionHeader$TextMeasure");
+        Object style=styleType.getMethod("section",sc.getClass()).invoke(null,sc);
+        Object measure=java.lang.reflect.Proxy.newProxyInstance(measureType.getClassLoader(),new Class[]{measureType},
+                (o,m,a)->Math.max(1,((String)a[0]).codePointCount(0,((String)a[0]).length())*((Integer)a[1])/2));
+        java.util.List<Object> actual=new java.util.ArrayList<>();for(var c:controls)actual.add(geo.track(c));
+        var plan=(java.util.Optional<?>)Shared.call("UiFormalHeader","measure",new Class[]{h.getClass(),h.getClass(),java.util.Collection.class,String.class,sc.getClass(),styleType,density.getClass(),measureType,double.class},h,row,actual,"Settings",sc,style,density,measure,local);
+        check(plan.isPresent(),"real formal physical caption/controls measurement is feasible");
+        Object p=plan.orElseThrow(),rule=p.getClass().getMethod("rule").invoke(p),ink=p.getClass().getMethod("row").invoke(p);
+        int ruleY=(int)rule.getClass().getMethod("y").invoke(rule),inkY=(int)ink.getClass().getMethod("y").invoke(ink),inkH=(int)ink.getClass().getMethod("h").invoke(ink);
+        check(ruleY-inkY-inkH==(inset==16?10:inset==24?12:16)&&(int)rule.getClass().getMethod("h").invoke(rule)==1,"exact physical title-divider clearance and hairline");
     }
     private static void RectCheck(RequesterWorkspace w,int i){
         var hit=w.nativeHit(i);check((i<24?w.container:w.inventory).contains(hit),"native real section "+i);

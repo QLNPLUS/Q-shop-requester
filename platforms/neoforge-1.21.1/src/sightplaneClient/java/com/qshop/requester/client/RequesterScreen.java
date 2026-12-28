@@ -136,7 +136,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         if(unsafeSlots)return false;
         boolean enabled=!bindingDisabled && RequesterPresentation.enabled();
         double scale=Minecraft.getInstance().getWindow().getGuiScale();
-        int[][] profiles=enabled?RequesterPresentation.densities(1,true):new int[0][];
+        int[][] profiles=enabled?RequesterPresentation.formalDensities():new int[0][];
+        if(enabled&&profiles.length==0)profiles=RequesterPresentation.densities(1,true);
         int[] physicalFont=enabled?RequesterPresentation.physicalFont():new int[0];
         int[] roles=enabled?RequesterPresentation.fontRoles(1):new int[0];
         int signature=31*(31*java.util.Arrays.deepHashCode(profiles)+java.util.Arrays.hashCode(physicalFont))+java.util.Arrays.hashCode(roles);
@@ -170,7 +171,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             headingText=Math.max(headingText,RequesterPresentation.textWidth(t(key),"heading",1));
         RequesterWorkspace next=null;
         for(int[] profile:profiles){
-            if(profile==null||profile.length!=8)continue;
+            if(profile==null||(profile.length!=8&&profile.length!=9))continue;
+            int densityPx=profile.length==9?profile[8]:0;
             int pad=profile[0],gutter=profile[1],section=profile[2],peer=profile[3],rail=profile[4],outer=profile[5];
             if(profile[6]!=roles[1]||profile[7]!=roles[3])continue; // density never changes typography
             int caption=roles[6],control=Math.max(font.lineHeight+4,roles[7]),hairline=1,
@@ -179,9 +181,10 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             int stockReserve=headingH+peer,
                 titleH=Math.max(RequesterPresentation.formalHeaderHeight(1,control),control+peer+hairline)+2*pad;
             next=hostedModal?RequesterWorkspace.modal(width,height,pad,peer,caption,titleH,hairline,outer,section,gutter,control,rail,headingH,
-                    roles[1],claimText,unitText,tabText,chooseText,toggleText,headingText,roles[0],RequesterPresentation.GEOMETRY):
+                    roles[1],claimText,unitText,tabText,chooseText,toggleText,headingText,roles[0],densityPx,RequesterPresentation.GEOMETRY):
                 RequesterWorkspace.from(RequesterPresentation.workspace(width,height,titleH,stockReserve,pad,gutter,peer,outer),
-                width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,rail,headingH,roles[1],claimText,unitText,tabText,chooseText,toggleText,headingText,roles[0],RequesterPresentation.GEOMETRY);
+                width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,rail,headingH,roles[1],claimText,unitText,tabText,chooseText,toggleText,headingText,roles[0],densityPx,RequesterPresentation.GEOMETRY);
+            if(next!=null&&next.formalPage!=null&&!formalFits(next)){next=null;continue;}
             if(next!=null)break;
         }
         if(next==null)return hostedModal?abortHostedModal():returnToNative();
@@ -201,6 +204,14 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         return true;
     }
 
+    private boolean formalFits(RequesterWorkspace w){
+        var f=w.formalPage;var s=w.settings;int density=f.densityPx();
+        return RequesterPresentation.formalHeaderFits(title,f.band(),f.rowH(),density,RequesterWorkspace.tuples(f.firstTab(),f.secondTab()))
+            &&RequesterPresentation.formalHeaderFits(t("qshop_requester.workspace.ownership"),s.ownership(),f.nestedRowH(),density,new int[0])
+            &&RequesterPresentation.formalHeaderFits(t("qshop_requester.target"),s.targetTitle(),f.nestedRowH(),density,new int[0])
+            &&RequesterPresentation.formalHeaderFits(t("qshop_requester.workspace.automation"),s.automation(),f.nestedRowH(),density,new int[0])
+            &&RequesterPresentation.formalHeaderFits(t("qshop_requester.workspace.notifications"),s.notifications(),f.nestedRowH(),density,new int[0]);
+    }
     private void useWorkspaceBounds(){
         var b=workspace.contentBounds(tab);
         leftPos=b.x();topPos=b.y();imageWidth=b.w();imageHeight=b.h();
@@ -270,8 +281,10 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         if(!dimmed)legacy.run();
     }
     private void section(GuiGraphics g,Component title,RequesterWorkspace.Rect r,int[] trailing){
-        if(!RequesterPresentation.panelHeader(g,title,r.x(),r.y(),r.w(),r.h(),1.0,trailing))
-            label(g,title,r,"heading",false,ink("text"));
+        boolean formal=tab==1&&workspace!=null&&workspace.formalPage!=null;
+        boolean painted=formal?RequesterPresentation.formalHeaderV2(g,title,r,workspace.formalPage.nestedRowH(),workspace.formalPage.densityPx(),trailing):
+                RequesterPresentation.panelHeader(g,title,r.x(),r.y(),r.w(),r.h(),1.0,trailing);
+        if(!painted)label(g,title,r,"heading",false,ink("text"));
     }
     private void section(GuiGraphics g,String key,RequesterWorkspace.Rect r){
         section(g,t(key),r,new int[0]);
@@ -290,11 +303,12 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         var w=workspace;
         // The root backdrop already painted the header. Use the once-inset
         // content band, with the full below-title rule and actual trailing tabs.
-        if(!RequesterPresentation.panelHeader(g,title,w.headerContent.x(),w.headerContent.y(),w.headerContent.w(),w.headerContent.h(),1.0,
-                RequesterWorkspace.tuples(w.itemsTab,w.settingsTab)))
-            label(g,title,w.heading,"heading",false,ink("text"));
+        var band=w.navBand(tab);var first=w.navTab(tab,0);var second=w.navTab(tab,1);
+        boolean painted=tab==1&&w.formalPage!=null?RequesterPresentation.formalHeaderV2(g,title,band,w.formalPage.rowH(),w.formalPage.densityPx(),RequesterWorkspace.tuples(first,second)):
+                RequesterPresentation.panelHeader(g,title,band.x(),band.y(),band.w(),band.h(),1.0,RequesterWorkspace.tuples(first,second));
+        if(!painted)label(g,title,w.navFallbackHeading(tab),"heading",false,ink("text"));
         for(int page=0;page<tabButtons.length;page++){
-            var r=page==0?w.itemsTab:w.settingsTab;
+            var r=w.navTab(tab,page);
             Button b=tabButtons[page];
             if(b==null)continue;
             b.setX(r.x());b.setY(r.y());b.setWidth(r.w());b.setHeight(r.h());
@@ -331,7 +345,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         String status=pickerStatusKey();
         if(status!=null)label(g,t(status),preview==null?s.previewPlain()[2]:s.previewText()[2],"description",false,muted);
         workspaceButton(g,s.choose(),t(pickerPending?"qshop_requester.target.opening":"qshop_requester.target.choose_trade"),mx,my,canPick());
-        surface(g,s.vertical()?"divider_v":"divider_h",s.divider(),0);
+        if(workspace.formalPage==null)surface(g,s.vertical()?"divider_v":"divider_h",s.divider(),0);
         section(g,"qshop_requester.workspace.automation",s.automation());
         label(g,t("qshop_requester.setting.interval"),s.intervalLabel(),"body",false,muted);
         if(!themedInterval)surface(g,"input",s.input(),RequesterPresentation.state(s.input().inside(mx,my),false,canEdit(),intervalInput!=null&&intervalInput.isFocused()));
@@ -627,7 +641,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private Bounds tabBounds(int page) {
-        if(workspace!=null)return box(page==0?workspace.itemsTab:workspace.settingsTab);
+        if(workspace!=null)return box(workspace.navTab(tab,page));
         RequesterLayoutDebug.Widget widget = page == 0 ? RequesterLayoutDebug.Widget.TAB_ITEMS
                 : RequesterLayoutDebug.Widget.TAB_SETTINGS;
         return new Bounds(screenX(widget, TAB_INSET + page * (TAB_WIDTH + TAB_GAP)),

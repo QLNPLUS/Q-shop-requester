@@ -79,20 +79,35 @@ public final class RequesterMerchantScreen extends QShopScreen {
         if(glassDisabled||ROOT_GLASS==null||!RequesterPresentation.enabled())return null;
         int[] roles=RequesterPresentation.fontRoles(frameScale);
         if(roles.length!=9||RequesterPresentation.physicalFont().length!=9)return null;
-        for(int[] profile:RequesterPresentation.densities(frameScale,false)){
-            if(profile==null||profile.length!=8)continue;
+        for(int[] profile:rosterProfiles()){
+            if(profile==null||(profile.length!=8&&profile.length!=9))continue;
+            int density=profile.length==9?profile[8]:0;
             if(profile[6]!=roles[1]||profile[7]!=roles[3])continue;
             int pad=profile[0],peer=profile[3],outer=profile[5],control=roles[7];
-            int head=Math.max(RequesterPresentation.formalHeaderHeight(frameScale,roles[6]),roles[6]+peer+1);
+            int head=Math.max(RequesterPresentation.formalHeaderHeight(frameScale,roles[6]),roles[6]+peer+1),rowH=0,after=peer;
+            if(density!=0){
+                int[] formal=RequesterPresentation.formalMetrics(frameScale,new int[]{roles[6]},density);
+                if(formal==null||formal.length!=3)continue;
+                head=formal[0];rowH=formal[1];after=formal[2];
+            }
             if(control<=0||head<=0)continue;
             int glyph=roles[1],pageText=RequesterPresentation.textWidth(Component.literal(pages()+" / "+pages()),"description",frameScale),
                 footerText=RequesterPresentation.textWidth(Component.translatable("gui.cancel"),"body",frameScale);
-            int h=RequesterMerchantLayout.requiredHeight(pad,peer,control,head,glyph);
+            int h=density==0?RequesterMerchantLayout.requiredHeight(pad,peer,control,head,glyph):
+                    RequesterMerchantLayout.requiredHeightFormal(pad,peer,control,head,glyph,after);
             if((WIDTH+2*outer)*frameScale>width||(h+2*outer)*frameScale>height)continue;
-            var plan=RequesterMerchantLayout.fit(left(),(height-h)/2,WIDTH,h,pad,peer,control,head,glyph,roles[6],pageText,footerText,RequesterPresentation.GEOMETRY);
-            if(plan!=null)return plan;
+            var plan=RequesterMerchantLayout.fit(left(),(height-h)/2,WIDTH,h,pad,peer,control,head,glyph,roles[6],pageText,footerText,density,rowH,after,RequesterPresentation.GEOMETRY);
+            if(plan!=null&&(density==0||formalFits(plan)))return plan;
         }
         return null;
+    }
+    private int[][] rosterProfiles(){int[][] a=RequesterPresentation.formalDensities(frameScale,false);return a.length!=0?a:RequesterPresentation.densities(frameScale,false);}
+    private RequesterWorkspace.Rect actualHeaderRow(RequesterMerchantLayout m){
+        var b=m.headerBand();return actual(new RequesterWorkspace.Rect(b.x(),b.y(),b.w(),m.rowH()));
+    }
+    private boolean formalFits(RequesterMerchantLayout m){
+        var page=actual(m.pageLabel());
+        return page!=null&&RequesterPresentation.formalHeaderFits(title,actual(m.headerBand()),actualHeaderRow(m),frameScale,m.physicalInset(),RequesterWorkspace.tuples(page));
     }
     protected void resolveContentGeometry(double scale){
         if(Double.isFinite(scale)&&scale>0){
@@ -107,7 +122,7 @@ public final class RequesterMerchantScreen extends QShopScreen {
         return merchant==null||ROOT_GLASS==null?new int[0]:RequesterWorkspace.tuples(merchant.panel());
     }
     private int densitySignature(boolean active){
-        return active?31*(31*java.util.Arrays.deepHashCode(RequesterPresentation.densities(frameScale,false))+java.util.Arrays.hashCode(RequesterPresentation.physicalFont()))+java.util.Arrays.hashCode(RequesterPresentation.fontRoles(frameScale)):0;
+        return active?31*(31*java.util.Arrays.deepHashCode(rosterProfiles())+java.util.Arrays.hashCode(RequesterPresentation.physicalFont()))+java.util.Arrays.hashCode(RequesterPresentation.fontRoles(frameScale)):0;
     }
     private void syncRoster(){
         boolean active=RequesterPresentation.enabled();
@@ -243,8 +258,9 @@ public final class RequesterMerchantScreen extends QShopScreen {
             pose.translate(width/2.0,height/2.0,0);
             pose.scale((float)(1/frameScale),(float)(1/frameScale),1);
             pose.translate(-width/2.0,-height/2.0,0);
-            if(!RequesterPresentation.panelHeader(g,title,band.x(),band.y(),band.w(),band.h(),1.0,
-                    RequesterWorkspace.tuples(pageBand)))return false;
+            boolean painted=m.physicalInset()!=0?RequesterPresentation.formalHeaderV2(g,title,band,actualHeaderRow(m),frameScale,m.physicalInset(),RequesterWorkspace.tuples(pageBand)):
+                    RequesterPresentation.panelHeader(g,title,band.x(),band.y(),band.w(),band.h(),1.0,RequesterWorkspace.tuples(pageBand));
+            if(!painted)return false;
             RequesterPresentation.text(g,Component.literal((page+1)+" / "+pages()),pageBand.x(),pageBand.y(),pageBand.w(),pageBand.h(),"description",true,muted);
             for(int i=0;i<count;i++){
                 Button b=controls.get(i);var row=m.rows()[i];var shop=shops.get(page*ROWS+i);

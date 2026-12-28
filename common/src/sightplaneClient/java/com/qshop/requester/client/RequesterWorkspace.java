@@ -29,13 +29,13 @@ final class RequesterWorkspace {
     final int[] xy;
     final int pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,railWidth,headingH,screenH,bodyCap;
     final int claimText,unitText,tabText,chooseText,toggleText,headingText,headingCap;
-    final boolean stacked;
+    final boolean stacked,modal;
     final Geometry geometry;
 
-    private RequesterWorkspace(Rect root,Rect header,Rect container,Rect inventory,boolean stacked,
+    private RequesterWorkspace(Rect root,Rect header,Rect container,Rect inventory,boolean stacked,boolean modal,
         int gx,int gy,int step,int px,int py,int hx,int hy,int pad,int peer,int caption,int stockReserve,int hairline,int outer,int section,int gutter,int control,int railWidth,int headingH,int screenH,int bodyCap,int claimText,int unitText,int tabText,int chooseText,int toggleText,int headingText,int headingCap,Geometry geometry) {
         this.root=root;this.header=header;this.container=container;this.inventory=inventory;
-        this.stacked=stacked;this.pad=pad;this.peer=peer;this.caption=caption;
+        this.stacked=stacked;this.modal=modal;this.pad=pad;this.peer=peer;this.caption=caption;
         this.stockReserve=stockReserve;this.hairline=hairline;
         this.outer=outer;this.section=section;this.gutter=gutter;this.control=control;
         this.bodyCap=bodyCap;this.claimText=claimText;this.unitText=unitText;this.tabText=tabText;
@@ -52,14 +52,19 @@ final class RequesterWorkspace {
         // Native fixed grids keep exactly their real 18-unit frames. The shared
         // workspace centers an unequal-width group on stacked pages; titles
         // follow that actual native grid rather than fake a ninth slot.
-        int headBand=stockReserve-peer;
-        purchasedTitle=new Rect(gx-1,gy-stockReserve-1,72,headBand);
-        suppliedTitle=new Rect(gx+step-1,purchasedTitle.y,72,headBand);
-        playerTitle=new Rect(px-1,py-stockReserve-1,162,headBand);
-        xy=new int[120];
-        for(int k=0;k<24;k++){int j=k%12;set(k,gx+(k/12)*step+(j%4)*18,gy+(j/4)*18);}
-        for(int k=0;k<27;k++)set(k+24,px+(k%9)*18,py+(k/9)*18);
-        for(int k=0;k<9;k++)set(k+51,hx+k*18,hy);
+        if(modal){
+            purchasedTitle=suppliedTitle=playerTitle=new Rect(0,0,0,0);
+            xy=new int[0]; // Settings never owns, simulates, or moves parent's native slot coordinates.
+        }else{
+            int headBand=stockReserve-peer;
+            purchasedTitle=new Rect(gx-1,gy-stockReserve-1,72,headBand);
+            suppliedTitle=new Rect(gx+step-1,purchasedTitle.y,72,headBand);
+            playerTitle=new Rect(px-1,py-stockReserve-1,162,headBand);
+            xy=new int[120];
+            for(int k=0;k<24;k++){int j=k%12;set(k,gx+(k/12)*step+(j%4)*18,gy+(j/4)*18);}
+            for(int k=0;k<27;k++)set(k+24,px+(k%9)*18,py+(k/9)*18);
+            for(int k=0;k<9;k++)set(k+51,hx+k*18,hy);
+        }
         settings=makeSettings(0);
     }
     private void set(int i,int x,int y){xy[2*i]=x-root.x;xy[2*i+1]=y-root.y;}
@@ -79,7 +84,7 @@ final class RequesterWorkspace {
     int scrollFromThumb(double coordinate,double grab){
         return geometry.scrollOffset(settings.rail,settings.viewport.h,settings.total,settings.offset,coordinate,grab);
     }
-    int[] glassRects(int page){return page==0?tuples(header,container,inventory):tuples(header,settings.panel());}
+    int[] glassRects(int page){return modal?tuples(contentBounds(1)):page==0?tuples(header,container,inventory):tuples(header,settings.panel());}
     static int[] tuples(Rect... rects){
         int[] a=new int[rects.length*4];
         for(int i=0;i<rects.length;i++){Rect r=rects[i];a[i*4]=r.x;a[i*4+1]=r.y;a[i*4+2]=r.w;a[i*4+3]=r.h;}
@@ -91,7 +96,7 @@ final class RequesterWorkspace {
         Rect root=rect(a,1),header=rect(a,5),storage=rect(a,9),player=rect(a,13);
         if(!new Rect(0,0,width,height).contains(root)||!root.contains(header)||!root.contains(storage)||!root.contains(player)||
                 header.intersects(storage)||header.intersects(player)||storage.intersects(player))return null;
-        var w=new RequesterWorkspace(root,header,storage,player,a[0]==1,a[17],a[18],a[19],a[20],a[21],a[22],a[23],
+        var w=new RequesterWorkspace(root,header,storage,player,a[0]==1,false,a[17],a[18],a[19],a[20],a[21],a[22],a[23],
                 pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,railWidth,headingH,height,bodyCap,claimText,unitText,tabText,chooseText,toggleText,headingText,headingCap,geo);
         if(w.settings==null&&root.y>outer){
             int[] shifted=a.clone();int dy=root.y-outer;
@@ -112,6 +117,36 @@ final class RequesterWorkspace {
         if(!storageContent.contains(w.purchasedTitle)||!storageContent.contains(w.suppliedTitle)||!playerContent.contains(w.playerTitle))return null;
         return w;
     }
+    /** The secondary business form has its own fixed responsive geometry and
+     * no real or simulated inventory grid. The same shared row planner and
+     * measured controls are used, centered over the live parent canvas. */
+    static RequesterWorkspace modal(int width,int height,int pad,int peer,int line,int titleH,int hairline,int outer,int section,int gutter,
+                                    int control,int rail,int headingH,int bodyCap,int claimText,int unitText,int tabText,int chooseText,int toggleText,int headingText,int headingCap,Geometry geo){
+        int minimum=minColumn(peer,bodyCap,claimText,unitText,chooseText,toggleText,headingText,headingCap);
+        int available=width-2*outer;
+        // Keep the approved two-column settings form's useful logical width;
+        // choose measured narrower columns or a stacked form when necessary.
+        int widthWanted=Math.min(available,2*Math.max(150,minimum)+gutter+2*pad);
+        if(widthWanted<minimum+2*pad||titleH<=0||height<=2*outer+titleH||geo==null)return null;
+        int x=(width-widthWanted)/2;
+        var origin=new Rect(x,outer,widthWanted,titleH);
+        var probe=new RequesterWorkspace(origin,origin,null,null,false,true,0,0,0,0,0,0,0,pad,peer,line,headingH+peer,hairline,outer,section,gutter,control,rail,headingH,height,bodyCap,claimText,unitText,tabText,chooseText,toggleText,headingText,headingCap,geo);
+        if(!probe.validSettingsModal())return null;
+        int total=probe.contentBounds(1).h(),y=Math.max(outer,(height-total)/2);
+        var root=new Rect(x,y,widthWanted,total);var header=new Rect(x,y,widthWanted,titleH);
+        var result=new RequesterWorkspace(root,header,null,null,false,true,0,0,0,0,0,0,0,pad,peer,line,headingH+peer,hairline,outer,section,gutter,control,rail,headingH,height,bodyCap,claimText,unitText,tabText,chooseText,toggleText,headingText,headingCap,geo);
+        return result.validSettingsModal()&&result.contentBounds(1).bottom()<=height-outer?result:null;
+    }
+    private boolean validSettingsModal(){
+        return settings!=null&&header.contains(headerContent)&&headerContent.contains(heading)&&headerContent.contains(itemsTab)&&
+            headerContent.contains(settingsTab)&&headerContent.bottom()-settingsTab.bottom()>=peer+hairline;
+    }
+    private static int minColumn(int peer,int bodyCap,int claimText,int unitText,int chooseText,int toggleText,int headingText,int headingCap){
+        int cw=Math.max(1,claimText+2*peer),uw=Math.max(1,unitText+2*peer);
+        int min=Math.max(20+cw+2*peer+Math.max(1,bodyCap*3),uw+peer+24);
+        min=Math.max(min,Math.max(chooseText+2*peer,toggleText+bodyCap+peer));
+        return Math.max(min,headingText+headingCap+peer);
+    }
     static Rect rect(int[] a,int i){return new Rect(a[i],a[i+1],a[i+2],a[i+3]);}
     static boolean validPanel(int[] a){return a!=null&&a.length==20&&a[2]>0&&a[3]>0;}
     private static int sum(int[] h,int[] gaps){int n=0;for(int i=0;i<h.length;i++)n+=h[i]+gaps[i];return n;}
@@ -124,11 +159,7 @@ final class RequesterWorkspace {
         int claimW=Math.max(1,claimText+2*peer),unitW=Math.max(1,unitText+2*peer);
         // Native head/stack render sizes and the measured edit/action minima
         // constrain the shared flex solution; no per-page ratio widths.
-        int minColumn=Math.max(avatarSize+claimW+2*peer+Math.max(1,bodyCap*3),unitW+peer+24);
-        // Full measured labels keep the shared cap. Prefer a stacked settings
-        // form to compressing its actual native controls or clipping static copy.
-        minColumn=Math.max(minColumn,Math.max(chooseText+2*peer,toggleText+bodyCap+peer));
-        minColumn=Math.max(minColumn,headingText+headingCap+peer);
+        int minColumn=minColumn(peer,bodyCap,claimText,unitText,chooseText,toggleText,headingText,headingCap);
         int contentW=root.w-2*pad;
         boolean side=contentW>=2*minColumn+gutter;
         int ownerH=Math.max(avatarSize,Math.max(row,2*line)),previewH=Math.max(16,3*line),headH=headingH;

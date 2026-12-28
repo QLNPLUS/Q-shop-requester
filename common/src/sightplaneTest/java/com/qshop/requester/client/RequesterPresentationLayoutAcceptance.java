@@ -84,11 +84,29 @@ public final class RequesterPresentationLayoutAcceptance {
         check(content.x()-frame.x()==pad&&content.y()-frame.y()==pad&&frame.right()-content.right()==pad&&frame.bottom()-content.bottom()==pad,"four equal content insets");
     }
     public static void main(String[] args)throws Exception{
-        int viable=0,side=0,stacked=0,scroll=0,fallback=0,rosters=0,compact=0;int[] accepted=new int[3];
+        int viable=0,side=0,stacked=0,scroll=0,fallback=0,rosters=0,compact=0;int[] accepted=new int[3];int modalCount=0;
         for(int[] size:new int[][]{{1920,1080},{1600,1000},{1280,960},{1280,720},{2560,1440},{1024,768}})for(int scale=1;scale<=4;scale++)
           for(String preference:new String[]{"COMPACT","DEFAULT","COMFORTABLE"})for(boolean longLabels:new boolean[]{false,true})for(double factor:new double[]{.75,1,1.5}){
             int w=size[0]/scale,h=size[1]/scale;
             Shared geo=new Shared(scale,factor);int[] roles=geo.roles(1);
+            RequesterWorkspace modal=null;
+            for(int[] t:geo.profiles(preference,1,true)){
+                int peer=t[3],control=Math.max(13,roles[7]),head=geo.header(1,0),
+                    title=Math.max(geo.header(1,control),control+peer+1)+2*t[0];
+                modal=RequesterWorkspace.modal(w,h,t[0],peer,roles[6],title,1,t[5],t[2],t[1],control,t[4],head,roles[1],
+                        geo.text(longLabels?190:40,1),geo.text(longLabels?150:70,1),geo.text(longLabels?110:65,1),
+                        geo.text(longLabels?180:100,1),geo.text(longLabels?220:150,1),geo.text(longLabels?200:110,1),roles[0],geo);
+                if(modal!=null)break;
+            }
+            if(modal!=null){
+                modalCount++;check(modal.modal&&modal.coordinates().length==0&&modal.container==null&&modal.inventory==null,"modal owns no native slots");
+                var box=modal.contentBounds(1);
+                check(Math.abs(box.x()+box.right()-w)<=1&&Math.abs(box.y()+box.bottom()-h)<=1,"modal centered independently of item canvas");
+                check(modal.glassRects(1).length==4&&Arrays.equals(modal.glassRects(1),RequesterWorkspace.tuples(box)),"one actual modal outer frame");
+                var initial=modal.settings;
+                for(int at:new int[]{0,initial.maximum()/2,initial.maximum()})modal.settingsScroll(at);
+                check(modal.coordinates().length==0&&modal.settings.offset()==initial.maximum(),"modal scroll cannot mutate parent slots");
+            }
             RequesterWorkspace candidate=null;int chosen=-1;
             int[][] pp=geo.profiles(preference,1,true);
             for(int i=0;i<pp.length;i++){
@@ -166,8 +184,17 @@ public final class RequesterPresentationLayoutAcceptance {
             if(Arrays.deepEquals(before.profiles("DEFAULT",1,true),after.profiles("DEFAULT",1,true))&&!Arrays.equals(before.physical(),after.physical()))masked=true;
         }
         check(masked,"raw font role signature catches physical changes masked by rounded density");
+        check(modalCount>0,"settings-only modal independently fits");
+        int[] topology=RequesterHostTopology.small();boolean[] identities=new boolean[60];
+        check(topology.length==67&&topology[0]==1&&topology[1]==9&&topology[2]==3&&topology[3]==24,"host descriptor format");
+        for(int row=0;row<3;row++)for(int col=0;col<9;col++){
+            int id=topology[4+row*9+col];if(col==4)check(id==-1,"no fake central slot");
+            else{check(id==(col<4?row*4+col:12+row*4+col-5),"separate purchased/supply role topology");check(!identities[id],"unique real storage id");identities[id]=true;}
+        }
+        for(int n=0;n<36;n++){int id=topology[31+n];check(id==24+n&&!identities[id],"exact backpack/hotbar order");identities[id]=true;}
+        for(boolean present:identities)check(present,"all actual menu slots preserved once");
         check(RequesterWorkspace.from(null,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,new Shared(1,1))==null,"unsafe empty receipt");
-        System.out.println("Requester density: "+checks+" checks, "+viable+" layouts, "+side+" side, "+stacked+" stacked, "+scroll+" scroll, "+compact+" compact alternatives, "+fallback+" safe fallback, "+rosters+" rosters; font-scale 0.75/1/1.5="+Arrays.toString(accepted));
+        System.out.println("Requester density: "+checks+" checks, "+viable+" layouts, "+side+" side, "+stacked+" stacked, "+scroll+" scroll, "+compact+" compact alternatives, "+fallback+" safe fallback, "+rosters+" rosters, "+modalCount+" no-slot centered modals; font-scale 0.75/1/1.5="+Arrays.toString(accepted));
     }
     private static void RectCheck(RequesterWorkspace w,int i){
         var hit=w.nativeHit(i);check((i<24?w.container:w.inventory).contains(hit),"native real section "+i);

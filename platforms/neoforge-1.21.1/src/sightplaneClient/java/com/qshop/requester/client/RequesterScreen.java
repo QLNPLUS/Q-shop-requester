@@ -19,6 +19,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.neoforged.neoforge.items.SlotItemHandler;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
@@ -66,8 +68,70 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private double settingsScrollGrab;
     private boolean unsafeSlots, bindingDisabled, usedGlass;
     private boolean themedInterval;
+    private boolean hostedModal,modalOpening;
     private int intervalCap=-1;
 
+    /** Admission is read-only. Sparse 9×3 footprint: middle column is
+     * intentionally absent, not an actual Slot, and the two handler roles
+     * retain separate native menu indices and item-placement authority. */
+    int[] hostItemsDescriptor(){
+        Minecraft mc=Minecraft.getInstance();
+        if(!RequesterExternalUi.available()||!RequesterPresentation.enabled()||hostedModal||tab!=0||
+                unsafeSlots||bindingDisabled||workspace!=null||slotBinding!=null||suspendedForPicker||pickerPending||
+                isQuickCrafting||!menu.getCarried().isEmpty()||mc.player==null||mc.player.containerMenu!=menu||menu.slots.size()!=60)return null;
+        for(int i=0;i<60;i++){
+            Slot slot=menu.slots.get(i);
+            if(slot.index!=i)return null;
+            if(i<24){
+                int n=i%12,baseX=i<12?8:98;
+                if(!(slot instanceof SlotItemHandler handler)||slot.getContainerSlot()!=n||slot.x!=baseX+(n%4)*18||slot.y!=18+(n/4)*18)return null;
+                if(i<12){
+                    if(!slot.getClass().getName().equals("com.qshop.requester.RequesterMenu$OutputSlot")||handler.getItemHandler()!=menu.box().purchased())return null;
+                }else if(slot.getClass()!=SlotItemHandler.class||handler.getItemHandler()!=menu.box().supplied())return null;
+            }else{
+                int n=i-24,local=n<27?n+9:n-27,x=8+(n%9)*18,y=n<27?84+(n/9)*18:142;
+                if(slot.getClass()!=Slot.class||slot.container!=mc.player.getInventory()||slot.getContainerSlot()!=local||slot.x!=x||slot.y!=y)return null;
+            }
+        }
+        return RequesterHostTopology.small();
+    }
+    boolean beginHostModal(){
+        Minecraft mc=Minecraft.getInstance();
+        if(!RequesterPresentation.enabled()||mc.player==null||mc.player.containerMenu!=menu||
+                RequesterExternalUi.originalFor(mc.screen)!=this||!menu.getCarried().isEmpty()||slotBinding!=null)return false;
+        int oldScroll=hostedModal&&workspace!=null?workspace.settings.offset():0;
+        hostedModal=true;modalOpening=true;tab=1;workspace=null;measuredW=-1;
+        try{
+            init(mc,mc.getWindow().getGuiScaledWidth(),mc.getWindow().getGuiScaledHeight());
+            if(workspace!=null&&workspace.modal&&themedInterval&&intervalInput!=null){workspace.settingsScroll(oldScroll);syncInputPosition();return true;}
+            hostedModal=false;tab=0;workspace=null;measuredW=-1;releaseGlass();return false;
+        }finally{modalOpening=false;}
+    }
+    void endHostModal(){
+        if(!hostedModal)return;
+        if(!unsafeSlots&&!suspendedForPicker)saveDraft();
+        hostedModal=false;tab=0;settingsScrollDrag=false;workspace=null;measuredW=-1;
+        if(intervalInput!=null){intervalInput.setVisible(false);intervalInput.setFocused(false);}
+        setFocused(null);releaseGlass();
+    }
+    void beforeHostRealClose(){
+        if(!unsafeSlots&&!suspendedForPicker)saveDraft();
+        RequesterClient.cancelForRealClose(this);
+        if(hostedModal){hostedModal=false;tab=0;workspace=null;measuredW=-1;}
+        releaseGlass();
+    }
+    private boolean abortHostedModal(){
+        workspace=null;measuredW=-1;
+        if(!modalOpening)RequesterExternalUi.requestItems(this);
+        return false;
+    }
+    private boolean requestHostItemPage(){
+        if(!RequesterExternalUi.available()||isQuickCrafting||!menu.getCarried().isEmpty()||unsafeSlots)return false;
+        if(!restoreSlots()){closeUnsafeWorkspace();return true;}
+        workspace=null;measuredW=-1;releaseGlass();
+        RequesterEmiCompat.setSettingsScreen(false);
+        return RequesterExternalUi.requestItems(this);
+    }
     private boolean refreshWorkspace(){
         if(unsafeSlots)return false;
         boolean enabled=!bindingDisabled && RequesterPresentation.enabled();
@@ -78,6 +142,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         int signature=31*(31*java.util.Arrays.deepHashCode(profiles)+java.util.Arrays.hashCode(physicalFont))+java.util.Arrays.hashCode(roles);
         boolean same=measuredW==width && measuredH==height && measuredScale==scale && measuredEnabled==enabled&&measuredDensity==signature;
         if(same && workspace!=null){
+            if(hostedModal){useWorkspaceBounds();return true;}
             if(RequesterPresentation.matches(slotBinding,menu.slots)){
                 useWorkspaceBounds();
                 return true;
@@ -85,14 +150,14 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             bindingDisabled=true;
             return returnToNative();
         }
-        if(same && workspace==null)return true;
+        if(same && workspace==null)return !hostedModal;
         if(isQuickCrafting && (slotBinding!=null || enabled)){
             // Never re-map the hit region of an in-flight vanilla drag.
             closeUnsafeWorkspace();
             return false;
         }
         measuredW=width; measuredH=height; measuredScale=scale; measuredEnabled=enabled;measuredDensity=signature;settingsScrollDrag=false;
-        if(!enabled||physicalFont.length!=9||roles.length!=9)return returnToNative();
+        if(!enabled||physicalFont.length!=9||roles.length!=9)return hostedModal?abortHostedModal():returnToNative();
         int claimText=RequesterPresentation.textWidth(t("qshop_requester.owner.claim"),"body",1),
             unitText=0,tabText=Math.max(RequesterPresentation.textWidth(tabLabel(0),"body",1),RequesterPresentation.textWidth(tabLabel(1),"body",1));
         for(Unit unit:Unit.values())unitText=Math.max(unitText,RequesterPresentation.textWidth(t(unit.labelKey()),"body",1));
@@ -113,12 +178,15 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             if(caption<=0||control<=0||headingH<=0)continue;
             int stockReserve=headingH+peer,
                 titleH=Math.max(RequesterPresentation.formalHeaderHeight(1,control),control+peer+hairline)+2*pad;
-            next=RequesterWorkspace.from(RequesterPresentation.workspace(width,height,titleH,stockReserve,pad,gutter,peer,outer),
+            next=hostedModal?RequesterWorkspace.modal(width,height,pad,peer,caption,titleH,hairline,outer,section,gutter,control,rail,headingH,
+                    roles[1],claimText,unitText,tabText,chooseText,toggleText,headingText,roles[0],RequesterPresentation.GEOMETRY):
+                RequesterWorkspace.from(RequesterPresentation.workspace(width,height,titleH,stockReserve,pad,gutter,peer,outer),
                 width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,rail,headingH,roles[1],claimText,unitText,tabText,chooseText,toggleText,headingText,roles[0],RequesterPresentation.GEOMETRY);
             if(next!=null)break;
         }
-        if(next==null)return returnToNative();
+        if(next==null)return hostedModal?abortHostedModal():returnToNative();
         if(workspace!=null)next.settingsScroll(workspace.settings.offset());
+        if(hostedModal){workspace=next;useWorkspaceBounds();return true;}
         if(slotBinding==null)slotBinding=RequesterPresentation.capture(menu.slots);
         if(slotBinding==null){
             bindingDisabled=true;
@@ -188,7 +256,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     /** Root/unscaled background stage. This shared batch composites each
      * formal pane once, including the one physical-pixel library frame. */
     private void rootBackground(GuiGraphics g,Runnable legacy){
-        if(workspace==null){legacy.run();return;}
+        if(workspace==null){if(!hostedModal)legacy.run();return;}
         boolean dimmed=RequesterPresentation.draw(g,"backdrop",0,0,width,height,0);
         if(dimmed){
             usedGlass=true;
@@ -196,6 +264,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         }
         // An unavailable/incompatible shared backdrop must not leave themed
         // native slot positions under legacy artwork, even for a single click.
+        if(hostedModal){abortHostedModal();return;}
         bindingDisabled=true;
         if(returnToNative())syncInputPosition();
         if(!dimmed)legacy.run();
@@ -353,7 +422,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         topPos = (height - SETTINGS_PAGE_HEIGHT) / 2;
         measuredW=-1;
         if(!refreshWorkspace())return;
-        RequesterEmiCompat.setSettingsScreen(tab == 1);
+        if(!hostedModal)RequesterEmiCompat.setSettingsScreen(tab == 1);
         RequesterLayoutDebug.beginScreen();
         for (int page = 0; page < tabButtons.length; page++) {
             int next = page;
@@ -372,6 +441,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         EditBox next=wantTheme?RequesterPresentation.inputField(font,frame.x(),frame.y(),frame.w(),frame.h(),
                 t("qshop_requester.setting.interval_input"),cap):null;
         if(wantTheme && next==null){
+            if(hostedModal){abortHostedModal();return;}
             bindingDisabled=true;
             if(!returnToNative())return;
             frame=intervalFrameBounds();
@@ -415,7 +485,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             boolean focus=intervalInput.isFocused();
             removeWidget(intervalInput);
             createIntervalField(value,focus,caret,anchor);
-            if(unsafeSlots)return;
+            if(unsafeSlots||hostedModal&&workspace==null)return;
             frame=intervalFrameBounds();
         }
         intervalInput.setVisible(intervalVisible());
@@ -485,13 +555,13 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float partial) {
-        rootBackground(g,()->g.fill(0,0,width,height,0x66000000));
-        if(!unsafeSlots)renderBg(g,partial,mx,my);
+        boolean wasHosted=hostedModal;rootBackground(g,()->g.fill(0,0,width,height,0x66000000));
+        if(!unsafeSlots&&(!wasHosted||hostedModal&&workspace!=null))renderBg(g,partial,mx,my);
     }
 
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
-        syncInputPosition();
-        if(unsafeSlots)return;
+        boolean wasHosted=hostedModal;syncInputPosition();
+        if(unsafeSlots||wasHosted&&(!hostedModal||workspace==null))return;
         if (tab == 0) {
             super.render(g, mx, my, partial);
             flushAll(g);
@@ -500,6 +570,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             g.flush();
         }
 
+        if(wasHosted&&(!hostedModal||workspace==null))return;
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
         if (tab == 1) {
@@ -552,7 +623,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private Component tabLabel(int page) {
-        return Component.translatable(page == 0 ? "qshop_requester.tab.items" : "qshop_requester.tab.settings");
+        return Component.translatable(page == 0 ? hostedModal?"gui.back":"qshop_requester.tab.items" : "qshop_requester.tab.settings");
     }
 
     private Bounds tabBounds(int page) {
@@ -762,9 +833,11 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private void setTab(int next) {
+        if(hostedModal){if(next==0)RequesterExternalUi.requestItems(this);return;}
         if (next == tab || (workspace!=null && isQuickCrafting)) return;
         if (tab == 1) saveDraft();
         tab = next;settingsScrollDrag=false;
+        if(next==0&&requestHostItemPage())return;
         if(workspace!=null)hoveredSlot=null;
         imageHeight = pageHeight();
         syncInputPosition();
@@ -788,8 +861,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
-        syncInputPosition();
-        if(unsafeSlots)return true;
+        boolean wasHosted=hostedModal;syncInputPosition();
+        if(unsafeSlots||wasHosted&&(!hostedModal||workspace==null))return true;
         for (int page = 0; page < tabButtons.length; page++) {
             if (tabBounds(page).contains(mx, my)) {
                 if (button == 0) {
@@ -835,8 +908,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        syncInputPosition();
-        if(unsafeSlots)return true;
+        if(hostedModal&&keyCode==GLFW.GLFW_KEY_ESCAPE){RequesterExternalUi.requestItems(this);return true;}
+        boolean wasHosted=hostedModal;syncInputPosition();
+        if(unsafeSlots||wasHosted&&(!hostedModal||workspace==null))return true;
         if (workspace==null && keyCode == GLFW.GLFW_KEY_F8) {
             if (!RequesterLayoutDebug.isConfiguredEnabled()) {
                 return super.keyPressed(keyCode, scanCode, modifiers);
@@ -876,37 +950,39 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             }
         }
         if(workspace!=null && tab==1)hoveredSlot=null;
+        if(hostedModal&&keyCode!=GLFW.GLFW_KEY_TAB)return true;
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override public boolean charTyped(char codePoint, int modifiers) {
-        syncInputPosition();if(unsafeSlots)return true;
+        boolean wasHosted=hostedModal;syncInputPosition();if(unsafeSlots||wasHosted&&(!hostedModal||workspace==null))return true;
         if (tab == 1 && canEdit() && intervalInput != null && intervalInput.isFocused()) {
             return intervalInput.charTyped(codePoint, modifiers);
         }
-        return super.charTyped(codePoint, modifiers);
+        return hostedModal||super.charTyped(codePoint, modifiers);
     }
 
     @Override public boolean mouseScrolled(double mx, double my, double deltaX, double deltaY) {
-        syncInputPosition();if(unsafeSlots)return true;
+        boolean wasHosted=hostedModal;syncInputPosition();if(unsafeSlots||wasHosted&&(!hostedModal||workspace==null))return true;
         if(tab==1&&workspace!=null&&workspace.settings.panel().inside(mx,my)&&deltaY!=0)
             setSettingsScroll(workspace.settings.offset()-(int)Math.copySign(Math.max(1,Math.round(Math.abs(deltaY)*Math.max(1,workspace.caption*2))),deltaY));
         return tab == 1 || super.mouseScrolled(mx, my, deltaX, deltaY);
     }
 
     @Override public boolean mouseDragged(double mx,double my,int button,double dx,double dy){
-        syncInputPosition();
-        if(unsafeSlots)return true;
+        boolean wasHosted=hostedModal;syncInputPosition();
+        if(unsafeSlots||wasHosted&&(!hostedModal||workspace==null))return true;
         if(workspace!=null&&tab==1&&settingsScrollDrag&&button==0){setSettingsScroll(workspace.scrollFromThumb(my,settingsScrollGrab));return true;}
+        if(hostedModal&&intervalInput!=null&&intervalInput.isFocused()&&intervalInput.visible)intervalInput.mouseDragged(mx,my,button,dx,dy);
         return (workspace!=null&&tab==1)||super.mouseDragged(mx,my,button,dx,dy);
     }
     @Override public boolean mouseReleased(double mx,double my,int button){
-        syncInputPosition();
+        boolean wasHosted=hostedModal;syncInputPosition();
         settingsScrollDrag=false;
-        return unsafeSlots||(workspace!=null&&tab==1)||super.mouseReleased(mx,my,button);
+        return unsafeSlots||wasHosted||(workspace!=null&&tab==1)||super.mouseReleased(mx,my,button);
     }
     @Override public void mouseMoved(double mx, double my) {
-        syncInputPosition();if(unsafeSlots)return;
+        boolean wasHosted=hostedModal;syncInputPosition();if(unsafeSlots||wasHosted)return;
         // EMI can keep updating its hover target through Screen.mouseMoved even
         // when this custom settings page does not render EMI's item panel.
         if (tab == 1) return;
@@ -921,6 +997,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     @Override public void onClose() {
+        if(hostedModal){RequesterExternalUi.requestItems(this);return;}
         if (!unsafeSlots && !suspendedForPicker) saveDraft();
         if(!restoreSlots())unsafeSlots=true;
         workspace=null;releaseGlass();
@@ -928,10 +1005,12 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     @Override public void removed() {
+        if(hostedModal)return;
+        boolean handoff=RequesterExternalUi.presentationSwitch(this);
         if(!restoreSlots())unsafeSlots=true;
         workspace=null;measuredW=-1;releaseGlass();
         RequesterEmiCompat.setSettingsScreen(false);
-        super.removed();
+        if(!handoff)super.removed();
     }
 
     private String clipText(String text, int maxWidth) {

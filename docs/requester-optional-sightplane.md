@@ -1,31 +1,64 @@
-# Requester optional UI (experimental)
+# Requester optional UI — workspace2 experiment
 
-Applies only to **Minecraft 1.20.1 Forge and 1.21.1 NeoForge** in this branch. Keep each JAR with its matching Minecraft and loader. Only the client presentation was changed. No additional required dependency, item ID, network packet, permission, price, inventory, or saved-data format is introduced.
+Targets Minecraft 1.20.1 Forge and 1.21.1 NeoForge only. Use the matching
+experimental QShop build and Sightplane UI Library with the workspace1 API.
+The matching library is optional. If absent, incompatible, disabled by the
+QShop client preference, too small to fit safely, or the native slot binding
+cannot be proven, Requester uses its original interface. Neither the Sightplane
+host nor the Config Mod is required. The library remains unnecessary on servers.
 
-## When it applies
+## Design
 
-Install the matched optional-UI QShop build and a compatible Sightplane UI Library to use the themed view. The client preference in QShop controls all adopting screens. Turning it off, not installing the library, or using an old host without the presentation API displays the original Requester screens. The Sightplane host and Config Mod are not required. No display library is required on the server.
+- A single title header and two equal page tabs belong to both the stock and
+  settings pages. Storage and player inventory are the two ordinary UI Lib
+  container panes: side by side when possible, otherwise vertically stacked.
+  The hotbar remains with the player inventory. No additional stock card,
+  corner motif, faux item slot, or simulated trade status is introduced.
+- Settings are one bordered glass body with plain sections rather than a
+  rectangle for every row. Ownership and the selected order form the first
+  group: actual owner avatar/name/status, existing Claim action, real selected
+  item and offer/shop/tab, and the native Choose trade flow. The second group
+  holds the original interval editor plus the unit and the three existing
+  notification/access settings. Labels are left aligned, checkbox states are
+  right aligned, and input/unit share a row height. The two groups share the
+  UI Lib pane gutter in wide view; narrow view stacks them. Section gaps use
+  the common semantic token, or the existing peer gap if needed to preserve
+  every control in an exceptionally compact viewport.
+- The merchant roster selects the same real server-supplied shop records and
+  order. One bordered panel, no per-row translucent panel, equal-width footer
+  controls, common glyphs, heading and separator. Native Buttons still own
+  their entire hit rectangles, scrolling, keyboard navigation, narration,
+  previous/next/cancel and selection callbacks.
 
-The addon's typed adapter is bound **once** on the client. It checks the host's live preference when rendering, and turns itself off for the session if an incompatible API fails. No menu/network/server class loads this adapter. The addon does not duplicate UI Lib code.
+## Safety and source isolation
 
-For source reuse, the enhanced screens live under the two platforms' `src/sightplaneClient/java` directories; the original `src/main/java` files intentionally remain unchanged. The early NeoForge 1.21.4, 1.21.5 and 1.21.8 generators continue adapting only those original screens without a presentation bridge. Each supporting target runs `verifyRequesterPresentationSources` to catch duplicates and source leakage.
+The menu, real inventory handlers, slot IDs/types/order, prices, owner and
+permission checks, packets, world data and server behavior have not changed.
+The shared QShop native-slot adapter has an opaque client capture token. It
+validates identical Slot references and current coordinates, installs all 60
+positions atomically, verifies the actual fields, and restores every original
+coordinate when opted out or removed. A failed restoration closes the screen
+rather than allowing a mixed visible/input geometry. Resize re-applies a
+verified complete map; a transition during native quick-craft closes safely.
+The settings page does not forward mouse dragging, release or hover into its
+hidden inventory. The original screen remains the fallback.
 
-## Owned surfaces
+The platform `src/main/java` screens remain the unchanged reusable native
+baseline. UI2 overlays live only in the two supported platforms'
+`src/sightplaneClient/java` source trees. Their shared presentation helpers
+live in `common/src/sightplaneClient/java`. The early 1.21.4/5/8 adapters
+continue to consume the original sources, never the experimental clients.
+A Gradle check verifies that only one chosen screen class enters each target.
 
-| Entry | Rendering and layout | Unchanged interaction |
-|---|---|---|
-| Requester → Items | Bordered panel with library typography and slots; both purchase/supply sections, player inventory, hotbar and page tabs. | Each cell is drawn from a real active menu slot at its actual x/y. Native stack rendering, tooltips, clicks and quick-move remain in the menu. |
-| Requester → Settings | Responsive owner/target and automation groups. Bordered side-by-side panels on wide windows; a single stacked panel on narrow ones. Live owner, status, target item and description, interval entry and unit, permissions and notification controls. | The original server-synchronized state determines enablement, ownership and values. Native edit box, keyboard input, draft/save behavior and network calls stay unchanged. |
-| Choose Trade → Merchant picker | One bordered library modal. Items are preview icons, not invented inventory slots. Whole rows select a merchant; focus and hover are outlined, idle rows have no extra background. Previous, next, cancel, empty state and page indicator retain native behaviors. | Same native button bounds and callbacks, scroll, narration, cancellation and async selection. The actual offer picker belongs to the QShop host, via its normal requester-picker entry. |
+## Local verification
 
-### Layout conventions carried forward
-
-- The settings form is split only if two full 176-unit groups, the usual pane gutter and both outer margins fit. Spacing comes from the current UI Lib tokens at the current GUI scale. If the compact form would clip tabs, switch the two section gaps *together* to the established peer-gap size. No private theme is introduced.
-- The valid slot plane remains untouched. Headings are laid out around it, not vice versa. Hover and focus indicate selection without creating additional translucent row panels.
-- Input hit boxes, paint and tab bounds use the same geometry; no drawing method sends a packet or calculates the price. Untranslated merchant identifiers are data, while interface labels use the host/addon translations already used by the original views.
-
-## Verification
-
-Both targeted Gradle builds run the multiversion Requester checks plus 2,800 compact/wide layout assertions each (GUI scales 1–4, including 320×240). NeoForge also runs the native registry/codec, picker and owner-header parity checks. `python tools/verify-requester-presentation.py` uses a fresh JVM for each optional-API fixture: missing, old binary signature, working with live off/on, and runtime linkage failure. JVM fixtures do not constitute graphical or multiplayer QA.
-
-For in-game QA use the actual Requester block: claim or visit as an unauthorized player, check the 12 purchase/12 supply + 36 player slots, enter/leave the settings tab, edit interval and unit, open/cancel a merchant, choose an actual synced offer, and check returned state and stock on the server. Repeat with the library removed and with the presentation manually disabled. Capture both locales and a narrow and wide viewport. Publication and additional loader/version ports are separate from this experiment.
+Build checks include 41,980 workspace-receipt assertions from 21 real UI Lib
+geometry outputs (19 side by side, 2 stacked), including all 60 native slot
+hit bounds, both pages, settings control geometry, roster and invalid receipts.
+`python tools/verify-requester-presentation.py` checks fresh JVM optional API
+fixtures: absent, old, UI1-only host, enabled/off-on, and an incompatible
+runtime failure with restoration still available. The shared native-slot
+adapter was separately exercised with real mapped Forge/NeoForge Slot classes
+and against the production-reobfuscated Forge SRG coordinate field names.
+Actual Minecraft graphical, multiplayer and transaction acceptance is the
+separate integrated QA gate, not inferred from these checks.

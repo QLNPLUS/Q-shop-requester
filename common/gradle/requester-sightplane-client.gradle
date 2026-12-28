@@ -22,10 +22,10 @@ tasks.register('verifyRequesterPresentationSources') {
             def expected = new File(overlayDir, name).canonicalFile
             if (actual != [expected]) throw new GradleException("Requester source overlay mismatch: " + actual)
             def original = new File(baselineDir, name).getText('UTF-8')
-            if (original =~ /RequesterPresentation\b|RequesterTheme\b|RequesterFormPlan\b/)
+            if (original =~ /RequesterPresentation\b|RequesterWorkspace\b|RequesterMerchantLayout\b/)
                 throw new GradleException("Optional rendering leaked into baseline: " + name)
         }
-        ['RequesterPresentation.java','RequesterTheme.java','RequesterFormPlan.java'].each { name ->
+        ['RequesterPresentation.java','RequesterWorkspace.java','RequesterMerchantLayout.java'].each { name ->
             if (picked.count { it.name == name } != 1)
                 throw new GradleException("Missing or duplicate optional Requester source: " + name)
         }

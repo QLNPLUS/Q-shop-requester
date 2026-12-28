@@ -80,5 +80,10 @@
   "qshop_requester.jade.interval_one_tick": "执行间隔：%s tick",
   "qshop_requester.jade.interval_ticks": "执行间隔：%s tick",
   "config.jade.plugin_qshop_requester.work_state": "显示收购箱工作状态",
-  "qshop_requester.jade.powered": "红石关停"
+  "qshop_requester.jade.powered": "红石关停",
+  "qshop_requester.workspace.ownership": "所有权",
+  "qshop_requester.workspace.automation": "自动化",
+  "qshop_requester.workspace.notifications": "通知与访问",
+  "qshop_requester.workspace.purchased": "购入",
+  "qshop_requester.workspace.supplies": "供给"
 }

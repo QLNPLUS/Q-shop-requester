@@ -28,6 +28,9 @@ public final class RequesterMerchantScreen extends QShopScreen {
     private final Consumer<RequesterShop> onSelected;
     private final Runnable onCancel;
     private final List<Button> controls = new ArrayList<>();
+    private RequesterMerchantLayout merchant;
+    private int rosterW=-1,rosterH=-1,rosterPad=-1,rosterPeer=-1;
+    private boolean rosterEnabled;
     private int page;
     private boolean finished;
 
@@ -54,25 +57,47 @@ public final class RequesterMerchantScreen extends QShopScreen {
         addButtons();
     }
 
+    private RequesterMerchantLayout rosterPlan(){
+        return RequesterPresentation.enabled()?RequesterMerchantLayout.fit(left(),top(),WIDTH,HEIGHT,
+                Math.max(3,RequesterPresentation.metric("contentPadding",6)),
+                Math.max(2,RequesterPresentation.metric("peerGap",3))):null;
+    }
+    private void syncRoster(){
+        boolean active=RequesterPresentation.enabled();
+        int pad=active?RequesterPresentation.metric("contentPadding",6):0;
+        int peer=active?RequesterPresentation.metric("peerGap",3):0;
+        if(rosterW!=width||rosterH!=height||rosterEnabled!=active||rosterPad!=pad||rosterPeer!=peer)
+            addButtons();
+    }
     private void addButtons() {
+        rosterW=width;rosterH=height;rosterEnabled=RequesterPresentation.enabled();
+        rosterPad=rosterEnabled?RequesterPresentation.metric("contentPadding",6):0;
+        rosterPeer=rosterEnabled?RequesterPresentation.metric("peerGap",3):0;
+        merchant=rosterPlan();
         clearWidgets();
         controls.clear();
         int x = left();
         int y = top();
         for (int i = 0; i < ROWS && page * ROWS + i < shops.size(); i++) {
             RequesterShop shop = shops.get(page * ROWS + i);
-            Component label = Component.literal(font.plainSubstrByWidth(shop.displayName(), MAX_LABEL_WIDTH));
-            track(Button.builder(label, b -> select(shop))
-                    .bounds(x + 10, y + 45 + i * 23, WIDTH - 20, 20).build());
+            Component label = Component.literal(merchant!=null?shop.displayName():font.plainSubstrByWidth(shop.displayName(), MAX_LABEL_WIDTH));
+            var b=Button.builder(label, button -> select(shop));
+            if(merchant!=null){var row=merchant.rows()[i];b.bounds(row.x(),row.y(),row.w(),row.h());}
+            else b.bounds(x+10,y+45+i*23,WIDTH-20,20);
+            track(b.build());
         }
-        Button previous = track(Button.builder(Component.literal("<"), b -> turn(-1))
-                .bounds(x + 10, y + HEIGHT - 23, 22, 18).build());
-        Button next = track(Button.builder(Component.literal(">"), b -> turn(1))
-                .bounds(x + 84, y + HEIGHT - 23, 22, 18).build());
-        previous.active = page > 0;
-        next.active = page + 1 < pages();
-        track(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
-                .bounds(x + WIDTH - 91, y + HEIGHT - 23, 81, 18).build());
+        Button.Builder prevBuilder=Button.builder(Component.literal("<"),b->turn(-1));
+        Button.Builder nextBuilder=Button.builder(Component.literal(">"),b->turn(1));
+        Button.Builder cancelBuilder=Button.builder(Component.translatable("gui.cancel"),b->onClose());
+        if(merchant!=null){
+            var a=merchant.prev();var b=merchant.next();var c=merchant.cancel();
+            prevBuilder.bounds(a.x(),a.y(),a.w(),a.h());nextBuilder.bounds(b.x(),b.y(),b.w(),b.h());cancelBuilder.bounds(c.x(),c.y(),c.w(),c.h());
+        }else{
+            prevBuilder.bounds(x+10,y+HEIGHT-23,22,18);nextBuilder.bounds(x+84,y+HEIGHT-23,22,18);
+            cancelBuilder.bounds(x+WIDTH-91,y+HEIGHT-23,81,18);
+        }
+        Button previous=track(prevBuilder.build()),next=track(nextBuilder.build());
+        previous.active=page>0;next.active=page+1<pages();track(cancelBuilder.build());
     }
 
     private Button track(Button button) {
@@ -85,8 +110,12 @@ public final class RequesterMerchantScreen extends QShopScreen {
         addButtons();
     }
 
+    @Override protected boolean mouseClickedContent(double mx,double my,int button){
+        syncRoster();return super.mouseClickedContent(mx,my,button);
+    }
     @Override
     protected boolean mouseScrolledContent(double mx, double my, double dx, double delta) {
+        syncRoster();
         if (delta != 0 && mx >= left() && mx < left() + WIDTH && my >= top() && my < top() + HEIGHT) {
             int step = delta > 0 ? -1 : 1;
             if (page + step >= 0 && page + step < pages()) turn(step);
@@ -110,9 +139,10 @@ public final class RequesterMerchantScreen extends QShopScreen {
         super.renderBackground(g, mouseX, mouseY, partialTick);
         g.flush();
 
+        syncRoster();
+        if(merchant!=null){renderRoster(g,mouseX,mouseY);return;}
         int x = left();
         int y = top();
-        if(renderMerchantPresentation(g,mouseX,mouseY,x,y))return;
         RequesterTextures.merchantPanel(g, x, y, WIDTH, HEIGHT);
         int rows = Math.min(ROWS, Math.max(0, shops.size() - page * ROWS));
         for (int j = 0; j < controls.size(); j++) {
@@ -142,36 +172,38 @@ public final class RequesterMerchantScreen extends QShopScreen {
         g.drawCenteredString(font, (page + 1) + "/" + pages(), x + 58, y + HEIGHT - 18, 0xffffff);
     }
 
-    /** One real button per shop: its full focus/hit rectangle owns its entire row.
-     * Item icons are the real server-supplied stacks, not simulated inventory slots. */
-    private boolean renderMerchantPresentation(GuiGraphics g,int mx,int my,int x,int y) {
-        if(!RequesterPresentation.draw(g,"modal",x,y,WIDTH,HEIGHT,0))return false;
-        int text=RequesterPresentation.color("text",0xffffffff);
-        int muted=RequesterPresentation.color("muted",0xffbdbdbd);
-        RequesterPresentation.text(g,title,x+10,y+8,WIDTH-20,22,"heading",false,text);
-        int rows=Math.min(ROWS,Math.max(0,shops.size()-page*ROWS));
-        for(int j=0;j<controls.size();j++) {
-            Button b=controls.get(j);
-            int bx=b.getX(),by=b.getY(),w=b.getWidth(),h=b.getHeight();
-            boolean over=mx>=bx&&my>=by&&mx<bx+w&&my<by+h;
-            int state=RequesterPresentation.state(over,false,b.active,b.isFocused());
-            if(j<rows) {
-                // Only hover/focus has a box; the resting catalog row belongs to the modal.
-                if(over||b.isFocused()) RequesterPresentation.draw(g,"selection",bx,by,w,h,state);
-                var shop=shops.get(page*ROWS+j);
-                if(!shop.icon().isEmpty())g.renderItem(shop.icon(),bx+ROW_INSET+2,by+(h-16)/2);
-                RequesterPresentation.text(g,Component.literal(shop.displayName()),bx+LABEL_INSET,by,w-LABEL_INSET-18,h,
-                        "body",false,text);
-                RequesterPresentation.text(g,Component.literal("›"),bx+w-16,by,12,h,"body",true,muted);
-            } else {
-                RequesterPresentation.draw(g,"button",bx,by,w,h,state);
-                RequesterPresentation.text(g,b.getMessage(),bx+2,by,w-4,h,"body",true,b.active?text:muted);
-            }
+    private void renderRoster(GuiGraphics g,int mx,int my){
+        var m=merchant;
+        paint(g,"panel",m.panel(),0);
+        int text=RequesterPresentation.color("text",0xffffffff),muted=RequesterPresentation.color("muted",0xffbdbdbd);
+        caption(g,title,m.heading(),"heading",false,text);
+        caption(g,Component.literal((page+1)+" / "+pages()),m.pageLabel(),"description",true,muted);
+        paint(g,"divider_h",m.divider(),0);
+        int count=Math.min(ROWS,Math.max(0,shops.size()-page*ROWS));
+        for(int i=0;i<count;i++){
+            Button b=controls.get(i);var row=m.rows()[i];var shop=shops.get(page*ROWS+i);
+            boolean hot=row.inside(mx,my);int state=RequesterPresentation.state(hot,false,b.active,b.isFocused());
+            if(hot||b.isFocused())paint(g,"selection",row,state);
+            if(!shop.icon().isEmpty())g.renderItem(shop.icon(),row.x()+m.peer(),row.y()+(row.h()-16)/2);
+            int inset=16+2*m.peer();
+            caption(g,Component.literal(shop.displayName()),new RequesterWorkspace.Rect(row.x()+inset,row.y(),row.w()-inset-17,row.h()),"body",false,text);
+            paint(g,"icon:chevron_right",new RequesterWorkspace.Rect(row.right()-14,row.y()+(row.h()-10)/2,10,10),state);
         }
-        if(rows==0) RequesterPresentation.text(g,Component.translatable("qshop.requester.picker.empty"),
-                x+12,y+94,WIDTH-24,28,"description",true,muted);
-        RequesterPresentation.text(g,Component.literal((page+1)+"/"+pages()),x+32,y+HEIGHT-23,52,18,"body",true,muted);
-        return true;
+        if(count==0)caption(g,Component.translatable("qshop.requester.picker.empty"),new RequesterWorkspace.Rect(m.panel().x()+m.pad(),m.rows()[1].y(),m.panel().w()-2*m.pad(),m.rows()[2].h()*2),"description",true,muted);
+        var footer=new RequesterWorkspace.Rect[]{m.prev(),m.next(),m.cancel()};
+        for(int i=0;i<3;i++){
+            Button b=controls.get(count+i);var r=footer[i];
+            int state=RequesterPresentation.state(r.inside(mx,my),false,b.active,b.isFocused());
+            paint(g,"button",r,state);
+            if(i<2)paint(g,i==0?"icon:chevron_left":"icon:chevron_right",new RequesterWorkspace.Rect(r.x()+(r.w()-12)/2,r.y()+(r.h()-12)/2,12,12),state);
+            else caption(g,b.getMessage(),r.inset(2),"body",true,b.active?text:muted);
+        }
+    }
+    private void paint(GuiGraphics g,String role,RequesterWorkspace.Rect r,int flags){
+        RequesterPresentation.draw(g,role,r.x(),r.y(),r.w(),r.h(),flags);
+    }
+    private void caption(GuiGraphics g,Component label,RequesterWorkspace.Rect r,String role,boolean center,int color){
+        RequesterPresentation.text(g,label,r.x(),r.y(),r.w(),r.h(),role,center,color);
     }
 
     @Override

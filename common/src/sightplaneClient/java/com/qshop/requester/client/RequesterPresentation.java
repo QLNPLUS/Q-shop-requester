@@ -3,6 +3,7 @@ package com.qshop.requester.client;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
@@ -35,6 +36,47 @@ final class RequesterPresentation {
         }
     }
     private static volatile Port bridge=bind();
+    // This API is resolved separately so a manual opt-out or a rendering
+    // incompatibility can never prevent restoring real menu positions.
+    private record NativeApi(MethodHandle workspace,MethodHandle capture,MethodHandle apply,
+                             MethodHandle matches,MethodHandle restore) {}
+    private static final NativeApi NATIVE=bindNative();
+    private static NativeApi bindNative(){
+        try {
+            ClassLoader loader=RequesterPresentation.class.getClassLoader();
+            Class<?> ui=Class.forName("com.qshop.client.presentation.ShopUi",false,loader);
+            Class<?> slots=Class.forName("com.qshop.client.presentation.ShopNativeSlots",false,loader);
+            var l=MethodHandles.publicLookup();
+            return new NativeApi(l.findStatic(ui,"workspace",MethodType.methodType(int[].class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class)),
+                l.findStatic(slots,"capture",MethodType.methodType(Object.class,List.class)),
+                l.findStatic(slots,"apply",MethodType.methodType(boolean.class,Object.class,List.class,int[].class)),
+                l.findStatic(slots,"matches",MethodType.methodType(boolean.class,Object.class,List.class)),
+                l.findStatic(slots,"restore",MethodType.methodType(boolean.class,Object.class,List.class)));
+        } catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException | LinkageError e) {
+            return null;
+        }
+    }
+    static int[] workspace(int width,int height,int titleH,int captionH,int pad,int gutter,int gap,int outer){
+        if(NATIVE==null || !enabled())return null;
+        try{return (int[])NATIVE.workspace.invokeExact(width,height,2,4,3,18,titleH,captionH,pad,gutter,gap,outer);}
+        catch(Throwable e){off(e);return null;}
+    }
+    static Object capture(List<?> slots){
+        if(NATIVE==null || !enabled())return null;
+        try{return (Object)NATIVE.capture.invokeExact(slots);}catch(Throwable e){off(e);return null;}
+    }
+    static boolean apply(Object token,List<?> slots,int[] xy){
+        if(NATIVE==null || token==null)return false;
+        try{return (boolean)NATIVE.apply.invokeExact(token,slots,xy);}catch(Throwable e){return off(e);}
+    }
+    static boolean matches(Object token,List<?> slots){
+        if(NATIVE==null || token==null)return false;
+        try{return (boolean)NATIVE.matches.invokeExact(token,slots);}catch(Throwable e){return off(e);}
+    }
+    static boolean restore(Object token,List<?> slots){
+        if(NATIVE==null || token==null)return false;
+        try{return (boolean)NATIVE.restore.invokeExact(token,slots);}catch(Throwable e){return off(e);}
+    }
     private static Port bind() {
         try {
             Class<?> c=Class.forName("com.qshop.client.presentation.ShopUi",false,RequesterPresentation.class.getClassLoader());
@@ -53,15 +95,15 @@ final class RequesterPresentation {
         if(bridge!=null) { bridge=null;LOG.log(System.Logger.Level.WARNING,"Optional QShop presentation adapter disabled; using the original Requester UI.",cause); }
         return false;
     }
-    static boolean enabled(){var b=bridge;return b!=null && b.enabled();}
+    static boolean enabled(){var b=bridge;return NATIVE!=null && b!=null && b.enabled();}
     static boolean draw(GuiGraphics g,String role,int x,int y,int w,int h,int flags){
-        var b=bridge;return b!=null && b.draw(g,role,x,y,w,h,flags);
+        var b=bridge;return NATIVE!=null && b!=null && b.draw(g,role,x,y,w,h,flags);
     }
     static boolean text(GuiGraphics g,Component text,int x,int y,int w,int h,String role,boolean center,int argb){
-        var b=bridge;return b!=null && b.text(g,text,x,y,w,h,role,center,argb);
+        var b=bridge;return NATIVE!=null && b!=null && b.text(g,text,x,y,w,h,role,center,argb);
     }
-    static int metric(String role,int fallback){var b=bridge;return b==null?fallback:b.metric(role,fallback);}
-    static int color(String role,int fallback){var b=bridge;return b==null?fallback:b.color(role,fallback);}
+    static int metric(String role,int fallback){var b=bridge;return NATIVE==null||b==null?fallback:b.metric(role,fallback);}
+    static int color(String role,int fallback){var b=bridge;return NATIVE==null||b==null?fallback:b.color(role,fallback);}
     static int state(boolean hovered,boolean selected,boolean enabled,boolean focused){
         return (hovered?HOVER:0)|(selected?SELECTED:0)|(!enabled?DISABLED:0)|(focused?FOCUS:0);
     }

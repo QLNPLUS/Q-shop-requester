@@ -80,5 +80,10 @@
   "qshop_requester.jade.interval_one_tick": "Execution interval: %s tick",
   "qshop_requester.jade.interval_ticks": "Execution interval: %s ticks",
   "config.jade.plugin_qshop_requester.work_state": "Requester Status",
-  "qshop_requester.jade.powered": "Redstone off"
+  "qshop_requester.jade.powered": "Redstone off",
+  "qshop_requester.workspace.ownership": "Ownership",
+  "qshop_requester.workspace.automation": "Automation",
+  "qshop_requester.workspace.notifications": "Notifications & access",
+  "qshop_requester.workspace.purchased": "Purchased",
+  "qshop_requester.workspace.supplies": "Supplies"
 }

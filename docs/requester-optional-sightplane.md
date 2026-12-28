@@ -20,13 +20,13 @@ host nor the Config Mod is required. The library remains unnecessary on servers.
   item and offer/shop/tab, and the native Choose trade flow. The second group
   holds the original interval editor plus the unit and the three existing
   notification/access settings. Labels are left aligned, checkbox states are
-  right aligned, and input/unit share a row height. The two groups share the
+  right aligned, and input/unit share a row height. Interactive controls use the common 36px preferred height and 28px compact minimum, converted at the actual GUI scale and never reduced below the native text editor requirement. The two groups share the
   UI Lib pane gutter in wide view; narrow view stacks them. Section gaps use
   the common semantic token, or the existing peer gap if needed to preserve
   every control in an exceptionally compact viewport.
 - The merchant roster selects the same real server-supplied shop records and
   order. One bordered panel, no per-row translucent panel, equal-width footer
-  controls, common glyphs, heading and separator. Native Buttons still own
+  controls, common glyphs, heading and separator. The roster grows in height to accommodate the same control tokens and reverts to the original modal if neither supported height fits. Native Buttons still own
   their entire hit rectangles, scrolling, keyboard navigation, narration,
   previous/next/cancel and selection callbacks.
 

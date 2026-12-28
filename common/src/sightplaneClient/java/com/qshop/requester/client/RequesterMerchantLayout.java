@@ -5,13 +5,17 @@ package com.qshop.requester.client;
 record RequesterMerchantLayout(RequesterWorkspace.Rect panel,RequesterWorkspace.Rect heading,
     RequesterWorkspace.Rect pageLabel,RequesterWorkspace.Rect divider,RequesterWorkspace.Rect[] rows,
     RequesterWorkspace.Rect prev,RequesterWorkspace.Rect next,RequesterWorkspace.Rect cancel,int pad,int peer) {
-    static RequesterMerchantLayout fit(int x,int y,int w,int h,int pad,int peer){
-        int innerW=w-2*pad,headH=18,footerH=18;
+    static int requiredHeight(int pad,int peer,int control){
+        int row=Math.max(20,control),footer=Math.max(14,control),head=Math.max(18,control);
+        return 2*pad+head+3*peer+row*6+Math.max(1,peer/2)*5+footer;
+    }
+    static RequesterMerchantLayout fit(int x,int y,int w,int h,int pad,int peer,int control){
+        int innerW=w-2*pad,headH=Math.max(18,control),footerH=Math.max(14,control);
         int footerY=y+h-pad-footerH, rowTop=y+pad+headH+peer*2;
         int rowGap=Math.max(1,peer/2);
         int pitch=(footerY-peer-rowTop+rowGap)/6;
         int rowH=pitch-rowGap;
-        if(innerW<180||rowH<18)return null;
+        if(innerW<180||rowH<Math.max(20,control))return null;
         int peerW=(innerW-2*peer)/3;
         if(peerW<35)return null;
         var panel=new RequesterWorkspace.Rect(x,y,w,h);

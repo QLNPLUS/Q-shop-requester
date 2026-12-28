@@ -89,9 +89,16 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         int outer=Math.max(3,RequesterPresentation.metric("outerMargin",10));
         int caption=Math.max(12,RequesterPresentation.metric("lineHeight",12));
         int section=Math.max(peer,RequesterPresentation.metric("sectionGap",9));
-        int titleH=Math.max(22,caption+2*pad);
+        int minControl=Math.max(font.lineHeight+4,RequesterPresentation.metric("controlMinHeight",28));
+        int control=Math.max(minControl,RequesterPresentation.metric("controlHeight",36));
+        int titleH=Math.max(caption,control)+2*pad;
         var next=RequesterWorkspace.from(RequesterPresentation.workspace(width,height,titleH,caption,pad,gutter,peer,outer),
-                width,height,pad,peer,caption,outer,section,gutter);
+                width,height,pad,peer,caption,outer,section,gutter,control,minControl);
+        if(next==null && control>minControl){
+            titleH=Math.max(caption,minControl)+2*pad;
+            next=RequesterWorkspace.from(RequesterPresentation.workspace(width,height,titleH,caption,pad,gutter,peer,outer),
+                    width,height,pad,peer,caption,outer,section,gutter,minControl,minControl);
+        }
         if(next==null){
             // Minimum viewport/incompatible workspace: no provisional slot geometry.
             return returnToNative();
@@ -219,7 +226,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         String[] captions={"qshop_requester.setting.action_bar","qshop_requester.setting.chat","qshop_requester.setting.owner_only_open"};
         for(int i=0;i<3;i++){
             var r=s.toggles()[i];
-            int size=Math.min(12,r.h()); int cy=r.y()+(r.h()-size)/2;
+            int size=Math.min(r.h(),Math.max(12,2*r.h()/3)); int cy=r.y()+(r.h()-size)/2;
             var check=new RequesterWorkspace.Rect(r.right()-size,cy,size,size);
             surface(g,"checkbox",check,RequesterPresentation.state(r.inside(mx,my),checks[i],canEdit(),false));
             label(g,t(captions[i]),new RequesterWorkspace.Rect(r.x(),r.y(),r.w()-size-peer,r.h()),"body",false,canEdit()?primary:muted);

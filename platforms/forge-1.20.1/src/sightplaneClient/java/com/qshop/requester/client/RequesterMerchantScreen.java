@@ -29,7 +29,7 @@ public final class RequesterMerchantScreen extends QShopScreen {
     private final Runnable onCancel;
     private final List<Button> controls = new ArrayList<>();
     private RequesterMerchantLayout merchant;
-    private int rosterW=-1,rosterH=-1,rosterPad=-1,rosterPeer=-1;
+    private int rosterW=-1,rosterH=-1,rosterPad=-1,rosterPeer=-1,rosterControl=-1;
     private boolean rosterEnabled;
     private int page;
     private boolean finished;
@@ -46,33 +46,54 @@ public final class RequesterMerchantScreen extends QShopScreen {
     }
 
     @Override protected int qshopContentWidth() { return WIDTH; }
-    @Override protected int qshopContentHeight() { return HEIGHT; }
+    @Override protected int qshopContentHeight() { int h=rosterHeight();return h>0?h:HEIGHT; }
 
     private int pages() { return Math.max(1, (shops.size() + ROWS - 1) / ROWS); }
     private int left() { return (width - WIDTH) / 2; }
-    private int top() { return (height - HEIGHT) / 2; }
+    private int top() { return (height-qshopContentHeight())/2; }
 
     @Override
     protected void init() {
         addButtons();
     }
 
+    private int rosterControl(){
+        if(!RequesterPresentation.enabled())return 0;
+        int pad=Math.max(3,RequesterPresentation.metric("contentPadding",6)),
+            peer=Math.max(2,RequesterPresentation.metric("peerGap",3)),
+            outer=Math.max(3,RequesterPresentation.metric("outerMargin",10));
+        if(width<WIDTH+2*outer)return 0;
+        int min=Math.max(font==null?13:font.lineHeight+4,RequesterPresentation.metric("controlMinHeight",28)),
+            ideal=Math.max(min,RequesterPresentation.metric("controlHeight",36));
+        if(RequesterMerchantLayout.requiredHeight(pad,peer,ideal)+2*outer<=height)return ideal;
+        if(RequesterMerchantLayout.requiredHeight(pad,peer,min)+2*outer<=height)return min;
+        return 0;
+    }
+    private int rosterHeight(){
+        int control=rosterControl();if(control==0)return 0;
+        return RequesterMerchantLayout.requiredHeight(Math.max(3,RequesterPresentation.metric("contentPadding",6)),
+                Math.max(2,RequesterPresentation.metric("peerGap",3)),control);
+    }
     private RequesterMerchantLayout rosterPlan(){
-        return RequesterPresentation.enabled()?RequesterMerchantLayout.fit(left(),top(),WIDTH,HEIGHT,
+        int control=rosterControl(),h=rosterHeight();
+        if(control==0||h==0)return null;
+        return RequesterMerchantLayout.fit(left(),(height-h)/2,WIDTH,h,
                 Math.max(3,RequesterPresentation.metric("contentPadding",6)),
-                Math.max(2,RequesterPresentation.metric("peerGap",3))):null;
+                Math.max(2,RequesterPresentation.metric("peerGap",3)),control);
     }
     private void syncRoster(){
         boolean active=RequesterPresentation.enabled();
         int pad=active?RequesterPresentation.metric("contentPadding",6):0;
         int peer=active?RequesterPresentation.metric("peerGap",3):0;
-        if(rosterW!=width||rosterH!=height||rosterEnabled!=active||rosterPad!=pad||rosterPeer!=peer)
+        int control=rosterControl();
+        if(rosterW!=width||rosterH!=height||rosterEnabled!=active||rosterPad!=pad||rosterPeer!=peer||rosterControl!=control)
             addButtons();
     }
     private void addButtons() {
         rosterW=width;rosterH=height;rosterEnabled=RequesterPresentation.enabled();
         rosterPad=rosterEnabled?RequesterPresentation.metric("contentPadding",6):0;
         rosterPeer=rosterEnabled?RequesterPresentation.metric("peerGap",3):0;
+        rosterControl=rosterControl();
         merchant=rosterPlan();
         clearWidgets();
         controls.clear();
@@ -116,7 +137,7 @@ public final class RequesterMerchantScreen extends QShopScreen {
     @Override
     protected boolean mouseScrolledContent(double mx, double my, double delta) {
         syncRoster();
-        if (delta != 0 && mx >= left() && mx < left() + WIDTH && my >= top() && my < top() + HEIGHT) {
+        if (delta != 0 && mx >= left() && mx < left() + WIDTH && my >= top() && my < top() + qshopContentHeight()) {
             int step = delta > 0 ? -1 : 1;
             if (page + step >= 0 && page + step < pages()) turn(step);
             return true;

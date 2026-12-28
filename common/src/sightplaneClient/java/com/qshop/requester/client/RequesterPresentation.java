@@ -5,6 +5,8 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -39,7 +41,7 @@ final class RequesterPresentation {
     // This API is resolved separately so a manual opt-out or a rendering
     // incompatibility can never prevent restoring real menu positions.
     private record NativeApi(MethodHandle workspace,MethodHandle capture,MethodHandle apply,
-                             MethodHandle matches,MethodHandle restore) {}
+                             MethodHandle matches,MethodHandle restore,MethodHandle glass,MethodHandle heading,MethodHandle inputField,MethodHandle close) {}
     private static final NativeApi NATIVE=bindNative();
     private static NativeApi bindNative(){
         try {
@@ -51,7 +53,11 @@ final class RequesterPresentation {
                 l.findStatic(slots,"capture",MethodType.methodType(Object.class,List.class)),
                 l.findStatic(slots,"apply",MethodType.methodType(boolean.class,Object.class,List.class,int[].class)),
                 l.findStatic(slots,"matches",MethodType.methodType(boolean.class,Object.class,List.class)),
-                l.findStatic(slots,"restore",MethodType.methodType(boolean.class,Object.class,List.class)));
+                l.findStatic(slots,"restore",MethodType.methodType(boolean.class,Object.class,List.class)),
+                l.findStatic(ui,"panelGlass",MethodType.methodType(boolean.class,GuiGraphics.class,int.class,int.class,int[].class)),
+                l.findStatic(ui,"sectionHeader",MethodType.methodType(boolean.class,GuiGraphics.class,Component.class,int.class,int.class,int.class,int.class,double.class,int[].class)),
+                l.findStatic(ui,"inputField",MethodType.methodType(EditBox.class,Font.class,int.class,int.class,int.class,int.class,Component.class,int.class)),
+                l.findStatic(ui,"closeScreen",MethodType.methodType(void.class)));
         } catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException | LinkageError e) {
             return null;
         }
@@ -76,6 +82,21 @@ final class RequesterPresentation {
     static boolean restore(Object token,List<?> slots){
         if(NATIVE==null || token==null)return false;
         try{return (boolean)NATIVE.restore.invokeExact(token,slots);}catch(Throwable e){return off(e);}
+    }
+    static boolean panelGlass(GuiGraphics g,int width,int height,int[] rects){
+        if(NATIVE==null||!enabled())return false;
+        try{return (boolean)NATIVE.glass.invokeExact(g,width,height,rects);}catch(Throwable e){return off(e);}
+    }
+    static boolean sectionHeader(GuiGraphics g,Component title,int x,int y,int w,int h,double scale,int[] trailing){
+        if(NATIVE==null||!enabled())return false;
+        try{return (boolean)NATIVE.heading.invokeExact(g,title,x,y,w,h,scale,trailing);}catch(Throwable e){return off(e);}
+    }
+    static EditBox inputField(Font font,int x,int y,int w,int h,Component label,int cap){
+        if(NATIVE==null||!enabled())return null;
+        try{return (EditBox)NATIVE.inputField.invokeExact(font,x,y,w,h,label,cap);}catch(Throwable e){off(e);return null;}
+    }
+    static void closeScreen(){
+        if(NATIVE!=null)try{NATIVE.close.invokeExact();}catch(Throwable e){off(e);}
     }
     private static Port bind() {
         try {

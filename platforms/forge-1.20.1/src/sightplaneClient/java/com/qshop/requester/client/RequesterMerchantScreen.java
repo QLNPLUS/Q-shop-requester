@@ -1,6 +1,7 @@
 package com.qshop.requester.client;
 
 import com.qshop.client.QShopScreen;
+import com.qshop.client.QShopScreenInput;
 import java.util.ArrayList;
 
 import com.qshop.api.QShopAddonApi.RequesterShop;
@@ -30,7 +31,7 @@ public final class RequesterMerchantScreen extends QShopScreen {
     private final List<Button> controls = new ArrayList<>();
     private RequesterMerchantLayout merchant;
     private int rosterW=-1,rosterH=-1,rosterPad=-1,rosterPeer=-1,rosterControl=-1;
-    private boolean rosterEnabled;
+    private boolean rosterEnabled,glassDisabled,usedGlass,rosterReady;
     private int page;
     private boolean finished;
 
@@ -58,7 +59,7 @@ public final class RequesterMerchantScreen extends QShopScreen {
     }
 
     private int rosterControl(){
-        if(!RequesterPresentation.enabled())return 0;
+        if(glassDisabled||!RequesterPresentation.enabled())return 0;
         int pad=Math.max(3,RequesterPresentation.metric("contentPadding",6)),
             peer=Math.max(2,RequesterPresentation.metric("peerGap",3)),
             outer=Math.max(3,RequesterPresentation.metric("outerMargin",10));
@@ -90,6 +91,7 @@ public final class RequesterMerchantScreen extends QShopScreen {
             addButtons();
     }
     private void addButtons() {
+        rosterReady=false;
         rosterW=width;rosterH=height;rosterEnabled=RequesterPresentation.enabled();
         rosterPad=rosterEnabled?RequesterPresentation.metric("contentPadding",6):0;
         rosterPeer=rosterEnabled?RequesterPresentation.metric("peerGap",3):0;
@@ -132,11 +134,12 @@ public final class RequesterMerchantScreen extends QShopScreen {
     }
 
     @Override protected boolean mouseClickedContent(double mx,double my,int button){
-        syncRoster();return super.mouseClickedContent(mx,my,button);
+        syncRoster();return !rosterReady||super.mouseClickedContent(mx,my,button);
     }
     @Override
     protected boolean mouseScrolledContent(double mx, double my, double delta) {
         syncRoster();
+        if(!rosterReady)return true;
         if (delta != 0 && mx >= left() && mx < left() + WIDTH && my >= top() && my < top() + qshopContentHeight()) {
             int step = delta > 0 ? -1 : 1;
             if (page + step >= 0 && page + step < pages()) turn(step);
@@ -155,7 +158,16 @@ public final class RequesterMerchantScreen extends QShopScreen {
     @Override
     protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         syncRoster();
-        if(merchant!=null){renderRoster(g,mouseX,mouseY);return;}
+        if(merchant!=null){
+            if(paintRosterGlass(g)){renderRoster(g,mouseX,mouseY);rosterReady=true;}
+            else{
+                // Do not accept a click in the one transition frame under
+                // the old local scale if the shared backdrop is unavailable.
+                glassDisabled=true;releaseGlass();addButtons();
+            }
+            return;
+        }
+        releaseGlass();rosterReady=true;
         int x = left();
         int y = top();
         RequesterTextures.merchantPanel(g, x, y, WIDTH, HEIGHT);
@@ -188,13 +200,36 @@ public final class RequesterMerchantScreen extends QShopScreen {
         super.renderContent(g, mouseX, mouseY, partialTick);
     }
 
+    private boolean paintRosterGlass(GuiGraphics g){
+        double scale=QShopScreenInput.renderScale();
+        if(!Double.isFinite(scale)||scale<=0)return false;
+        var r=merchant.panel();
+        int x=(int)Math.round(width/2.0+(r.x()-width/2.0)*scale);
+        int y=(int)Math.round(height/2.0+(r.y()-height/2.0)*scale);
+        int right=(int)Math.round(width/2.0+(r.right()-width/2.0)*scale);
+        int bottom=(int)Math.round(height/2.0+(r.bottom()-height/2.0)*scale);
+        if(right<=x||bottom<=y)return false;
+        // QShopScreen's local zoom already surrounds this method. Remove
+        // precisely that centered transform for the actual screen-space crop.
+        g.flush();var pose=g.pose();pose.pushPose();
+        try{
+            pose.translate(width/2.0,height/2.0,0);
+            pose.scale((float)(1/scale),(float)(1/scale),1);
+            pose.translate(-width/2.0,-height/2.0,0);
+            usedGlass=true;
+            return RequesterPresentation.panelGlass(g,width,height,new int[]{x,y,right-x,bottom-y});
+        }finally{pose.popPose();}
+    }
+    private void releaseGlass(){if(usedGlass){usedGlass=false;RequesterPresentation.closeScreen();}}
+    @Override public void removed(){releaseGlass(); super.removed();}
     private void renderRoster(GuiGraphics g,int mx,int my){
-        var m=merchant;
-        paint(g,"panel",m.panel(),0);
+        var m=merchant; // the real pane was already glass-composited at root
         int text=RequesterPresentation.color("text",0xffffffff),muted=RequesterPresentation.color("muted",0xffbdbdbd);
-        caption(g,title,m.heading(),"heading",false,text);
+        double local=QShopScreenInput.renderScale();
+        if(!RequesterPresentation.sectionHeader(g,title,m.heading().x(),m.heading().y(),m.panel().w()-2*m.pad(),m.heading().h(),local,
+                RequesterWorkspace.tuples(m.pageLabel())))
+            caption(g,title,m.heading(),"heading",false,text);
         caption(g,Component.literal((page+1)+" / "+pages()),m.pageLabel(),"description",true,muted);
-        paint(g,"divider_h",m.divider(),0);
         int count=Math.min(ROWS,Math.max(0,shops.size()-page*ROWS));
         for(int i=0;i<count;i++){
             Button b=controls.get(i);var row=m.rows()[i];var shop=shops.get(page*ROWS+i);

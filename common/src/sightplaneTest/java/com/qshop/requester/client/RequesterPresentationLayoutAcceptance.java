@@ -31,7 +31,7 @@ public final class RequesterPresentationLayoutAcceptance {
         {640,360,3,2,12,5,5,7,13,13,0, 156, 123, 327, 113, 156, 123, 327, 19, 156, 144, 152, 72, 315, 144, 168, 92, 160, 160, 74, 319, 160, 319, 216},
     };
     public static void main(String[] args) {
-        int stacked=0,wide=0;
+        int stacked=0,wide=0,standardHeaders=0;
         for(int[] a:RECEIPTS){
             int width=a[0],height=a[1],pad=a[2],peer=a[3],caption=a[4],outer=a[5],section=a[6],gutter=a[7],control=a[8],compact=a[9];
             int[] packed=Arrays.copyOfRange(a,10,a.length);
@@ -47,6 +47,16 @@ public final class RequesterPresentationLayoutAcceptance {
                 for(int j=0;j<i;j++)check(!actual.intersects(w.nativeHit(j)),"non-overlap "+i+"/"+j);
             }
             int[] xy=w.coordinates();
+            int[] stockGlass=w.glassRects(0);
+            check(stockGlass.length==12,"one header + two real inventory panes in glass batch");
+            checkGlass(stockGlass,screen);
+            // Header visual allocation may grow the Settings body but cannot
+            // displace the canonical item plane or change a single native hit.
+            int headingH=Math.max(caption,Math.round(20f*peer/6)+pad+1);
+            if(w.enhanceSettingsHeaders(headingH,height))standardHeaders++;
+            check(Arrays.equals(xy,w.coordinates())&&Arrays.equals(stockGlass,w.glassRects(0)),"settings headings don't move slots/stock panes");
+            check(w.glassRects(1).length==8,"one header + one real settings pane in glass batch");
+            checkGlass(w.glassRects(1),screen);
             check(xy[2]-xy[0]==18 && xy[2*4+1]-xy[1]==18,"native purchase order");
             check(xy[2*12]-xy[0]>=72 && xy[2*12+1]==xy[1],"native supply starts at index 12");
             check(xy[2*25]-xy[2*24]==18&&xy[2*33+1]-xy[2*24+1]==18,"native player slots");
@@ -77,7 +87,15 @@ public final class RequesterPresentationLayoutAcceptance {
             check(m.prev().w()==m.next().w()&&m.next().w()==m.cancel().w(),"equal footer peers");
         }
         check(stacked>0&&wide>0,"both layout modes exercised");
-        System.out.println("Requester workspace receipt acceptance passed: "+checks+" checks; "+wide+" side-by-side, "+stacked+" stacked");
+        check(standardHeaders>0,"standard heading rects exercised");
+        System.out.println("Requester workspace receipt acceptance passed: "+checks+" checks; "+wide+" side-by-side, "+stacked+" stacked, "+standardHeaders+" budgets with enhanced settings heading");
+    }
+    private static void checkGlass(int[] tuples,RequesterWorkspace.Rect screen){
+        for(int i=0;i<tuples.length;i+=4){
+            var r=new RequesterWorkspace.Rect(tuples[i],tuples[i+1],tuples[i+2],tuples[i+3]);
+            check(screen.contains(r),"glass in screen coordinates");
+            for(int j=0;j<i;j+=4)check(!r.intersects(new RequesterWorkspace.Rect(tuples[j],tuples[j+1],tuples[j+2],tuples[j+3])),"glass panes disjoint");
+        }
     }
     private static void check(boolean ok,String message){checks++;if(!ok)throw new AssertionError(message);}
 }

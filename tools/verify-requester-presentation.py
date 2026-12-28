@@ -25,10 +25,14 @@ public final class ShopNativeSlots {
 }"""
 STUB = {
     "net.minecraft.client.gui.GuiGraphics": "public final class GuiGraphics {}",
+    "net.minecraft.client.gui.Font": "public final class Font {}",
+    "net.minecraft.client.gui.components.EditBox": "public final class EditBox {}",
     "net.minecraft.network.chat.Component": "public interface Component {}",
 }
 HOST_SRC = """
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 public final class ShopUi {
     public static boolean live = true;
@@ -42,6 +46,7 @@ public final class ShopUi {
     public static int color(String role,int legacy){return live?legacy+1:legacy;}
     METRIC
     WORKSPACE
+    VISUALS
 }"""
 MAIN = """
 public final class Acceptance {
@@ -50,14 +55,19 @@ public final class Acceptance {
     static boolean caption(){return RequesterPresentation.text(null,null,1,2,30,12,"body",true,-1);}
     public static void main(String[] args) throws Exception {
         String mode=args[0];
-        if(mode.equals("absent") || mode.equals("old") || mode.equals("ui1")) {
+        if(mode.equals("absent") || mode.equals("old") || mode.equals("ui1") || mode.equals("ui2-controls1")) {
             ok(!RequesterPresentation.enabled() && !draw() && !caption());
             ok(RequesterPresentation.workspace(640,480,22,12,6,14,3,10)==null);
             ok(RequesterPresentation.capture(java.util.List.of())==null);
+            ok(!RequesterPresentation.panelGlass(null,640,480,new int[]{0,0,10,10}));
+            ok(RequesterPresentation.inputField(null,1,2,30,16,null,8)==null);
             ok(RequesterPresentation.metric("peerGap",6)==6 && RequesterPresentation.color("text",4)==4);
         } else {
             ok(RequesterPresentation.enabled());
             ok(draw() && caption());
+            ok(RequesterPresentation.panelGlass(null,640,480,new int[]{0,0,10,10}));
+            ok(RequesterPresentation.sectionHeader(null,null,1,2,30,16,1.0,new int[0]));
+            ok(RequesterPresentation.inputField(null,1,2,30,16,null,8)!=null);
             int[] xy=RequesterPresentation.workspace(640,480,22,12,6,14,3,10);
             ok(xy!=null && xy.length==120);
             java.util.List<?> slots=java.util.List.of("fixture");
@@ -68,11 +78,14 @@ public final class Acceptance {
                 ok(RequesterPresentation.metric("peerGap",6)==6);
                 ok(!RequesterPresentation.enabled() && !draw());
                 ok(RequesterPresentation.restore(binding,slots));
+                RequesterPresentation.closeScreen();
             } else {
                 ok(RequesterPresentation.metric("peerGap",6)==8 && RequesterPresentation.color("text",4)==5);
                 host.getField("live").setBoolean(null,false);
                 ok(!RequesterPresentation.enabled() && !draw() && !caption());
                 ok(RequesterPresentation.restore(binding,slots));
+                RequesterPresentation.closeScreen();
+                ok(!RequesterPresentation.panelGlass(null,640,480,new int[]{0,0,10,10}));
                 ok(RequesterPresentation.metric("peerGap",6)==6 && RequesterPresentation.color("text",4)==4);
                 host.getField("live").setBoolean(null,true);
                 ok(RequesterPresentation.enabled() && draw() && caption());
@@ -102,17 +115,24 @@ def run():
         cs=[save(base,name,source) for name,source in STUB.items()]
         subprocess.run([javac,"--release","17","-d",str(classes),str(CLIENT/"RequesterPresentation.java"),
                         save(base,BASE+".Acceptance",MAIN),*cs],check=True)
-        for mode in ["absent","old","ui1","enabled","broken"]:
+        for mode in ["absent","old","ui1","ui2-controls1","enabled","broken"]:
             extra=tmp/mode
             extra.mkdir()
             if mode!="absent":
                 metric={"old":"","ui1":"public static int metric(String r,int n){return live?n+2:n;}",
+                        "ui2-controls1":"public static int metric(String r,int n){return live?n+2:n;}",
                         "enabled":"public static int metric(String r,int n){return live?n+2:n;}",
                         "broken":'public static int metric(String r,int n){throw new NoSuchMethodError("fixture");}'}[mode]
                 workspace="" if mode in ("old","ui1") else "public static int[] workspace(int a,int b,int c,int d,int e,int f,int g,int h,int i,int j,int k,int l){return live&&c==2&&d==4&&e==3&&f==18?new int[120]:null;}"
-                path=save(base,HOST,HOST_SRC.replace("METRIC",metric).replace("WORKSPACE",workspace))
+                visuals="" if mode in ("old","ui1","ui2-controls1") else """
+                    public static boolean panelGlass(GuiGraphics g,int w,int h,int[] rects){return live&&w==640&&h==480&&rects.length==4;}
+                    public static boolean sectionHeader(GuiGraphics g,Component c,int x,int y,int w,int h,double scale,int[] trail){return live&&scale==1&&x==1&&trail.length==0;}
+                    public static EditBox inputField(Font f,int x,int y,int w,int h,Component c,int cap){return live&&cap==8?new EditBox():null;}
+                    public static void closeScreen(){}
+                """
+                path=save(base,HOST,HOST_SRC.replace("METRIC",metric).replace("WORKSPACE",workspace).replace("VISUALS",visuals))
                 sources=[path]
-                if mode in ("enabled","broken"):sources.append(save(base,SLOTS,SLOT_SRC))
+                if mode in ("ui2-controls1","enabled","broken"):sources.append(save(base,SLOTS,SLOT_SRC))
                 subprocess.run([javac,"--release","17","-cp",str(classes),"-d",str(extra),*sources],check=True)
             subprocess.run([java,"-cp",os.pathsep.join([str(classes),str(extra)]),BASE+".Acceptance",mode],check=True)
 if __name__=="__main__":

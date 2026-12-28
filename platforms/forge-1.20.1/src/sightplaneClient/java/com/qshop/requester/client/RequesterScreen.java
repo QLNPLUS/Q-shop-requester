@@ -60,7 +60,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private int measuredW=-1,measuredH=-1;
     private double measuredScale=-1;
     private boolean measuredEnabled;
-    private boolean unsafeSlots, bindingDisabled;
+    private boolean unsafeSlots, bindingDisabled, usedGlass;
+    private boolean themedInterval;
+    private int intervalCap=-1;
 
     private boolean refreshWorkspace(){
         if(unsafeSlots)return false;
@@ -103,6 +105,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             // Minimum viewport/incompatible workspace: no provisional slot geometry.
             return returnToNative();
         }
+        int headingH=Math.max(caption,RequesterPresentation.metric("heading",20)+RequesterPresentation.metric("contentPadding",12)+1);
+        next.enhanceSettingsHeaders(headingH,height); // settings only; all 60 slot receipts stay unchanged
         if(slotBinding==null)slotBinding=RequesterPresentation.capture(menu.slots);
         if(slotBinding==null){
             bindingDisabled=true;
@@ -131,6 +135,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
 
     private boolean returnToNative(){
         workspace=null;
+        releaseGlass();
         if(!restoreSlots()){closeUnsafeWorkspace();return false;}
         leftPos=(width-176)/2;topPos=(height-SETTINGS_PAGE_HEIGHT)/2;
         imageWidth=176;imageHeight=tab==0?ITEMS_PAGE_HEIGHT:SETTINGS_PAGE_HEIGHT;
@@ -140,7 +145,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private void closeUnsafeWorkspace(){
         if(unsafeSlots)return;
         unsafeSlots=true;
-        restoreSlots(); workspace=null;
+        restoreSlots(); workspace=null;releaseGlass();
         // A partially restored or transitioning slot map is not interactive.
         // Native closure returns any carried stack through normal menu handling.
         super.onClose();
@@ -164,12 +169,36 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
     private Component t(String key){return Component.translatable(key);}
     private int ink(String key){return RequesterPresentation.color(key,WHITE);}
+    private void releaseGlass(){
+        if(usedGlass){usedGlass=false;RequesterPresentation.closeScreen();}
+    }
+    /** Root/unscaled background stage. This shared batch composites each
+     * formal pane once, including the one physical-pixel library frame. */
+    private void rootBackground(GuiGraphics g,Runnable legacy){
+        if(workspace==null){legacy.run();return;}
+        boolean dimmed=RequesterPresentation.draw(g,"backdrop",0,0,width,height,0);
+        if(dimmed){
+            usedGlass=true;
+            if(RequesterPresentation.panelGlass(g,width,height,workspace.glassRects(tab)))return;
+        }
+        // An unavailable/incompatible shared backdrop must not leave themed
+        // native slot positions under legacy artwork, even for a single click.
+        bindingDisabled=true;
+        if(returnToNative())syncInputPosition();
+        if(!dimmed)legacy.run();
+    }
+    private void section(GuiGraphics g,Component title,RequesterWorkspace.Rect r,int[] trailing){
+        if(!RequesterPresentation.sectionHeader(g,title,r.x(),r.y(),r.w(),r.h(),1.0,trailing))
+            label(g,title,r,"heading",false,ink("text"));
+    }
+    private void section(GuiGraphics g,String key,RequesterWorkspace.Rect r){
+        section(g,t(key),r,new int[0]);
+    }
     private void workspaceItems(GuiGraphics g){
         var w=workspace;
-        surface(g,"panel",w.container,0);surface(g,"panel",w.inventory,0);
-        label(g,t("qshop_requester.workspace.purchased"),w.purchasedTitle,"heading",false,ink("text"));
-        label(g,t("qshop_requester.workspace.supplies"),w.suppliedTitle,"heading",false,ink("text"));
-        label(g,t("container.inventory"),w.playerTitle,"heading",false,ink("text"));
+        section(g,"qshop_requester.workspace.purchased",w.purchasedTitle);
+        section(g,"qshop_requester.workspace.supplies",w.suppliedTitle);
+        section(g,"container.inventory",w.playerTitle);
         // The geometry below is not a simulated inventory: vanilla menu
         // rendering and hit testing consume the very same mapped Slot.x/y.
         for(var slot:menu.slots)if(slot.isActive())
@@ -177,8 +206,11 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
     private void workspaceHeader(GuiGraphics g,int mx,int my){
         var w=workspace;
-        surface(g,"panel",w.header,0);
-        label(g,title,w.heading,"heading",false,ink("text"));
+        // The root backdrop already painted the header. Use its full real
+        // band and let the standard measured header reserve trailing tabs.
+        if(!RequesterPresentation.sectionHeader(g,title,w.header.x(),w.header.y(),w.header.w(),w.header.h(),1.0,
+                RequesterWorkspace.tuples(w.itemsTab,w.settingsTab)))
+            label(g,title,w.heading,"heading",false,ink("text"));
         for(int page=0;page<tabButtons.length;page++){
             var r=page==0?w.itemsTab:w.settingsTab;
             Button b=tabButtons[page];
@@ -194,9 +226,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
     private void workspaceSettings(GuiGraphics g,int mx,int my){
         var s=workspace.settings;int peer=workspace.peer;
-        surface(g,"panel",s.panel(),0);
         int primary=ink("text"),muted=ink("muted");
-        label(g,t("qshop_requester.workspace.ownership"),s.ownership(),"heading",false,primary);
+        section(g,"qshop_requester.workspace.ownership",s.ownership());
         drawAvatar(g,s.avatar().x(),s.avatar().y(),menu.owner());
         label(g,ownerLabel(),s.ownerName(),"body",false,primary);
         if(menu.owner()!=null){
@@ -204,7 +235,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             label(g,t(online?"qshop_requester.owner.online":"qshop_requester.owner.offline"),s.ownerStatus(),"description",false,online?ink("accent"):muted);
         }
         workspaceButton(g,s.claim(),t("qshop_requester.owner.claim"),mx,my,state!=null&&state.canClaim());
-        label(g,t("qshop_requester.target"),s.targetTitle(),"heading",false,primary);
+        section(g,"qshop_requester.target",s.targetTitle());
         var preview=state==null?null:state.preview();
         var p=s.preview();int line=Math.max(10,p.h()/3);
         if(preview!=null){
@@ -217,11 +248,11 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         if(status!=null)label(g,t(status),new RequesterWorkspace.Rect(p.x(),p.y()+2*line,p.w(),line),"description",false,muted);
         workspaceButton(g,s.choose(),t(pickerPending?"qshop_requester.target.opening":"qshop_requester.target.choose_trade"),mx,my,canPick());
         surface(g,s.vertical()?"divider_v":"divider_h",s.divider(),0);
-        label(g,t("qshop_requester.workspace.automation"),s.automation(),"heading",false,primary);
+        section(g,"qshop_requester.workspace.automation",s.automation());
         label(g,t("qshop_requester.setting.interval"),s.intervalLabel(),"body",false,muted);
-        surface(g,"input",s.input(),RequesterPresentation.state(s.input().inside(mx,my),false,canEdit(),intervalInput!=null&&intervalInput.isFocused()));
+        if(!themedInterval)surface(g,"input",s.input(),RequesterPresentation.state(s.input().inside(mx,my),false,canEdit(),intervalInput!=null&&intervalInput.isFocused()));
         workspaceButton(g,s.unit(),t(intervalUnit.labelKey()),mx,my,canEdit());
-        label(g,t("qshop_requester.workspace.notifications"),s.notifications(),"heading",false,primary);
+        section(g,"qshop_requester.workspace.notifications",s.notifications());
         boolean[] checks={menu.actionBar(),menu.chat(),menu.ownerOnlyOpen()};
         String[] captions={"qshop_requester.setting.action_bar","qshop_requester.setting.chat","qshop_requester.setting.owner_only_open"};
         for(int i=0;i<3;i++){
@@ -238,7 +269,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private final Button[] tabButtons = new Button[2];
     private Unit intervalUnit = Unit.SECONDS;
     private Integer submittedInterval;
-    private LayeredEditBox intervalInput;
+    private EditBox intervalInput;
     private RequesterNetwork.State state;
     private boolean intervalDirty;
     private boolean syncingInterval;
@@ -294,22 +325,68 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             tabButtons[page] = addWidget(Button.builder(tabLabel(page), button -> setTab(next))
                     .bounds(area.x(), area.y(), area.w(), area.h()).build());
         }
-        Bounds intervalFrame = intervalFrameBounds();
-        intervalInput = new LayeredEditBox(font, intervalFrame.x() + INTERVAL_INPUT_PAD_X, intervalFrame.y(),
-                intervalFrame.w() - 2 * INTERVAL_INPUT_PAD_X, intervalFrame.h(),
-                Component.translatable("qshop_requester.setting.interval_input"));
-        intervalInput.setMaxLength(18);
-        intervalInput.setFilter(value -> syncingInterval || intervalUnit.accepts(value));
-        intervalInput.setBordered(false);
-        intervalInput.setTextColor(WHITE);
-        intervalInput.setTextColorUneditable(0xFFB8B8B8);
-        intervalInput.setValue(interval);
-        intervalInput.setVisible(tab == 1);
-        intervalInput.setEditable(canEdit());
-        intervalInput.setResponder(ignored -> {
-            if (!syncingInterval && canEdit()) intervalDirty = true;
-        });
-        addRenderableWidget(intervalInput);
+        createIntervalField(interval,false,-1,-1);
+    }
+
+    private void createIntervalField(String value,boolean focused,int caret,int anchor){
+        Bounds frame=intervalFrameBounds();
+        boolean wantTheme=workspace!=null;
+        int cap=wantTheme?Math.max(1,RequesterPresentation.metric("body",15)):-1;
+        EditBox next=wantTheme?RequesterPresentation.inputField(font,frame.x(),frame.y(),frame.w(),frame.h(),
+                t("qshop_requester.setting.interval_input"),cap):null;
+        if(wantTheme && next==null){
+            bindingDisabled=true;
+            if(!returnToNative())return;
+            frame=intervalFrameBounds();
+            wantTheme=false;cap=-1;
+        }
+        if(next==null){
+            next=new LayeredEditBox(font,frame.x()+INTERVAL_INPUT_PAD_X,frame.y(),
+                    frame.w()-2*INTERVAL_INPUT_PAD_X,frame.h(),t("qshop_requester.setting.interval_input"));
+            next.setBordered(false);
+            next.setTextColor(WHITE);next.setTextColorUneditable(0xFFB8B8B8);
+        }
+        themedInterval=wantTheme;intervalCap=cap;
+        intervalInput=next;
+        next.setMaxLength(18);
+        next.setFilter(v->syncingInterval||intervalUnit.accepts(v));
+        syncingInterval=true;
+        try{next.setValue(value);}finally{syncingInterval=false;}
+        next.setVisible(tab==1);
+        next.setEditable(canEdit());
+        next.setResponder(ignored->{if(!syncingInterval&&canEdit())intervalDirty=true;});
+        addWidget(next); // true EditBox hit/caret/narration, no duplicate automatic render
+        if(caret>=0){
+            next.setCursorPosition(Math.min(caret,next.getValue().length()));
+            if(anchor>=0)next.setHighlightPos(Math.min(anchor,next.getValue().length()));
+        }
+        if(focused&&tab==1){setFocused(next);next.setFocused(true);}
+    }
+
+    private void syncIntervalField(){
+        if(intervalInput==null)return;
+        Bounds frame=intervalFrameBounds();
+        boolean theme=workspace!=null;
+        int cap=theme?Math.max(1,RequesterPresentation.metric("body",15)):-1;
+        if(theme!=themedInterval || (theme&&(cap!=intervalCap || frame.h()!=intervalInput.getHeight()))){
+            String value=intervalInput.getValue(),selected=intervalInput.getHighlighted();
+            int caret=intervalInput.getCursorPosition(),anchor=caret;
+            if(!selected.isEmpty()){
+                if(caret>=selected.length()&&value.regionMatches(caret-selected.length(),selected,0,selected.length()))anchor=caret-selected.length();
+                else if(caret+selected.length()<=value.length()&&value.regionMatches(caret,selected,0,selected.length()))anchor=caret+selected.length();
+            }
+            boolean focus=intervalInput.isFocused();
+            removeWidget(intervalInput);
+            createIntervalField(value,focus,caret,anchor);
+            if(unsafeSlots)return;
+            frame=intervalFrameBounds();
+        }
+        intervalInput.setVisible(tab==1);
+        int pad=themedInterval?0:INTERVAL_INPUT_PAD_X;
+        intervalInput.setX(frame.x()+pad);intervalInput.setY(frame.y());
+        int w=frame.w()-2*pad;
+        if(intervalInput.getWidth()!=w)intervalInput.setWidth(w);
+        if(intervalInput.getHeight()!=frame.h())intervalInput.setHeight(frame.h());
     }
 
     public void applyState(RequesterNetwork.State next) {
@@ -372,7 +449,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
         syncInputPosition();
         if(unsafeSlots)return;
-        if(workspace==null || !RequesterPresentation.draw(g,"backdrop",0,0,width,height,0))renderBackground(g);
+        rootBackground(g,()->renderBackground(g));
+        if(unsafeSlots)return;
         if (tab == 0) {
             super.render(g, mx, my, partial);
             flushAll(g);
@@ -398,7 +476,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         if (tab == 1 && intervalInput != null) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 400);
-            intervalInput.renderManual(g, mx, my, partial);
+            if(intervalInput instanceof LayeredEditBox legacy)legacy.renderManual(g,mx,my,partial);
+            else intervalInput.render(g,mx,my,partial);
             g.flush();
             g.pose().popPose();
         }
@@ -632,19 +711,12 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
 
     private void syncInputPosition() {
         if(!refreshWorkspace())return;
+        syncIntervalField();
+        if(unsafeSlots)return;
         for(int page=0;page<tabButtons.length;page++){
             Button button=tabButtons[page];if(button==null)continue;
             Bounds area=tabBounds(page);
             button.setX(area.x());button.setY(area.y());button.setWidth(area.w());button.setHeight(area.h());
-        }
-        if (intervalInput != null) {
-            intervalInput.setVisible(tab == 1);
-            Bounds frame = intervalFrameBounds();
-            intervalInput.setX(frame.x() + INTERVAL_INPUT_PAD_X);
-            intervalInput.setY(frame.y());
-            int inputW=frame.w()-2*INTERVAL_INPUT_PAD_X;
-            if(intervalInput.getWidth()!=inputW)intervalInput.setWidth(inputW);
-            if(intervalInput.getHeight()!=frame.h())intervalInput.setHeight(frame.h());
         }
     }
 
@@ -803,13 +875,13 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     @Override public void onClose() {
         if (!unsafeSlots && !suspendedForPicker) saveDraft();
         if(!restoreSlots())unsafeSlots=true;
-        workspace=null;
+        workspace=null;releaseGlass();
         super.onClose();
     }
 
     @Override public void removed() {
         if(!restoreSlots())unsafeSlots=true;
-        workspace=null;measuredW=-1;
+        workspace=null;measuredW=-1;releaseGlass();
         RequesterEmiCompat.setSettingsScreen(false);
         super.removed();
     }

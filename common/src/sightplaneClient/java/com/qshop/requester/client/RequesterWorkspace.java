@@ -14,15 +14,16 @@ final class RequesterWorkspace {
                     Rect targetTitle,Rect preview,Rect choose,Rect automation,Rect intervalLabel,Rect input,Rect unit,Rect notifications,
                     Rect[] toggles,Rect divider,boolean vertical) {}
     final Rect root,header,container,inventory,heading,itemsTab,settingsTab,purchasedTitle,suppliedTitle,playerTitle;
-    final Settings settings;
+    Settings settings;
     final int[] xy;
-    final int pad,peer,caption;
+    final int pad,peer,caption,outer,section,gutter,control,compact;
     final boolean stacked;
 
     private RequesterWorkspace(Rect root,Rect header,Rect container,Rect inventory,boolean stacked,
         int gx,int gy,int step,int px,int py,int hx,int hy,int pad,int peer,int caption,int outer,int section,int gutter,int control,int compact,int screenH) {
         this.root=root;this.header=header;this.container=container;this.inventory=inventory;
         this.stacked=stacked;this.pad=pad;this.peer=peer;this.caption=caption;
+        this.outer=outer;this.section=section;this.gutter=gutter;this.control=control;this.compact=compact;
         // The three top-header regions are present on every page, in that order.
         int tabW=Math.min(86,Math.max(44,(header.w-2*pad-peer*2)/4));
         int tabH=Math.max(14,header.h-2*pad);
@@ -38,13 +39,31 @@ final class RequesterWorkspace {
         for(int k=0;k<24;k++){int j=k%12;set(k,gx+(k/12)*step+(j%4)*18,gy+(j/4)*18);}
         for(int k=0;k<27;k++)set(k+24,px+(k%9)*18,py+(k/9)*18);
         for(int k=0;k<9;k++)set(k+51,hx+k*18,hy);
-        settings=makeSettings(root,header,pad,peer,caption,outer,section,gutter,control,screenH);
+        settings=makeSettings(root,header,pad,peer,caption,outer,section,gutter,control,0,screenH);
     }
     private void set(int i,int x,int y){xy[2*i]=x-root.x;xy[2*i+1]=y-root.y;}
     Rect nativeHit(int i){return new Rect(root.x+xy[2*i]-1,root.y+xy[2*i+1]-1,18,18);}
     Rect contentBounds(int page){return page==0?root:
             new Rect(root.x,root.y,root.w,Math.max(header.bottom(),settings.panel.bottom())-root.y);}
     int[] coordinates(){return xy.clone();}
+    boolean enhanceSettingsHeaders(int headingH,int screenH){
+        Settings revised=makeSettings(root,header,pad,peer,caption,outer,section,gutter,control,headingH,screenH);
+        if(revised==null && control>compact)
+            revised=makeSettings(root,header,pad,peer,caption,outer,section,gutter,compact,headingH,screenH);
+        if(revised==null && section>peer)
+            revised=makeSettings(root,header,pad,peer,caption,outer,peer,gutter,compact,headingH,screenH);
+        if(revised==null)return false; // keep accepted compact base, never move the slot plane
+        settings=revised;return true;
+    }
+    int[] glassRects(int page){
+        return page==0?tuples(header,container,inventory):tuples(header,settings.panel());
+    }
+    static int[] tuples(Rect... rects){
+        int[] a=new int[rects.length*4];
+        for(int i=0;i<rects.length;i++){Rect r=rects[i];a[i*4]=r.x;a[i*4+1]=r.y;a[i*4+2]=r.w;a[i*4+3]=r.h;}
+        return a;
+    }
+
     static RequesterWorkspace from(int[] a,int width,int height,int pad,int peer,int caption,int outer,int section,int gutter,int control,int compact) {
         if(a==null||a.length!=24||a[0]<0||a[0]>1)return null;
         for(int i=1;i<a.length;i++)if(a[i]<0||a[i]>8192)return null;
@@ -74,7 +93,7 @@ final class RequesterWorkspace {
         return w;
     }
     private static Rect rect(int[] a,int i){return new Rect(a[i],a[i+1],a[i+2],a[i+3]);}
-    private static Settings makeSettings(Rect root,Rect header,int pad,int gap,int caption,int outer,int section,int gutter,int control,int screenH) {
+    private static Settings makeSettings(Rect root,Rect header,int pad,int gap,int caption,int outer,int section,int gutter,int control,int headingH,int screenH) {
         int panelY=header.bottom()+gap;
         boolean side=root.w-2*pad-gutter>=300;
         int cw=side?(root.w-2*pad-gutter)/2:root.w-2*pad;
@@ -82,7 +101,8 @@ final class RequesterWorkspace {
         int left=root.x+pad, right=side?left+cw+gutter:left;
         int y=panelY+pad;
         int line=Math.max(9,caption-3), row=Math.max(control,line+gap), avatarSize=20;
-        Rect ownership=new Rect(left,y,cw,line);y+=line+gap;
+        int headH=Math.max(line,headingH);
+        Rect ownership=new Rect(left,y,cw,headH);y+=headH+gap;
         int ownerRow=Math.max(avatarSize,Math.max(row,2*line));
         Rect avatar=new Rect(left,y+(ownerRow-avatarSize)/2,avatarSize,avatarSize);
         int claimW=Math.min(64,Math.max(42,cw/3));
@@ -91,16 +111,16 @@ final class RequesterWorkspace {
         Rect ownerName=new Rect(avatar.right()+gap,textY,claim.x-gap-avatar.right()-gap,line);
         Rect ownerStatus=new Rect(ownerName.x,textY+line,ownerName.w,line);
         y+=ownerRow+section;
-        Rect targetTitle=new Rect(left,y,cw,line); y+=line+gap;
+        Rect targetTitle=new Rect(left,y,cw,headH); y+=headH+gap;
         Rect preview=new Rect(left,y,cw,Math.max(30,3*line));y=preview.bottom()+gap;
         Rect choose=new Rect(left,y,cw,row);y=choose.bottom();
         int automY=side?panelY+pad:y+section;
-        Rect automation=new Rect(right,automY,cw,line); automY+=line+gap;
+        Rect automation=new Rect(right,automY,cw,headH); automY+=headH+gap;
         Rect intervalLabel=new Rect(right,automY,cw,line); automY+=line+gap;
         int unitW=Math.max(56,cw/3);
         Rect input=new Rect(right,automY,cw-unitW-gap,row),unit=new Rect(input.right()+gap,automY,unitW,row);
         automY=input.bottom()+section;
-        Rect notifications=new Rect(right,automY,cw,line);automY=notifications.bottom()+gap;
+        Rect notifications=new Rect(right,automY,cw,headH);automY=notifications.bottom()+gap;
         Rect[] toggles=new Rect[3];
         for(int i=0;i<3;i++){toggles[i]=new Rect(right,automY,cw,row);automY+=row+gap;}
         int end=Math.max(y,automY-gap)+pad;

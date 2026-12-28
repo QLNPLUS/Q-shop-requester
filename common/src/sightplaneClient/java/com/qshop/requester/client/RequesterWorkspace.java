@@ -8,7 +8,6 @@ final class RequesterWorkspace {
         boolean inside(double mx,double my){return mx>=x&&mx<right()&&my>=y&&my<bottom();}
         boolean contains(Rect b){return b.w>0&&b.h>0&&b.x>=x&&b.y>=y&&b.right()<=right()&&b.bottom()<=bottom();}
         boolean intersects(Rect b){return x<b.right()&&right()>b.x&&y<b.bottom()&&bottom()>b.y;}
-        Rect inset(int p){return new Rect(x+p,y+p,w-2*p,h-2*p);}
     }
     interface Geometry {
         int[] panel(Rect frame,int p,int rail,int head,int after,int foot,int before);
@@ -29,22 +28,23 @@ final class RequesterWorkspace {
     Settings settings;
     final int[] xy;
     final int pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,railWidth,headingH,screenH,bodyCap;
-    final int claimText,unitText,tabText;
+    final int claimText,unitText,tabText,chooseText,toggleText,headingText,headingCap;
     final boolean stacked;
     final Geometry geometry;
 
     private RequesterWorkspace(Rect root,Rect header,Rect container,Rect inventory,boolean stacked,
-        int gx,int gy,int step,int px,int py,int hx,int hy,int pad,int peer,int caption,int stockReserve,int hairline,int outer,int section,int gutter,int control,int railWidth,int headingH,int screenH,int bodyCap,int claimText,int unitText,int tabText,Geometry geometry) {
+        int gx,int gy,int step,int px,int py,int hx,int hy,int pad,int peer,int caption,int stockReserve,int hairline,int outer,int section,int gutter,int control,int railWidth,int headingH,int screenH,int bodyCap,int claimText,int unitText,int tabText,int chooseText,int toggleText,int headingText,int headingCap,Geometry geometry) {
         this.root=root;this.header=header;this.container=container;this.inventory=inventory;
         this.stacked=stacked;this.pad=pad;this.peer=peer;this.caption=caption;
         this.stockReserve=stockReserve;this.hairline=hairline;
         this.outer=outer;this.section=section;this.gutter=gutter;this.control=control;
         this.bodyCap=bodyCap;this.claimText=claimText;this.unitText=unitText;this.tabText=tabText;
+        this.chooseText=chooseText;this.toggleText=toggleText;this.headingText=headingText;this.headingCap=headingCap;
         this.railWidth=railWidth;this.headingH=headingH;this.screenH=screenH;this.geometry=geometry;
         int[] plan=geometry.panel(header,pad,0,0,0,0,0);
         headerContent=validPanel(plan)?rect(plan,0):new Rect(0,0,0,0);
         int tabW=Math.max(1,tabText+2*peer);
-        int tabH=Math.min(control,headerContent.h-peer-hairline);
+        int tabH=control;
         int[] tabs=geometry.peers(new Rect(headerContent.x,headerContent.y,headerContent.w,tabH),2,peer,tabW,tabW,"END");
         itemsTab=tabs!=null&&tabs.length==8?rect(tabs,0):new Rect(0,0,0,0);
         settingsTab=tabs!=null&&tabs.length==8?rect(tabs,4):new Rect(0,0,0,0);
@@ -85,20 +85,20 @@ final class RequesterWorkspace {
         for(int i=0;i<rects.length;i++){Rect r=rects[i];a[i*4]=r.x;a[i*4+1]=r.y;a[i*4+2]=r.w;a[i*4+3]=r.h;}
         return a;
     }
-    static RequesterWorkspace from(int[] a,int width,int height,int pad,int peer,int caption,int stockReserve,int hairline,int outer,int section,int gutter,int control,int railWidth,int headingH,int bodyCap,int claimText,int unitText,int tabText,Geometry geo) {
+    static RequesterWorkspace from(int[] a,int width,int height,int pad,int peer,int caption,int stockReserve,int hairline,int outer,int section,int gutter,int control,int railWidth,int headingH,int bodyCap,int claimText,int unitText,int tabText,int chooseText,int toggleText,int headingText,int headingCap,Geometry geo) {
         if(a==null||a.length!=24||a[0]<0||a[0]>1||geo==null||pad<1||railWidth<1||railWidth>pad)return null;
         for(int i=1;i<a.length;i++)if(a[i]<0||a[i]>8192)return null;
         Rect root=rect(a,1),header=rect(a,5),storage=rect(a,9),player=rect(a,13);
         if(!new Rect(0,0,width,height).contains(root)||!root.contains(header)||!root.contains(storage)||!root.contains(player)||
                 header.intersects(storage)||header.intersects(player)||storage.intersects(player))return null;
         var w=new RequesterWorkspace(root,header,storage,player,a[0]==1,a[17],a[18],a[19],a[20],a[21],a[22],a[23],
-                pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,railWidth,headingH,height,bodyCap,claimText,unitText,tabText,geo);
+                pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,railWidth,headingH,height,bodyCap,claimText,unitText,tabText,chooseText,toggleText,headingText,headingCap,geo);
         if(w.settings==null&&root.y>outer){
             int[] shifted=a.clone();int dy=root.y-outer;
             for(int index:new int[]{2,6,10,14,18,21,23})shifted[index]-=dy;
-            return from(shifted,width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,railWidth,headingH,bodyCap,claimText,unitText,tabText,geo);
+            return from(shifted,width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,railWidth,headingH,bodyCap,claimText,unitText,tabText,chooseText,toggleText,headingText,headingCap,geo);
         }
-        if(w.settings==null||!header.contains(w.headerContent)||!w.headerContent.contains(w.heading)||!w.headerContent.contains(w.itemsTab)||!w.headerContent.contains(w.settingsTab)
+        if(w.settings==null||!header.contains(w.headerContent)||!w.headerContent.contains(w.heading)||!w.headerContent.contains(w.itemsTab)||!w.headerContent.contains(w.settingsTab)||w.headerContent.bottom()-w.settingsTab.bottom()<peer+hairline
                 ||!storage.contains(w.purchasedTitle)||!storage.contains(w.suppliedTitle)||!player.contains(w.playerTitle))return null;
         int[] storagePlan=geo.panel(storage,pad,0,0,0,0,0), playerPlan=geo.panel(player,pad,0,0,0,0,0);
         if(!validPanel(storagePlan)||!validPanel(playerPlan))return null;
@@ -125,6 +125,10 @@ final class RequesterWorkspace {
         // Native head/stack render sizes and the measured edit/action minima
         // constrain the shared flex solution; no per-page ratio widths.
         int minColumn=Math.max(avatarSize+claimW+2*peer+Math.max(1,bodyCap*3),unitW+peer+24);
+        // Full measured labels keep the shared cap. Prefer a stacked settings
+        // form to compressing its actual native controls or clipping static copy.
+        minColumn=Math.max(minColumn,Math.max(chooseText+2*peer,toggleText+bodyCap+peer));
+        minColumn=Math.max(minColumn,headingText+headingCap+peer);
         int contentW=root.w-2*pad;
         boolean side=contentW>=2*minColumn+gutter;
         int ownerH=Math.max(avatarSize,Math.max(row,2*line)),previewH=Math.max(16,3*line),headH=headingH;

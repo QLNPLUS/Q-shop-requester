@@ -23,7 +23,7 @@ record RequesterMerchantLayout(RequesterWorkspace.Rect panel,RequesterWorkspace.
     static int requiredHeight(int pad,int peer,int control,int head,int glyph){
         return 2*pad+head+peer+Math.max(control,Math.max(16,glyph)+2*peer)*6+peer*5+peer+control;
     }
-    static RequesterMerchantLayout fit(int x,int y,int w,int h,int pad,int peer,int control,int head,int glyph,int pageText,int footerText,RequesterWorkspace.Geometry geo){
+    static RequesterMerchantLayout fit(int x,int y,int w,int h,int pad,int peer,int control,int head,int glyph,int pageHeight,int pageText,int footerText,RequesterWorkspace.Geometry geo){
         var panel=new RequesterWorkspace.Rect(x,y,w,h);
         int[] plan=geo.panel(panel,pad,0,head,peer,control,peer);
         if(!RequesterWorkspace.validPanel(plan))return null;
@@ -39,7 +39,7 @@ record RequesterMerchantLayout(RequesterWorkspace.Rect panel,RequesterWorkspace.
         var rows=new RequesterWorkspace.Rect[6];
         for(int i=0;i<rows.length;i++)rows[i]=RequesterWorkspace.rect(receipt,3+i*4);
         int pageW=Math.max(1,pageText+2*peer);
-        int[] headingParts=geo.anchor(band,peer,new int[]{1,pageW},new int[]{1,pageW},new int[]{band.w(),pageW},new int[]{3,2},new int[]{0,Math.max(1,head-peer-1)});
+        int[] headingParts=geo.anchor(band,peer,new int[]{1,pageW},new int[]{1,pageW},new int[]{band.w(),pageW},new int[]{3,2},new int[]{0,pageHeight});
         if(headingParts==null||headingParts.length!=8)return null;
         var heading=RequesterWorkspace.rect(headingParts,0);var page=RequesterWorkspace.rect(headingParts,4);
         var divider=new RequesterWorkspace.Rect(band.x(),band.bottom()-1,band.w(),1);

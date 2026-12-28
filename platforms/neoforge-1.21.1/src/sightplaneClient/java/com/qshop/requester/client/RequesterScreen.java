@@ -73,7 +73,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         boolean enabled=!bindingDisabled && RequesterPresentation.enabled();
         double scale=Minecraft.getInstance().getWindow().getGuiScale();
         int[][] profiles=enabled?RequesterPresentation.densities(1,true):new int[0][];
-        int signature=java.util.Arrays.deepHashCode(profiles);
+        int[] physicalFont=enabled?RequesterPresentation.physicalFont():new int[0];
+        int[] roles=enabled?RequesterPresentation.fontRoles(1):new int[0];
+        int signature=31*(31*java.util.Arrays.deepHashCode(profiles)+java.util.Arrays.hashCode(physicalFont))+java.util.Arrays.hashCode(roles);
         boolean same=measuredW==width && measuredH==height && measuredScale==scale && measuredEnabled==enabled&&measuredDensity==signature;
         if(same && workspace!=null){
             if(RequesterPresentation.matches(slotBinding,menu.slots)){
@@ -90,20 +92,29 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             return false;
         }
         measuredW=width; measuredH=height; measuredScale=scale; measuredEnabled=enabled;measuredDensity=signature;settingsScrollDrag=false;
-        if(!enabled)return returnToNative();
+        if(!enabled||physicalFont.length!=9||roles.length!=9)return returnToNative();
         int claimText=RequesterPresentation.textWidth(t("qshop_requester.owner.claim"),"body",1),
             unitText=0,tabText=Math.max(RequesterPresentation.textWidth(tabLabel(0),"body",1),RequesterPresentation.textWidth(tabLabel(1),"body",1));
         for(Unit unit:Unit.values())unitText=Math.max(unitText,RequesterPresentation.textWidth(t(unit.labelKey()),"body",1));
+        int chooseText=0,toggleText=0,headingText=0;
+        for(String key:new String[]{"qshop_requester.target.choose_trade","qshop_requester.target.opening"})
+            chooseText=Math.max(chooseText,RequesterPresentation.textWidth(t(key),"body",1));
+        for(String key:new String[]{"qshop_requester.setting.action_bar","qshop_requester.setting.chat","qshop_requester.setting.owner_only_open"})
+            toggleText=Math.max(toggleText,RequesterPresentation.textWidth(t(key),"body",1));
+        for(String key:new String[]{"qshop_requester.workspace.ownership","qshop_requester.target","qshop_requester.workspace.automation","qshop_requester.workspace.notifications"})
+            headingText=Math.max(headingText,RequesterPresentation.textWidth(t(key),"heading",1));
         RequesterWorkspace next=null;
         for(int[] profile:profiles){
             if(profile==null||profile.length!=8)continue;
             int pad=profile[0],gutter=profile[1],section=profile[2],peer=profile[3],rail=profile[4],outer=profile[5];
-            int caption=RequesterPresentation.lineHeight(1),control=Math.max(font.lineHeight+4,RequesterPresentation.controlHeight(1)),
-                hairline=1,headingH=RequesterPresentation.headingCap(1)+peer+hairline;
-            if(caption<=0||control<=0||headingH<=peer+hairline)continue;
-            int stockReserve=headingH+peer,titleH=Math.max(headingH,control+peer+hairline)+2*pad;
+            if(profile[6]!=roles[1]||profile[7]!=roles[3])continue; // density never changes typography
+            int caption=roles[6],control=Math.max(font.lineHeight+4,roles[7]),hairline=1,
+                headingH=RequesterPresentation.formalHeaderHeight(1,0);
+            if(caption<=0||control<=0||headingH<=0)continue;
+            int stockReserve=headingH+peer,
+                titleH=Math.max(RequesterPresentation.formalHeaderHeight(1,control),control+peer+hairline)+2*pad;
             next=RequesterWorkspace.from(RequesterPresentation.workspace(width,height,titleH,stockReserve,pad,gutter,peer,outer),
-                width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,rail,headingH,profile[6],claimText,unitText,tabText,RequesterPresentation.GEOMETRY);
+                width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,rail,headingH,roles[1],claimText,unitText,tabText,chooseText,toggleText,headingText,roles[0],RequesterPresentation.GEOMETRY);
             if(next!=null)break;
         }
         if(next==null)return returnToNative();
@@ -357,7 +368,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private void createIntervalField(String value,boolean focused,int caret,int anchor){
         Bounds frame=intervalFrameBounds();
         boolean wantTheme=workspace!=null;
-        int cap=wantTheme?Math.max(1,RequesterPresentation.metric("body",15)):-1;
+        int cap=wantTheme?workspace.bodyCap:-1;
         EditBox next=wantTheme?RequesterPresentation.inputField(font,frame.x(),frame.y(),frame.w(),frame.h(),
                 t("qshop_requester.setting.interval_input"),cap):null;
         if(wantTheme && next==null){
@@ -393,7 +404,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         if(intervalInput==null)return;
         Bounds frame=intervalFrameBounds();
         boolean theme=workspace!=null;
-        int cap=theme?Math.max(1,RequesterPresentation.metric("body",15)):-1;
+        int cap=theme?workspace.bodyCap:-1;
         if(theme!=themedInterval || (theme&&(cap!=intervalCap || frame.h()!=intervalInput.getHeight()))){
             String value=intervalInput.getValue(),selected=intervalInput.getHighlighted();
             int caret=intervalInput.getCursorPosition(),anchor=caret;

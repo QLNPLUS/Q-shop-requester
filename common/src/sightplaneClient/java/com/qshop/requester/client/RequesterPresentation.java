@@ -22,9 +22,8 @@ final class RequesterPresentation {
         boolean draw(GuiGraphics g,String role,int x,int y,int w,int h,int state);
         boolean text(GuiGraphics g,Component caption,int x,int y,int w,int h,String role,boolean center,int color);
         int color(String role,int legacy);
-        int metric(String role,int fallback);
     }
-    private record Handles(MethodHandle active,MethodHandle surface,MethodHandle caption,MethodHandle ink,MethodHandle spacing) implements Port {
+    private record Handles(MethodHandle active,MethodHandle surface,MethodHandle caption,MethodHandle ink) implements Port {
         public boolean enabled() { try { return (boolean)active.invokeExact(); } catch(Throwable e){ return off(e); } }
         public boolean draw(GuiGraphics g,String role,int x,int y,int w,int h,int state) {
             try {return (boolean)surface.invokeExact(g,role,x,y,w,h,state);} catch(Throwable e){return off(e);}
@@ -32,7 +31,6 @@ final class RequesterPresentation {
         public boolean text(GuiGraphics g,Component label,int x,int y,int w,int h,String role,boolean centered,int argb) {
             try {return (boolean)caption.invokeExact(g,label,x,y,w,h,role,centered,argb);} catch(Throwable e){return off(e);}
         }
-        public int metric(String role,int fallback){try{return (int)spacing.invokeExact(role,fallback);}catch(Throwable e){off(e);return fallback;}}
         public int color(String role,int legacy) {
             try {return (int)ink.invokeExact(role,legacy);} catch(Throwable e){off(e);return legacy;}
         }
@@ -41,7 +39,7 @@ final class RequesterPresentation {
     // This API is resolved separately so a manual opt-out or a rendering
     // incompatibility can never prevent restoring real menu positions.
     private record NativeApi(MethodHandle workspace,MethodHandle capture,MethodHandle apply,
-                             MethodHandle matches,MethodHandle restore,MethodHandle glass,MethodHandle heading,MethodHandle inputField,MethodHandle close, MethodHandle density, MethodHandle controlHeight, MethodHandle headingCap, MethodHandle lineHeight, MethodHandle panel, MethodHandle rows, MethodHandle peers, MethodHandle anchored, MethodHandle fillPeers, MethodHandle textWidth, MethodHandle thumb, MethodHandle scrollOffset) {}
+                             MethodHandle matches,MethodHandle restore,MethodHandle glass,MethodHandle heading,MethodHandle inputField,MethodHandle close, MethodHandle density, MethodHandle physicalFont, MethodHandle projectedFont, MethodHandle formalHeader, MethodHandle panel, MethodHandle rows, MethodHandle peers, MethodHandle anchored, MethodHandle fillPeers, MethodHandle textWidth, MethodHandle thumb, MethodHandle scrollOffset) {}
     private static final NativeApi NATIVE=bindNative();
     private static NativeApi bindNative(){
         try {
@@ -59,9 +57,9 @@ final class RequesterPresentation {
                 l.findStatic(ui,"inputField",MethodType.methodType(EditBox.class,Font.class,int.class,int.class,int.class,int.class,Component.class,int.class)),
                 l.findStatic(ui,"closeScreen",MethodType.methodType(void.class)),
                 l.findStatic(ui,"densityCandidates",MethodType.methodType(int[][].class,double.class,boolean.class)),
-                l.findStatic(ui,"controlHeight",MethodType.methodType(int.class,double.class)),
-                l.findStatic(ui,"headingCap",MethodType.methodType(int.class,double.class)),
-                l.findStatic(ui,"descriptionLineHeight",MethodType.methodType(int.class,double.class)),
+                l.findStatic(ui,"fontRoleTokensPx",MethodType.methodType(int[].class)),
+                l.findStatic(ui,"fontRoleTokens",MethodType.methodType(int[].class,double.class)),
+                l.findStatic(ui,"formalHeaderHeight",MethodType.methodType(int.class,double.class,int.class)),
                 l.findStatic(ui,"panelPlan",MethodType.methodType(int[].class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class)),
                 l.findStatic(ui,"formRows",MethodType.methodType(int[].class,int.class,int.class,int.class,int.class,int.class,int[].class,int[].class)),
                 l.findStatic(ui,"equalPeers",MethodType.methodType(int[].class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,String.class)),
@@ -83,13 +81,18 @@ final class RequesterPresentation {
         if(NATIVE==null||!enabled())return new int[0][];
         try{int[][] p=(int[][])NATIVE.density.invokeExact(scale,reserve);return p==null?new int[0][]:p;}catch(Throwable e){off(e);return new int[0][];}
     }
-    private static int resolved(MethodHandle method,double scale){
-        if(NATIVE==null||!enabled())return 0;
-        try{return (int)method.invokeExact(scale);}catch(Throwable e){off(e);return 0;}
+    static int[] physicalFont(){
+        if(NATIVE==null||!enabled())return new int[0];
+        try{int[] f=(int[])NATIVE.physicalFont.invokeExact();return f==null?new int[0]:f;}catch(Throwable e){off(e);return new int[0];}
     }
-    static int controlHeight(double scale){return NATIVE==null?0:resolved(NATIVE.controlHeight,scale);}
-    static int headingCap(double scale){return NATIVE==null?0:resolved(NATIVE.headingCap,scale);}
-    static int lineHeight(double scale){return NATIVE==null?0:resolved(NATIVE.lineHeight,scale);}
+    static int[] fontRoles(double scale){
+        if(NATIVE==null||!enabled())return new int[0];
+        try{int[] f=(int[])NATIVE.projectedFont.invokeExact(scale);return f==null?new int[0]:f;}catch(Throwable e){off(e);return new int[0];}
+    }
+    static int formalHeaderHeight(double scale,int trailingHeight){
+        if(NATIVE==null||!enabled())return 0;
+        try{return (int)NATIVE.formalHeader.invokeExact(scale,trailingHeight);}catch(Throwable e){off(e);return 0;}
+    }
     static int textWidth(Component c,String role,double scale){
         if(NATIVE==null||!enabled())return 0;
         try{return (int)NATIVE.textWidth.invokeExact(c,role,scale);}catch(Throwable e){off(e);return 0;}
@@ -169,8 +172,7 @@ final class RequesterPresentation {
             return new Handles(l.findStatic(c,"enabled",MethodType.methodType(boolean.class)),
                 l.findStatic(c,"draw",MethodType.methodType(boolean.class,GuiGraphics.class,String.class,int.class,int.class,int.class,int.class,int.class)),
                 l.findStatic(c,"text",MethodType.methodType(boolean.class,GuiGraphics.class,Component.class,int.class,int.class,int.class,int.class,String.class,boolean.class,int.class)),
-                l.findStatic(c,"color",MethodType.methodType(int.class,String.class,int.class)),
-                l.findStatic(c,"metric",MethodType.methodType(int.class,String.class,int.class)));
+                l.findStatic(c,"color",MethodType.methodType(int.class,String.class,int.class)));
         } catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException | LinkageError e) {
             return null;
         }
@@ -187,7 +189,6 @@ final class RequesterPresentation {
     static boolean text(GuiGraphics g,Component text,int x,int y,int w,int h,String role,boolean center,int argb){
         var b=bridge;return NATIVE!=null && b!=null && b.text(g,text,x,y,w,h,role,center,argb);
     }
-    static int metric(String role,int fallback){var b=bridge;return NATIVE==null||b==null?fallback:b.metric(role,fallback);}
     static int color(String role,int fallback){var b=bridge;return NATIVE==null||b==null?fallback:b.color(role,fallback);}
     static int state(boolean hovered,boolean selected,boolean enabled,boolean focused){
         return (hovered?HOVER:0)|(selected?SELECTED:0)|(!enabled?DISABLED:0)|(focused?FOCUS:0);

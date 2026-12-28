@@ -3,6 +3,9 @@ package com.qshop.requester.client;
 import com.qshop.client.QShopScreen;
 import com.qshop.client.QShopScreenInput;
 import java.util.ArrayList;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 
 import com.qshop.api.QShopAddonApi.RequesterShop;
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,6 +35,19 @@ public final class RequesterMerchantScreen extends QShopScreen {
     private RequesterMerchantLayout merchant;
     private int rosterW=-1,rosterH=-1,rosterPad=-1,rosterPeer=-1,rosterControl=-1;
     private boolean rosterEnabled,glassDisabled,usedGlass,rosterReady;
+    private double frameScale=1.0;
+    // The old required QShop lacks the optional root-glass lifecycle. Resolve
+    // the protected base receipt once, not as a hard link on the old runtime.
+    private static final MethodHandle ROOT_GLASS=resolveRootGlass();
+    private static MethodHandle resolveRootGlass(){
+        try{return MethodHandles.lookup().findVirtual(QShopScreen.class,"qshopGlassPainted",MethodType.methodType(boolean.class));}
+        catch(ReflectiveOperationException|LinkageError unavailable){return null;}
+    }
+    private boolean rootGlassPainted(){
+        if(ROOT_GLASS==null)return false;
+        try{return (boolean)ROOT_GLASS.invoke(this);}
+        catch(Throwable failure){if(failure instanceof Error e && !(e instanceof LinkageError))throw e;return false;}
+    }
     private int page;
     private boolean finished;
 
@@ -59,7 +75,7 @@ public final class RequesterMerchantScreen extends QShopScreen {
     }
 
     private int rosterControl(){
-        if(glassDisabled||!RequesterPresentation.enabled())return 0;
+        if(glassDisabled||ROOT_GLASS==null||!RequesterPresentation.enabled())return 0;
         int pad=Math.max(3,RequesterPresentation.metric("contentPadding",6)),
             peer=Math.max(2,RequesterPresentation.metric("peerGap",3)),
             outer=Math.max(3,RequesterPresentation.metric("outerMargin",10));
@@ -81,6 +97,18 @@ public final class RequesterMerchantScreen extends QShopScreen {
         return RequesterMerchantLayout.fit(left(),(height-h)/2,WIDTH,h,
                 Math.max(3,RequesterPresentation.metric("contentPadding",6)),
                 Math.max(2,RequesterPresentation.metric("peerGap",3)),control);
+    }
+    protected void resolveContentGeometry(double scale){
+        if(Double.isFinite(scale)&&scale>0){
+            if(Math.abs(frameScale-scale)>0.00001&&merchant!=null)rosterReady=false;
+            frameScale=scale;
+        }
+        syncRoster();
+    }
+    protected int[] qshopGlassRects(){
+        // No optional glass for the native legacy fallback. New QShop paints
+        // this one real rectangle at root before any local-content matrix.
+        return merchant==null||ROOT_GLASS==null?new int[0]:RequesterWorkspace.tuples(merchant.panel());
     }
     private void syncRoster(){
         boolean active=RequesterPresentation.enabled();
@@ -156,23 +184,21 @@ public final class RequesterMerchantScreen extends QShopScreen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        // Minecraft 1.21 blurs the existing framebuffer in Screen.renderBackground.
-        // Flush the scene first, then draw roster content after blur and before the widgets.
-        g.flush();
-        super.renderBackground(g, mouseX, mouseY, partialTick);
-        g.flush();
-
+    protected void renderContent(GuiGraphics g,int mouseX,int mouseY,float partialTick){
         syncRoster();
-        if(merchant!=null){
-            if(paintRosterGlass(g)){renderRoster(g,mouseX,mouseY);rosterReady=true;}
-            else{
-                // Do not accept a click in the one transition frame under
-                // the old local scale if the shared backdrop is unavailable.
-                glassDisabled=true;releaseGlass();addButtons();
-            }
-            return;
-        }
+        if(merchant!=null){renderSharedRoster(g,mouseX,mouseY);return;}
+        // The original QShop / vanilla Screen path below owns legacy blur.
+        super.renderContent(g,mouseX,mouseY,partialTick);
+    }
+    @Override
+    public void renderBackground(GuiGraphics g,int mouseX,int mouseY,float partialTick){
+        syncRoster();
+        // Never ask vanilla to blur/dim the complete framebuffer when our
+        // new base has already composited the single true shared glass pane.
+        if(merchant!=null)return;
+        g.flush();
+        super.renderBackground(g,mouseX,mouseY,partialTick);
+        g.flush();
         releaseGlass();rosterReady=true;
         int x = left();
         int y = top();
@@ -205,61 +231,71 @@ public final class RequesterMerchantScreen extends QShopScreen {
         g.drawCenteredString(font, (page + 1) + "/" + pages(), x + 58, y + HEIGHT - 18, 0xffffff);
     }
 
-    private boolean paintRosterGlass(GuiGraphics g){
-        double scale=QShopScreenInput.renderScale();
-        if(!Double.isFinite(scale)||scale<=0)return false;
-        var r=merchant.panel();
-        int x=(int)Math.round(width/2.0+(r.x()-width/2.0)*scale);
-        int y=(int)Math.round(height/2.0+(r.y()-height/2.0)*scale);
-        int right=(int)Math.round(width/2.0+(r.right()-width/2.0)*scale);
-        int bottom=(int)Math.round(height/2.0+(r.bottom()-height/2.0)*scale);
-        if(right<=x||bottom<=y)return false;
-        // QShopScreen's local zoom already surrounds this method. Remove
-        // precisely that centered transform for the actual screen-space crop.
+    private void releaseGlass(){if(usedGlass){usedGlass=false;RequesterPresentation.closeScreen();}}
+    @Override public void removed(){releaseGlass();super.removed();}
+
+    private void renderSharedRoster(GuiGraphics g,int mx,int my){
+        if(rootGlassPainted()){
+            usedGlass=true;
+            if(renderRoster(g,mx,my)){rosterReady=true;return;}
+        }
+        // No click is accepted after a failed shared frame. The old screen
+        // is drawn and its native controls are restored on the next frame.
+        glassDisabled=true;releaseGlass();addButtons();
+    }
+    private RequesterWorkspace.Rect actual(RequesterWorkspace.Rect r){
+        return RequesterMerchantLayout.screenRect(r,width,height,frameScale);
+    }
+    private boolean renderRoster(GuiGraphics g,int mx,int my){
+        var m=merchant;
+        var band=actual(m.headerBand());var pageBand=actual(m.pageLabel());
+        if(band==null||pageBand==null||!Double.isFinite(frameScale)||frameScale<=0)return false;
+        int count=Math.min(ROWS,Math.max(0,shops.size()-page*ROWS));
+        int text=RequesterPresentation.color("text",0xffffffff),muted=RequesterPresentation.color("muted",0xffbdbdbd);
+        // The QShop base already applied its centered local zoom. All shared
+        // UI painter rects must be actual unscaled screen rects (their clips
+        // are framebuffer clips, not transformed logical widget rectangles).
         g.flush();var pose=g.pose();pose.pushPose();
         try{
             pose.translate(width/2.0,height/2.0,0);
-            pose.scale((float)(1/scale),(float)(1/scale),1);
+            pose.scale((float)(1/frameScale),(float)(1/frameScale),1);
             pose.translate(-width/2.0,-height/2.0,0);
-            usedGlass=true;
-            return RequesterPresentation.panelGlass(g,width,height,new int[]{x,y,right-x,bottom-y});
-        }finally{pose.popPose();}
-    }
-    private void releaseGlass(){if(usedGlass){usedGlass=false;RequesterPresentation.closeScreen();}}
-    @Override public void removed(){releaseGlass(); super.removed();}
-    private void renderRoster(GuiGraphics g,int mx,int my){
-        var m=merchant; // the real pane was already glass-composited at root
-        int text=RequesterPresentation.color("text",0xffffffff),muted=RequesterPresentation.color("muted",0xffbdbdbd);
-        double local=QShopScreenInput.renderScale();
-        if(!RequesterPresentation.panelHeader(g,title,m.heading().x(),m.heading().y(),m.panel().w()-2*m.pad(),m.heading().h(),local,
-                RequesterWorkspace.tuples(m.pageLabel())))
-            caption(g,title,m.heading(),"heading",false,text);
-        caption(g,Component.literal((page+1)+" / "+pages()),m.pageLabel(),"description",true,muted);
-        int count=Math.min(ROWS,Math.max(0,shops.size()-page*ROWS));
+            if(!RequesterPresentation.panelHeader(g,title,band.x(),band.y(),band.w(),band.h(),1.0,
+                    RequesterWorkspace.tuples(pageBand)))return false;
+            RequesterPresentation.text(g,Component.literal((page+1)+" / "+pages()),pageBand.x(),pageBand.y(),pageBand.w(),pageBand.h(),"description",true,muted);
+            for(int i=0;i<count;i++){
+                Button b=controls.get(i);var row=m.rows()[i];var shop=shops.get(page*ROWS+i);
+                boolean hot=row.inside(mx,my);int state=RequesterPresentation.state(hot,false,b.active,b.isFocused());
+                if(hot||b.isFocused())paint(g,"selection",row,state);
+                int inset=16+2*m.peer();
+                caption(g,Component.literal(shop.displayName()),new RequesterWorkspace.Rect(row.x()+inset,row.y(),row.w()-inset-17,row.h()),"body",false,text);
+                paint(g,"icon:chevron_right",new RequesterWorkspace.Rect(row.right()-14,row.y()+(row.h()-10)/2,10,10),state);
+            }
+            if(count==0)caption(g,Component.translatable("qshop.requester.picker.empty"),new RequesterWorkspace.Rect(m.panel().x()+m.pad(),m.rows()[1].y(),m.panel().w()-2*m.pad(),m.rows()[2].h()*2),"description",true,muted);
+            var footer=new RequesterWorkspace.Rect[]{m.prev(),m.next(),m.cancel()};
+            for(int i=0;i<3;i++){
+                Button b=controls.get(count+i);var r=footer[i];
+                int state=RequesterPresentation.state(r.inside(mx,my),false,b.active,b.isFocused());
+                paint(g,"button",r,state);
+                if(i<2)paint(g,i==0?"icon:chevron_left":"icon:chevron_right",new RequesterWorkspace.Rect(r.x()+(r.w()-12)/2,r.y()+(r.h()-12)/2,12,12),state);
+                else caption(g,b.getMessage(),r.inset(2),"body",true,b.active?text:muted);
+            }
+        }finally{try{g.flush();}finally{pose.popPose();}}
+        // Actual native item stacks still render with the original local zoom.
+        // Their identities/order and the native Button hit rectangles are untouched.
         for(int i=0;i<count;i++){
-            Button b=controls.get(i);var row=m.rows()[i];var shop=shops.get(page*ROWS+i);
-            boolean hot=row.inside(mx,my);int state=RequesterPresentation.state(hot,false,b.active,b.isFocused());
-            if(hot||b.isFocused())paint(g,"selection",row,state);
-            if(!shop.icon().isEmpty())g.renderItem(shop.icon(),row.x()+m.peer(),row.y()+(row.h()-16)/2);
-            int inset=16+2*m.peer();
-            caption(g,Component.literal(shop.displayName()),new RequesterWorkspace.Rect(row.x()+inset,row.y(),row.w()-inset-17,row.h()),"body",false,text);
-            paint(g,"icon:chevron_right",new RequesterWorkspace.Rect(row.right()-14,row.y()+(row.h()-10)/2,10,10),state);
+            var row=m.rows()[i];var icon=shops.get(page*ROWS+i).icon();
+            if(!icon.isEmpty())g.renderItem(icon,row.x()+m.peer(),row.y()+(row.h()-16)/2);
         }
-        if(count==0)caption(g,Component.translatable("qshop.requester.picker.empty"),new RequesterWorkspace.Rect(m.panel().x()+m.pad(),m.rows()[1].y(),m.panel().w()-2*m.pad(),m.rows()[2].h()*2),"description",true,muted);
-        var footer=new RequesterWorkspace.Rect[]{m.prev(),m.next(),m.cancel()};
-        for(int i=0;i<3;i++){
-            Button b=controls.get(count+i);var r=footer[i];
-            int state=RequesterPresentation.state(r.inside(mx,my),false,b.active,b.isFocused());
-            paint(g,"button",r,state);
-            if(i<2)paint(g,i==0?"icon:chevron_left":"icon:chevron_right",new RequesterWorkspace.Rect(r.x()+(r.w()-12)/2,r.y()+(r.h()-12)/2,12,12),state);
-            else caption(g,b.getMessage(),r.inset(2),"body",true,b.active?text:muted);
-        }
+        return RequesterPresentation.enabled();
     }
-    private void paint(GuiGraphics g,String role,RequesterWorkspace.Rect r,int flags){
-        RequesterPresentation.draw(g,role,r.x(),r.y(),r.w(),r.h(),flags);
+    private void paint(GuiGraphics g,String role,RequesterWorkspace.Rect logical,int flags){
+        var r=actual(logical);
+        if(r!=null)RequesterPresentation.draw(g,role,r.x(),r.y(),r.w(),r.h(),flags);
     }
-    private void caption(GuiGraphics g,Component label,RequesterWorkspace.Rect r,String role,boolean center,int color){
-        RequesterPresentation.text(g,label,r.x(),r.y(),r.w(),r.h(),role,center,color);
+    private void caption(GuiGraphics g,Component label,RequesterWorkspace.Rect logical,String role,boolean center,int color){
+        var r=actual(logical);
+        if(r!=null)RequesterPresentation.text(g,label,r.x(),r.y(),r.w(),r.h(),role,center,color);
     }
 
     @Override

@@ -5,6 +5,21 @@ package com.qshop.requester.client;
 record RequesterMerchantLayout(RequesterWorkspace.Rect panel,RequesterWorkspace.Rect heading,
     RequesterWorkspace.Rect pageLabel,RequesterWorkspace.Rect divider,RequesterWorkspace.Rect[] rows,
     RequesterWorkspace.Rect prev,RequesterWorkspace.Rect next,RequesterWorkspace.Rect cancel,int pad,int peer) {
+    RequesterWorkspace.Rect headerBand(){
+        return new RequesterWorkspace.Rect(heading.x(),heading.y(),panel.w()-2*pad,heading.h());
+    }
+    /** Same centered, individually rounded and clipped actual GUI edges as
+     * QShopScreen's root glass. Never scale the already projected rectangle. */
+    static RequesterWorkspace.Rect screenRect(RequesterWorkspace.Rect r,int width,int height,double scale){
+        if(r==null||width<1||height<1||!Double.isFinite(scale)||scale<=0)return null;
+        int x=edge(r.x(),width,scale),y=edge(r.y(),height,scale);
+        int right=edge(r.right(),width,scale),bottom=edge(r.bottom(),height,scale);
+        return right>x&&bottom>y?new RequesterWorkspace.Rect(x,y,right-x,bottom-y):null;
+    }
+    private static int edge(int value,int viewport,double scale){
+        double center=viewport/2.0;
+        return Math.max(0,Math.min(viewport,(int)Math.round(center+(value-center)*scale)));
+    }
     static int requiredHeight(int pad,int peer,int control){
         int row=Math.max(20,control),footer=Math.max(14,control),head=Math.max(18,control);
         return 2*pad+head+2*peer+row*6+Math.max(1,peer/2)*5+footer;

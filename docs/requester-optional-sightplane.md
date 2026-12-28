@@ -26,7 +26,7 @@ host nor the Config Mod is required. The library remains unnecessary on servers.
   every control in an exceptionally compact viewport.
 - The merchant roster selects the same real server-supplied shop records and
   order. One bordered panel, no per-row translucent panel, equal-width footer
-  controls, common glyphs, heading and separator. The roster grows in height to accommodate the same control tokens and reverts to the original modal if neither supported height fits. Native Buttons still own
+  controls, common glyphs, heading and separator. The picker provides its actual pane receipt to the QShop root glass lifecycle and does not call the native full-screen blur in the compatible path. The actual title, trailing page control and content rows are projected exactly once from the committed QShop zoom into screen coordinates before shared paint, including the one-pixel full-width rule. The real item icon and original native Button hit-testing remain in their original local matrix. The roster grows in height to accommodate the same control tokens and reverts to the original modal if neither supported height fits. Native Buttons still own
   their entire hit rectangles, scrolling, keyboard navigation, narration,
   previous/next/cancel and selection callbacks.
 
@@ -52,7 +52,7 @@ A Gradle check verifies that only one chosen screen class enters each target.
 
 ## Local verification
 
-Build checks include 42,485 workspace-receipt assertions from 21 real UI Lib
+Build checks include 44,945 workspace-receipt assertions from 21 real UI Lib
 geometry outputs (19 side by side, 2 stacked), including all 60 native slot
 hit bounds, both pages, settings control geometry, roster and invalid receipts.
 `python tools/verify-requester-presentation.py` checks fresh JVM optional API
@@ -60,5 +60,5 @@ fixtures: absent, old, UI1-only host, UI2-controls1 host lacking the newer glass
 runtime failure with restoration still available. The shared native-slot
 adapter was separately exercised with real mapped Forge/NeoForge Slot classes
 and against the production-reobfuscated Forge SRG coordinate field names.
-The additional shared-library measureBelow geometry smoke exercised 189 title bands including the roster and the real trailing tab controls, with deterministic width fixtures (not a rendered glyph measurement). Actual Minecraft graphical, multiplayer and transaction acceptance is the
+The additional shared-library measureBelow geometry smoke exercised 300 title bands including the roster and the real trailing tab controls, with deterministic width fixtures (not a rendered glyph measurement). Actual Minecraft graphical, multiplayer and transaction acceptance is the
 separate integrated QA gate, not inferred from these checks.

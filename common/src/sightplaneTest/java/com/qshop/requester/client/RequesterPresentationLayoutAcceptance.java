@@ -99,6 +99,34 @@ public final class RequesterPresentationLayoutAcceptance {
             check(m.prev().w()==m.next().w()&&m.next().w()==m.cancel().w(),"equal footer peers");
             check(m.heading().x()==m.rows()[0].x() && m.rows()[0].y()-m.heading().bottom()==peer,"roster title and rows share the same content inset/gap");
         }
+        // Reproduce the real fractional QShop local zoom at the QA resolution
+        // and smaller/greater zooms. A projected band must align with the
+        // *same actual content edges* as the projected panel/body.
+        final double[] zooms={0.7,0.85,1.0,1.1266,1.25,1.5};
+        for(int[] a:RECEIPTS){
+            int w=a[0],h=a[1],pad=a[2],peer=a[3],control=a[8];
+            int modalH=RequesterMerchantLayout.requiredHeight(pad,peer,control);
+            if(modalH>h || w<250)continue;
+            var m=RequesterMerchantLayout.fit((w-250)/2,(h-modalH)/2,250,modalH,pad,peer,control);
+            for(double local:zooms){
+                // A base zoom that clips a pane is not offered by QShop UI.
+                if(250*local>w||modalH*local>h)continue;
+                var pane=RequesterMerchantLayout.screenRect(m.panel(),w,h,local);
+                var band=RequesterMerchantLayout.screenRect(m.headerBand(),w,h,local);
+                var label=RequesterMerchantLayout.screenRect(m.pageLabel(),w,h,local);
+                check(pane!=null&&band!=null&&label!=null&&pane.contains(band)&&band.contains(label),"actual merchant title/page within the single root pane");
+                check(band.bottom()-label.bottom()>=1,"actual page label above physical rule");
+                for(int i=0;i<m.rows().length;i++){
+                    var row=RequesterMerchantLayout.screenRect(m.rows()[i],w,h,local);
+                    check(row!=null&&row.x()==band.x()&&row.right()==band.right(),"actual title rule spans row content under fractional zoom");
+                    check(!band.intersects(row),"actual header and selection hits disjoint");
+                    if(i>0)check(!row.intersects(RequesterMerchantLayout.screenRect(m.rows()[i-1],w,h,local)),"scaled native row hits remain disjoint");
+                }
+                int x=(int)Math.round(w/2.0+(m.headerBand().x()-w/2.0)*local);
+                int right=(int)Math.round(w/2.0+(m.headerBand().right()-w/2.0)*local);
+                check(band.x()==x&&band.right()==right,"actual crop is projected exactly once");
+            }
+        }
         check(stacked>0&&wide>0,"both layout modes exercised");
         check(standardHeaders==RECEIPTS.length,"all normally sized receipts fit standard heading bands");
         System.out.println("Requester workspace receipt acceptance passed: "+checks+" checks; "+wide+" side-by-side, "+stacked+" stacked, "+standardHeaders+" budgets with enhanced settings heading");

@@ -82,9 +82,11 @@ public final class RequesterMerchantScreen extends QShopScreen {
             int pad=profile[0],peer=profile[3],outer=profile[5],control=RequesterPresentation.controlHeight(frameScale);
             int head=RequesterPresentation.headingCap(frameScale)+peer+1;
             if(control<=0||head<=peer+1)continue;
-            int h=RequesterMerchantLayout.requiredHeight(pad,peer,control,head);
+            int glyph=profile[6],pageText=RequesterPresentation.textWidth(Component.literal(pages()+" / "+pages()),"description",frameScale),
+                footerText=RequesterPresentation.textWidth(Component.translatable("gui.cancel"),"body",frameScale);
+            int h=RequesterMerchantLayout.requiredHeight(pad,peer,control,head,glyph);
             if((WIDTH+2*outer)*frameScale>width||(h+2*outer)*frameScale>height)continue;
-            var plan=RequesterMerchantLayout.fit(left(),(height-h)/2,WIDTH,h,pad,peer,control,head,RequesterPresentation.GEOMETRY);
+            var plan=RequesterMerchantLayout.fit(left(),(height-h)/2,WIDTH,h,pad,peer,control,head,glyph,pageText,footerText,RequesterPresentation.GEOMETRY);
             if(plan!=null)return plan;
         }
         return null;
@@ -256,25 +258,24 @@ public final class RequesterMerchantScreen extends QShopScreen {
                 Button b=controls.get(i);var row=m.rows()[i];var shop=shops.get(page*ROWS+i);
                 boolean hot=row.inside(mx,my);int state=RequesterPresentation.state(hot,false,b.active,b.isFocused());
                 if(hot||b.isFocused())paint(g,"selection",row,state);
-                int inset=16+2*m.peer();
-                caption(g,Component.literal(shop.displayName()),new RequesterWorkspace.Rect(row.x()+inset,row.y(),row.w()-inset-17,row.h()),"body",false,text);
-                paint(g,"icon:chevron_right",new RequesterWorkspace.Rect(row.right()-14,row.y()+(row.h()-10)/2,10,10),state);
+                caption(g,Component.literal(shop.displayName()),m.rowLabels()[i],"body",false,text);
+                paint(g,"icon:chevron_right",m.rowArrows()[i],state);
             }
-            if(count==0)caption(g,Component.translatable("qshop.requester.picker.empty"),new RequesterWorkspace.Rect(m.panel().x()+m.pad(),m.rows()[1].y(),m.panel().w()-2*m.pad(),m.rows()[2].h()*2),"description",true,muted);
+            if(count==0)caption(g,Component.translatable("qshop.requester.picker.empty"),m.rows()[2],"description",true,muted);
             var footer=new RequesterWorkspace.Rect[]{m.prev(),m.next(),m.cancel()};
             for(int i=0;i<3;i++){
                 Button b=controls.get(count+i);var r=footer[i];
                 int state=RequesterPresentation.state(r.inside(mx,my),false,b.active,b.isFocused());
                 paint(g,"button",r,state);
-                if(i<2)paint(g,i==0?"icon:chevron_left":"icon:chevron_right",new RequesterWorkspace.Rect(r.x()+(r.w()-12)/2,r.y()+(r.h()-12)/2,12,12),state);
-                else caption(g,b.getMessage(),r.inset(2),"body",true,b.active?text:muted);
+                if(i<2)paint(g,i==0?"icon:chevron_left":"icon:chevron_right",i==0?m.prevIcon():m.nextIcon(),state);
+                else caption(g,b.getMessage(),r,"body",true,b.active?text:muted);
             }
         }finally{try{g.flush();}finally{pose.popPose();}}
         // Actual native item stacks still render with the original local zoom.
         // Their identities/order and the native Button hit rectangles are untouched.
         for(int i=0;i<count;i++){
             var row=m.rows()[i];var icon=shops.get(page*ROWS+i).icon();
-            if(!icon.isEmpty())g.renderItem(icon,row.x()+m.peer(),row.y()+(row.h()-16)/2);
+            if(!icon.isEmpty())g.renderItem(icon,m.mediaIcons()[i].x(),m.mediaIcons()[i].y());
         }
         return RequesterPresentation.enabled();
     }

@@ -41,7 +41,7 @@ final class RequesterPresentation {
     // This API is resolved separately so a manual opt-out or a rendering
     // incompatibility can never prevent restoring real menu positions.
     private record NativeApi(MethodHandle workspace,MethodHandle capture,MethodHandle apply,
-                             MethodHandle matches,MethodHandle restore,MethodHandle glass,MethodHandle heading,MethodHandle inputField,MethodHandle close, MethodHandle density, MethodHandle controlHeight, MethodHandle headingCap, MethodHandle lineHeight, MethodHandle panel, MethodHandle rows, MethodHandle peers, MethodHandle thumb, MethodHandle scrollOffset) {}
+                             MethodHandle matches,MethodHandle restore,MethodHandle glass,MethodHandle heading,MethodHandle inputField,MethodHandle close, MethodHandle density, MethodHandle controlHeight, MethodHandle headingCap, MethodHandle lineHeight, MethodHandle panel, MethodHandle rows, MethodHandle peers, MethodHandle anchored, MethodHandle fillPeers, MethodHandle textWidth, MethodHandle thumb, MethodHandle scrollOffset) {}
     private static final NativeApi NATIVE=bindNative();
     private static NativeApi bindNative(){
         try {
@@ -65,6 +65,9 @@ final class RequesterPresentation {
                 l.findStatic(ui,"panelPlan",MethodType.methodType(int[].class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class)),
                 l.findStatic(ui,"formRows",MethodType.methodType(int[].class,int.class,int.class,int.class,int.class,int.class,int[].class,int[].class)),
                 l.findStatic(ui,"equalPeers",MethodType.methodType(int[].class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,String.class)),
+                l.findStatic(ui,"anchoredRow",MethodType.methodType(int[].class,int.class,int.class,int.class,int.class,int.class,int[].class,int[].class,int[].class,int[].class,int[].class)),
+                l.findStatic(ui,"fillPeers",MethodType.methodType(int[].class,int.class,int.class,int.class,int.class,int.class,int.class,int.class)),
+                l.findStatic(ui,"textWidth",MethodType.methodType(int.class,Component.class,String.class,double.class)),
                 l.findStatic(ui,"scrollThumb",MethodType.methodType(int[].class,int.class,int.class,int.class,int.class,int.class,int.class,int.class)),
                 l.findStatic(ui,"scrollOffset",MethodType.methodType(int.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class,double.class,double.class)));
         } catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException | LinkageError e) {
@@ -87,6 +90,10 @@ final class RequesterPresentation {
     static int controlHeight(double scale){return NATIVE==null?0:resolved(NATIVE.controlHeight,scale);}
     static int headingCap(double scale){return NATIVE==null?0:resolved(NATIVE.headingCap,scale);}
     static int lineHeight(double scale){return NATIVE==null?0:resolved(NATIVE.lineHeight,scale);}
+    static int textWidth(Component c,String role,double scale){
+        if(NATIVE==null||!enabled())return 0;
+        try{return (int)NATIVE.textWidth.invokeExact(c,role,scale);}catch(Throwable e){off(e);return 0;}
+    }
     static final RequesterWorkspace.Geometry GEOMETRY=new RequesterWorkspace.Geometry(){
         public int[] panel(RequesterWorkspace.Rect r,int p,int rail,int head,int after,int foot,int before){
             if(NATIVE==null||!enabled())return null;
@@ -101,6 +108,16 @@ final class RequesterPresentation {
         public int[] peers(RequesterWorkspace.Rect r,int count,int gap,int minimum,int preferred,String align){
             if(NATIVE==null||!enabled())return null;
             try{return (int[])NATIVE.peers.invokeExact(r.x(),r.y(),r.w(),r.h(),count,gap,minimum,preferred,align);}
+            catch(Throwable e){off(e);return null;}
+        }
+        public int[] anchor(RequesterWorkspace.Rect r,int gap,int[] min,int[] pref,int[] max,int[] flags,int[] heights){
+            if(NATIVE==null||!enabled())return null;
+            try{return (int[])NATIVE.anchored.invokeExact(r.x(),r.y(),r.w(),r.h(),gap,min,pref,max,flags,heights);}
+            catch(Throwable e){off(e);return null;}
+        }
+        public int[] fill(RequesterWorkspace.Rect r,int count,int gap,int minimum){
+            if(NATIVE==null||!enabled())return null;
+            try{return (int[])NATIVE.fillPeers.invokeExact(r.x(),r.y(),r.w(),r.h(),count,gap,minimum);}
             catch(Throwable e){off(e);return null;}
         }
         public int[] thumb(RequesterWorkspace.Rect r,int visible,int content,int offset){

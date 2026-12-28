@@ -90,6 +90,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         }
         measuredW=width; measuredH=height; measuredScale=scale; measuredEnabled=enabled;measuredDensity=signature;settingsScrollDrag=false;
         if(!enabled)return returnToNative();
+        int claimText=RequesterPresentation.textWidth(t("qshop_requester.owner.claim"),"body",1),
+            unitText=0,tabText=Math.max(RequesterPresentation.textWidth(tabLabel(0),"body",1),RequesterPresentation.textWidth(tabLabel(1),"body",1));
+        for(Unit unit:Unit.values())unitText=Math.max(unitText,RequesterPresentation.textWidth(t(unit.labelKey()),"body",1));
         RequesterWorkspace next=null;
         for(int[] profile:profiles){
             if(profile==null||profile.length!=8)continue;
@@ -99,7 +102,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             if(caption<=0||control<=0||headingH<=peer+hairline)continue;
             int stockReserve=headingH+peer,titleH=Math.max(headingH,control+peer+hairline)+2*pad;
             next=RequesterWorkspace.from(RequesterPresentation.workspace(width,height,titleH,stockReserve,pad,gutter,peer,outer),
-                width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,rail,headingH,RequesterPresentation.GEOMETRY);
+                width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,rail,headingH,profile[6],claimText,unitText,tabText,RequesterPresentation.GEOMETRY);
             if(next!=null)break;
         }
         if(next==null)return returnToNative();
@@ -151,7 +154,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private Bounds box(RequesterWorkspace.Rect r){return new Bounds(r.x(),r.y(),r.w(),r.h());}
     private Bounds visibleBox(RequesterWorkspace.Rect r){return workspace.settings.visible(r)?box(r):new Bounds(0,0,0,0);}
     private Bounds claimBounds(){return workspace!=null?visibleBox(workspace.settings.claim()):bounds(header().claim());}
-    private Bounds ownerBounds(){return workspace!=null?box(workspace.settings.ownerName()):bounds(header().owner());}
+    private Bounds ownerBounds(){return workspace!=null?visibleBox(workspace.settings.ownerName()):bounds(header().owner());}
     private Bounds notificationBounds(RequesterLayoutDebug.Widget widget,int y){
         if(workspace!=null){
             int i=switch(widget){case ACTION_BAR_NOTIFICATION -> 0;case CHAT_NOTIFICATION -> 1;default -> 2;};
@@ -215,12 +218,12 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             if(b==null)continue;
             b.setX(r.x());b.setY(r.y());b.setWidth(r.w());b.setHeight(r.h());
             surface(g,"tab",r,RequesterPresentation.state(r.inside(mx,my),page==tab,true,b.isFocused()));
-            label(g,b.getMessage(),r.inset(1),"body",true,ink("text"));
+            label(g,b.getMessage(),r,"body",true,ink("text"));
         }
     }
     private void workspaceButton(GuiGraphics g,RequesterWorkspace.Rect r,Component text,int mx,int my,boolean enabled){
         surface(g,"button",r,RequesterPresentation.state(r.inside(mx,my),false,enabled,false));
-        label(g,text,r.inset(2),"body",true,ink(enabled?"text":"muted"));
+        label(g,text,r,"body",true,ink(enabled?"text":"muted"));
     }
     private void workspaceSettings(GuiGraphics g,int mx,int my){
         var s=workspace.settings;int peer=workspace.peer;
@@ -238,15 +241,14 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         workspaceButton(g,s.claim(),t("qshop_requester.owner.claim"),mx,my,state!=null&&state.canClaim());
         section(g,"qshop_requester.target",s.targetTitle());
         var preview=state==null?null:state.preview();
-        var p=s.preview();int line=Math.max(10,p.h()/3);
         if(preview!=null){
-            if(!preview.icon().isEmpty())g.renderItem(preview.icon(),p.x(),p.y()+1);
-            label(g,Component.literal(preview.offer()),new RequesterWorkspace.Rect(p.x()+20,p.y(),p.w()-20,line),"body",false,primary);
-            label(g,Component.literal(preview.shop()+" / "+preview.tab()),new RequesterWorkspace.Rect(p.x()+20,p.y()+line,p.w()-20,line),"description",false,muted);
-        } else label(g,t(state!=null&&state.hasSavedTarget()?"qshop_requester.target.hidden":"qshop_requester.target.none"),
-                new RequesterWorkspace.Rect(p.x(),p.y(),p.w(),line),"body",false,muted);
+            if(!preview.icon().isEmpty())g.renderItem(preview.icon(),s.previewIcon().x(),s.previewIcon().y());
+            label(g,Component.literal(preview.offer()),s.previewText()[0],"body",false,primary);
+            label(g,Component.literal(preview.shop()+" / "+preview.tab()),s.previewText()[1],"description",false,muted);
+        }else label(g,t(state!=null&&state.hasSavedTarget()?"qshop_requester.target.hidden":"qshop_requester.target.none"),
+                s.previewPlain()[0],"body",false,muted);
         String status=pickerStatusKey();
-        if(status!=null)label(g,t(status),new RequesterWorkspace.Rect(p.x(),p.y()+2*line,p.w(),line),"description",false,muted);
+        if(status!=null)label(g,t(status),preview==null?s.previewPlain()[2]:s.previewText()[2],"description",false,muted);
         workspaceButton(g,s.choose(),t(pickerPending?"qshop_requester.target.opening":"qshop_requester.target.choose_trade"),mx,my,canPick());
         surface(g,s.vertical()?"divider_v":"divider_h",s.divider(),0);
         section(g,"qshop_requester.workspace.automation",s.automation());
@@ -258,10 +260,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         String[] captions={"qshop_requester.setting.action_bar","qshop_requester.setting.chat","qshop_requester.setting.owner_only_open"};
         for(int i=0;i<3;i++){
             var r=s.toggles()[i];
-            int size=Math.min(r.h(),Math.max(12,2*r.h()/3)); int cy=r.y()+(r.h()-size)/2;
-            var check=new RequesterWorkspace.Rect(r.right()-size,cy,size,size);
-            surface(g,"checkbox",check,RequesterPresentation.state(r.inside(mx,my),checks[i],canEdit(),false));
-            label(g,t(captions[i]),new RequesterWorkspace.Rect(r.x(),r.y(),r.w()-size-peer,r.h()),"body",false,canEdit()?primary:muted);
+            surface(g,"checkbox",s.toggleChecks()[i],RequesterPresentation.state(r.inside(mx,my),checks[i],canEdit(),false));
+            label(g,t(captions[i]),s.toggleLabels()[i],"body",false,canEdit()?primary:muted);
         }
         g.flush();
         }finally{g.disableScissor();}

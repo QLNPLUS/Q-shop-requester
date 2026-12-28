@@ -33,7 +33,8 @@ public final class RequesterMerchantScreen extends QShopScreen {
     private final Runnable onCancel;
     private final List<Button> controls = new ArrayList<>();
     private RequesterMerchantLayout merchant;
-    private int rosterW=-1,rosterH=-1,rosterPad=-1,rosterPeer=-1,rosterControl=-1;
+    private int rosterW=-1,rosterH=-1,rosterDensity=-1;
+    private double rosterScale=-1;
     private boolean rosterEnabled,glassDisabled,usedGlass,rosterReady;
     private double frameScale=1.0;
     // The old required QShop lacks the optional root-glass lifecycle. Resolve
@@ -63,7 +64,7 @@ public final class RequesterMerchantScreen extends QShopScreen {
     }
 
     @Override protected int qshopContentWidth() { return WIDTH; }
-    @Override protected int qshopContentHeight() { int h=rosterHeight();return h>0?h:HEIGHT; }
+    @Override protected int qshopContentHeight() { return merchant!=null?merchant.panel().h():HEIGHT; }
 
     private int pages() { return Math.max(1, (shops.size() + ROWS - 1) / ROWS); }
     private int left() { return (width - WIDTH) / 2; }
@@ -74,29 +75,19 @@ public final class RequesterMerchantScreen extends QShopScreen {
         addButtons();
     }
 
-    private int rosterControl(){
-        if(glassDisabled||ROOT_GLASS==null||!RequesterPresentation.enabled())return 0;
-        int pad=Math.max(3,RequesterPresentation.metric("contentPadding",6)),
-            peer=Math.max(2,RequesterPresentation.metric("peerGap",3)),
-            outer=Math.max(3,RequesterPresentation.metric("outerMargin",10));
-        if(width<WIDTH+2*outer)return 0;
-        int min=Math.max(font==null?13:font.lineHeight+4,RequesterPresentation.metric("controlMinHeight",28)),
-            ideal=Math.max(min,RequesterPresentation.metric("controlHeight",36));
-        if(RequesterMerchantLayout.requiredHeight(pad,peer,ideal)+2*outer<=height)return ideal;
-        if(RequesterMerchantLayout.requiredHeight(pad,peer,min)+2*outer<=height)return min;
-        return 0;
-    }
-    private int rosterHeight(){
-        int control=rosterControl();if(control==0)return 0;
-        return RequesterMerchantLayout.requiredHeight(Math.max(3,RequesterPresentation.metric("contentPadding",6)),
-                Math.max(2,RequesterPresentation.metric("peerGap",3)),control);
-    }
     private RequesterMerchantLayout rosterPlan(){
-        int control=rosterControl(),h=rosterHeight();
-        if(control==0||h==0)return null;
-        return RequesterMerchantLayout.fit(left(),(height-h)/2,WIDTH,h,
-                Math.max(3,RequesterPresentation.metric("contentPadding",6)),
-                Math.max(2,RequesterPresentation.metric("peerGap",3)),control);
+        if(glassDisabled||ROOT_GLASS==null||!RequesterPresentation.enabled())return null;
+        for(int[] profile:RequesterPresentation.densities(frameScale,false)){
+            if(profile==null||profile.length!=8)continue;
+            int pad=profile[0],peer=profile[3],outer=profile[5],control=RequesterPresentation.controlHeight(frameScale);
+            int head=RequesterPresentation.headingCap(frameScale)+peer+1;
+            if(control<=0||head<=peer+1)continue;
+            int h=RequesterMerchantLayout.requiredHeight(pad,peer,control,head);
+            if((WIDTH+2*outer)*frameScale>width||(h+2*outer)*frameScale>height)continue;
+            var plan=RequesterMerchantLayout.fit(left(),(height-h)/2,WIDTH,h,pad,peer,control,head,RequesterPresentation.GEOMETRY);
+            if(plan!=null)return plan;
+        }
+        return null;
     }
     protected void resolveContentGeometry(double scale){
         if(Double.isFinite(scale)&&scale>0){
@@ -110,20 +101,18 @@ public final class RequesterMerchantScreen extends QShopScreen {
         // this one real rectangle at root before any local-content matrix.
         return merchant==null||ROOT_GLASS==null?new int[0]:RequesterWorkspace.tuples(merchant.panel());
     }
+    private int densitySignature(boolean active){
+        return active?java.util.Arrays.deepHashCode(RequesterPresentation.densities(frameScale,false)):0;
+    }
     private void syncRoster(){
         boolean active=RequesterPresentation.enabled();
-        int pad=active?RequesterPresentation.metric("contentPadding",6):0;
-        int peer=active?RequesterPresentation.metric("peerGap",3):0;
-        int control=rosterControl();
-        if(rosterW!=width||rosterH!=height||rosterEnabled!=active||rosterPad!=pad||rosterPeer!=peer||rosterControl!=control)
+        if(rosterW!=width||rosterH!=height||rosterEnabled!=active||rosterDensity!=densitySignature(active)||rosterScale!=frameScale)
             addButtons();
     }
     private void addButtons() {
         rosterReady=false;
         rosterW=width;rosterH=height;rosterEnabled=RequesterPresentation.enabled();
-        rosterPad=rosterEnabled?RequesterPresentation.metric("contentPadding",6):0;
-        rosterPeer=rosterEnabled?RequesterPresentation.metric("peerGap",3):0;
-        rosterControl=rosterControl();
+        rosterDensity=densitySignature(rosterEnabled);rosterScale=frameScale;
         merchant=rosterPlan();
         clearWidgets();
         controls.clear();

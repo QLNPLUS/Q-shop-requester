@@ -115,7 +115,14 @@ tasks.register('requesterPresentationLayoutCheck', JavaExec) {
     group = 'verification'
     description = 'Checks the wide and compact optional Requester UI against the common slot origin.'
     dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.output + sourceSets.main.output
+    // This optional proof consumes the actual matching UI Lib, never a cloned planner.
+    // A standalone addon build stays possible without installing the optional presentation.
+    def geometryCp = project.findProperty('sightplaneGeometryClasspath')
+    if (geometryCp != null) classpath = sourceSets.test.output + sourceSets.main.output + files(geometryCp.toString().split(java.util.regex.Pattern.quote(File.pathSeparator)))
+    else {
+        classpath = sourceSets.test.output + sourceSets.main.output
+        onlyIf('matching optional UI Lib geometry classpath supplied') { false }
+    }
     mainClass.set('com.qshop.requester.client.RequesterPresentationLayoutAcceptance')
 }
 tasks.named('check') { dependsOn tasks.named('requesterPresentationLayoutCheck') }

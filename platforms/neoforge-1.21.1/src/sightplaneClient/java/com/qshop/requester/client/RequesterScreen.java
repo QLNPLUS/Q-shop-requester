@@ -61,6 +61,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private int measuredW=-1,measuredH=-1;
     private double measuredScale=-1;
     private boolean measuredEnabled;
+    private int measuredDensity;
+    private boolean settingsScrollDrag;
+    private double settingsScrollGrab;
     private boolean unsafeSlots, bindingDisabled, usedGlass;
     private boolean themedInterval;
     private int intervalCap=-1;
@@ -69,7 +72,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         if(unsafeSlots)return false;
         boolean enabled=!bindingDisabled && RequesterPresentation.enabled();
         double scale=Minecraft.getInstance().getWindow().getGuiScale();
-        boolean same=measuredW==width && measuredH==height && measuredScale==scale && measuredEnabled==enabled;
+        int[][] profiles=enabled?RequesterPresentation.densities(1,true):new int[0][];
+        int signature=java.util.Arrays.deepHashCode(profiles);
+        boolean same=measuredW==width && measuredH==height && measuredScale==scale && measuredEnabled==enabled&&measuredDensity==signature;
         if(same && workspace!=null){
             if(RequesterPresentation.matches(slotBinding,menu.slots)){
                 useWorkspaceBounds();
@@ -84,36 +89,22 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             closeUnsafeWorkspace();
             return false;
         }
-        measuredW=width; measuredH=height; measuredScale=scale; measuredEnabled=enabled;
+        measuredW=width; measuredH=height; measuredScale=scale; measuredEnabled=enabled;measuredDensity=signature;settingsScrollDrag=false;
         if(!enabled)return returnToNative();
-        int pad=Math.max(3,RequesterPresentation.metric("contentPadding",6));
-        int peer=Math.max(2,RequesterPresentation.metric("peerGap",3));
-        int gutter=Math.max(6,RequesterPresentation.metric("paneGap",14));
-        int outer=Math.max(3,RequesterPresentation.metric("outerMargin",10));
-        int caption=Math.max(12,RequesterPresentation.metric("lineHeight",12));
-        int section=Math.max(peer,RequesterPresentation.metric("sectionGap",9));
-        int minControl=Math.max(font.lineHeight+4,RequesterPresentation.metric("controlMinHeight",28));
-        int control=Math.max(minControl,RequesterPresentation.metric("controlHeight",36));
-        int hairline=Math.max(1,RequesterPresentation.metric("hairline",1));
-        int headingH=RequesterPresentation.metric("heading",20)+peer+hairline;
-        int stockReserve=Math.max(caption,headingH+peer);
-        int titleH=Math.max(headingH,control+peer+hairline)+2*pad;
-        var next=RequesterWorkspace.from(RequesterPresentation.workspace(width,height,titleH,stockReserve,pad,gutter,peer,outer),
-                width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,minControl);
-        if(next==null && control>minControl){
-            titleH=Math.max(headingH,minControl+peer+hairline)+2*pad;
+        RequesterWorkspace next=null;
+        for(int[] profile:profiles){
+            if(profile==null||profile.length!=8)continue;
+            int pad=profile[0],gutter=profile[1],section=profile[2],peer=profile[3],rail=profile[4],outer=profile[5];
+            int caption=RequesterPresentation.lineHeight(1),control=Math.max(font.lineHeight+4,RequesterPresentation.controlHeight(1)),
+                hairline=1,headingH=RequesterPresentation.headingCap(1)+peer+hairline;
+            if(caption<=0||control<=0||headingH<=peer+hairline)continue;
+            int stockReserve=headingH+peer,titleH=Math.max(headingH,control+peer+hairline)+2*pad;
             next=RequesterWorkspace.from(RequesterPresentation.workspace(width,height,titleH,stockReserve,pad,gutter,peer,outer),
-                    width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,minControl,minControl);
+                width,height,pad,peer,caption,stockReserve,hairline,outer,section,gutter,control,rail,headingH,RequesterPresentation.GEOMETRY);
+            if(next!=null)break;
         }
-        if(next==null){
-            // Minimum viewport/incompatible workspace: no provisional slot geometry.
-            return returnToNative();
-        }
-        if(!next.enhanceSettingsHeaders(headingH,height)){
-            // If the standard section bands cannot safely fit, display the
-            // original screen rather than clip a title or an editable field.
-            return returnToNative();
-        }
+        if(next==null)return returnToNative();
+        if(workspace!=null)next.settingsScroll(workspace.settings.offset());
         if(slotBinding==null)slotBinding=RequesterPresentation.capture(menu.slots);
         if(slotBinding==null){
             bindingDisabled=true;
@@ -141,7 +132,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private boolean returnToNative(){
-        workspace=null;
+        workspace=null;settingsScrollDrag=false;
         releaseGlass();
         if(!restoreSlots()){closeUnsafeWorkspace();return false;}
         leftPos=(width-176)/2;topPos=(height-SETTINGS_PAGE_HEIGHT)/2;
@@ -159,12 +150,13 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private Bounds box(RequesterWorkspace.Rect r){return new Bounds(r.x(),r.y(),r.w(),r.h());}
-    private Bounds claimBounds(){return workspace!=null?box(workspace.settings.claim()):bounds(header().claim());}
+    private Bounds visibleBox(RequesterWorkspace.Rect r){return workspace.settings.visible(r)?box(r):new Bounds(0,0,0,0);}
+    private Bounds claimBounds(){return workspace!=null?visibleBox(workspace.settings.claim()):bounds(header().claim());}
     private Bounds ownerBounds(){return workspace!=null?box(workspace.settings.ownerName()):bounds(header().owner());}
     private Bounds notificationBounds(RequesterLayoutDebug.Widget widget,int y){
         if(workspace!=null){
             int i=switch(widget){case ACTION_BAR_NOTIFICATION -> 0;case CHAT_NOTIFICATION -> 1;default -> 2;};
-            return box(workspace.settings.toggles()[i]);
+            return visibleBox(workspace.settings.toggles()[i]);
         }
         return new Bounds(screenX(widget,CONTENT_INSET),screenY(widget,y),MAX_BUTTON_W,12);
     }
@@ -233,6 +225,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
     private void workspaceSettings(GuiGraphics g,int mx,int my){
         var s=workspace.settings;int peer=workspace.peer;
+        var v=s.viewport();
+        g.enableScissor(v.x(),v.y(),v.right(),v.bottom());
+        try {
         int primary=ink("text"),muted=ink("muted");
         section(g,"qshop_requester.workspace.ownership",s.ownership());
         drawAvatar(g,s.avatar().x(),s.avatar().y(),menu.owner());
@@ -269,6 +264,30 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             surface(g,"checkbox",check,RequesterPresentation.state(r.inside(mx,my),checks[i],canEdit(),false));
             label(g,t(captions[i]),new RequesterWorkspace.Rect(r.x(),r.y(),r.w()-size-peer,r.h()),"body",false,canEdit()?primary:muted);
         }
+        g.flush();
+        }finally{g.disableScissor();}
+        if(s.maximum()>0){
+            var rail=s.rail();var thumb=workspace.thumb();
+            surface(g,"track",rail,0);
+            if(thumb.w()>0&&thumb.h()>0)surface(g,"thumb",thumb,settingsScrollDrag?RequesterPresentation.HOVER:0);
+        }
+    }
+    private boolean intervalVisible(){
+        return tab==1&&(workspace==null||workspace.settings.visible(workspace.settings.input()));
+    }
+    private void setSettingsScroll(int offset){
+        if(workspace==null)return;
+        workspace.settingsScroll(offset);
+        syncIntervalField();
+    }
+    private boolean scrollClick(double mx,double my){
+        if(workspace==null||tab!=1||workspace.settings.maximum()==0||!workspace.settings.rail().inside(mx,my))return false;
+        var thumb=workspace.thumb();
+        if(thumb.w()<=0||thumb.h()<=0)return false;
+        settingsScrollDrag=true;
+        settingsScrollGrab=thumb.inside(mx,my)?my-thumb.y():thumb.h()/2.0;
+        setSettingsScroll(workspace.scrollFromThumb(my,settingsScrollGrab));
+        return true;
     }
 
 
@@ -359,7 +378,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         next.setFilter(v->syncingInterval||intervalUnit.accepts(v));
         syncingInterval=true;
         try{next.setValue(value);}finally{syncingInterval=false;}
-        next.setVisible(tab==1);
+        next.setVisible(intervalVisible());
         next.setEditable(canEdit());
         next.setResponder(ignored->{if(!syncingInterval&&canEdit())intervalDirty=true;});
         addWidget(next); // true EditBox hit/caret/narration, no duplicate automatic render
@@ -367,7 +386,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             next.setCursorPosition(Math.min(caret,next.getValue().length()));
             if(anchor>=0)next.setHighlightPos(Math.min(anchor,next.getValue().length()));
         }
-        if(focused&&tab==1){setFocused(next);next.setFocused(true);}
+        if(focused&&intervalVisible()){setFocused(next);next.setFocused(true);}
     }
 
     private void syncIntervalField(){
@@ -388,7 +407,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             if(unsafeSlots)return;
             frame=intervalFrameBounds();
         }
-        intervalInput.setVisible(tab==1);
+        intervalInput.setVisible(intervalVisible());
+        if(!intervalVisible()&&intervalInput.isFocused()){intervalInput.setFocused(false);setFocused(null);}
         int pad=themedInterval?0:INTERVAL_INPUT_PAD_X;
         intervalInput.setX(frame.x()+pad);intervalInput.setY(frame.y());
         int w=frame.w()-2*pad;
@@ -483,7 +503,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         renderNavigation(g, mx, my);
         g.pose().popPose();
 
-        if (tab == 1 && intervalInput != null) {
+        if (intervalVisible() && intervalInput != null) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 400);
             if(intervalInput instanceof LayeredEditBox legacy)legacy.renderManual(g,mx,my,partial);
@@ -548,7 +568,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private Bounds targetBounds() {
-        if(workspace!=null)return box(workspace.settings.choose());
+        if(workspace!=null)return visibleBox(workspace.settings.choose());
         return new Bounds(screenX(RequesterLayoutDebug.Widget.TARGET_BUTTON, CONTENT_INSET),
                 screenY(RequesterLayoutDebug.Widget.TARGET_BUTTON, CHOOSER_Y), MAX_BUTTON_W, BUTTON_H);
     }
@@ -560,7 +580,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private Bounds unitBounds() {
-        if(workspace!=null)return box(workspace.settings.unit());
+        if(workspace!=null)return visibleBox(workspace.settings.unit());
         int w = buttonWidth(Component.translatable(intervalUnit.labelKey()), 30, 60);
         return new Bounds(screenX(RequesterLayoutDebug.Widget.INTERVAL_UNIT, imageWidth - CONTENT_INSET - w),
                 screenY(RequesterLayoutDebug.Widget.INTERVAL_UNIT, INTERVAL_UNIT_Y), w, BUTTON_H);
@@ -733,13 +753,13 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     private void setTab(int next) {
         if (next == tab || (workspace!=null && isQuickCrafting)) return;
         if (tab == 1) saveDraft();
-        tab = next;
+        tab = next;settingsScrollDrag=false;
         if(workspace!=null)hoveredSlot=null;
         imageHeight = pageHeight();
         syncInputPosition();
         RequesterEmiCompat.setSettingsScreen(next == 1);
         if (intervalInput != null) {
-            intervalInput.setVisible(next == 1);
+            intervalInput.setVisible(intervalVisible());
             if (next == 0) intervalInput.setFocused(false);
         }
         RequesterLayoutDebug.ensureSelected(next);
@@ -770,6 +790,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         }
         if (button != 0) return tab == 0 ? super.mouseClicked(mx, my, button) : true;
         if (tab == 1) {
+            if(scrollClick(mx,my))return true;
+            if(workspace!=null&&!workspace.settings.viewport().inside(mx,my))return true;
             if (claimBounds().contains(mx, my)) {
                 if (state != null && state.canClaim()) RequesterNetwork.sendClaimOwner(menu);
                 return true;
@@ -795,7 +817,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
                 sendSettings(menu.actionBar(), menu.chat(), !menu.ownerOnlyOpen());
                 return true;
             }
-            if (intervalInput != null && intervalInput.mouseClicked(mx, my, button)) setFocused(intervalInput);
+            if (intervalVisible() && intervalInput != null && intervalInput.mouseClicked(mx, my, button)) setFocused(intervalInput);
             return true;
         }
         return super.mouseClicked(mx, my, button);
@@ -856,15 +878,20 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
 
     @Override public boolean mouseScrolled(double mx, double my, double deltaX, double deltaY) {
         syncInputPosition();if(unsafeSlots)return true;
+        if(tab==1&&workspace!=null&&workspace.settings.panel().inside(mx,my)&&deltaY!=0)
+            setSettingsScroll(workspace.settings.offset()-(int)Math.copySign(Math.max(1,Math.round(Math.abs(deltaY)*Math.max(1,workspace.caption*2))),deltaY));
         return tab == 1 || super.mouseScrolled(mx, my, deltaX, deltaY);
     }
 
     @Override public boolean mouseDragged(double mx,double my,int button,double dx,double dy){
         syncInputPosition();
-        return unsafeSlots||(workspace!=null&&tab==1)||super.mouseDragged(mx,my,button,dx,dy);
+        if(unsafeSlots)return true;
+        if(workspace!=null&&tab==1&&settingsScrollDrag&&button==0){setSettingsScroll(workspace.scrollFromThumb(my,settingsScrollGrab));return true;}
+        return (workspace!=null&&tab==1)||super.mouseDragged(mx,my,button,dx,dy);
     }
     @Override public boolean mouseReleased(double mx,double my,int button){
         syncInputPosition();
+        settingsScrollDrag=false;
         return unsafeSlots||(workspace!=null&&tab==1)||super.mouseReleased(mx,my,button);
     }
     @Override public void mouseMoved(double mx, double my) {

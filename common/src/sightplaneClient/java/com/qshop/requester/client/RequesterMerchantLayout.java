@@ -20,29 +20,33 @@ record RequesterMerchantLayout(RequesterWorkspace.Rect panel,RequesterWorkspace.
         double center=viewport/2.0;
         return Math.max(0,Math.min(viewport,(int)Math.round(center+(value-center)*scale)));
     }
-    static int requiredHeight(int pad,int peer,int control){
-        int row=Math.max(20,control),footer=Math.max(14,control),head=Math.max(18,control);
-        return 2*pad+head+2*peer+row*6+Math.max(1,peer/2)*5+footer;
+    static int requiredHeight(int pad,int peer,int control,int head){
+        return 2*pad+head+peer+Math.max(20,control)*6+peer*5+peer+control;
     }
-    static RequesterMerchantLayout fit(int x,int y,int w,int h,int pad,int peer,int control){
-        int innerW=w-2*pad,headH=Math.max(18,control),footerH=Math.max(14,control);
-        int footerY=y+h-pad-footerH, rowTop=y+pad+headH+peer;
-        int rowGap=Math.max(1,peer/2);
-        int pitch=(footerY-peer-rowTop+rowGap)/6;
-        int rowH=pitch-rowGap;
-        if(innerW<180||rowH<Math.max(20,control))return null;
-        int peerW=(innerW-2*peer)/3;
-        if(peerW<35)return null;
+    static RequesterMerchantLayout fit(int x,int y,int w,int h,int pad,int peer,int control,int head,RequesterWorkspace.Geometry geo){
         var panel=new RequesterWorkspace.Rect(x,y,w,h);
-        var heading=new RequesterWorkspace.Rect(x+pad,y+pad,innerW-54,headH);
-        var page=new RequesterWorkspace.Rect(x+w-pad-50,y+pad,50,Math.max(1,headH-peer-1));
-        var divider=new RequesterWorkspace.Rect(x+pad,rowTop-peer,innerW,1);
+        int[] plan=geo.panel(panel,pad,0,head,peer,control,peer);
+        if(!RequesterWorkspace.validPanel(plan))return null;
+        var content=RequesterWorkspace.rect(plan,0);
+        var band=RequesterWorkspace.rect(plan,4);
+        var body=RequesterWorkspace.rect(plan,8);
+        var footer=RequesterWorkspace.rect(plan,12);
+        if(content.w()<180||footer.w()<105||body.h()<Math.max(20,control)*6+peer*5)return null;
+        int rowH=Math.max(20,control);
+        int[] rowsH={rowH,rowH,rowH,rowH,rowH,rowH},gaps={0,peer,peer,peer,peer,peer};
+        int[] receipt=geo.rows(body,0,rowsH,gaps);
+        if(receipt==null||receipt.length!=27||receipt[1]!=0||receipt[2]!=0)return null;
         var rows=new RequesterWorkspace.Rect[6];
-        for(int i=0;i<rows.length;i++)rows[i]=new RequesterWorkspace.Rect(x+pad,rowTop+i*pitch,innerW,rowH);
-        int start=x+pad+(innerW-3*peerW-2*peer)/2;
-        var prev=new RequesterWorkspace.Rect(start,footerY,peerW,footerH);
-        var next=new RequesterWorkspace.Rect(prev.right()+peer,footerY,peerW,footerH);
-        var cancel=new RequesterWorkspace.Rect(next.right()+peer,footerY,peerW,footerH);
+        for(int i=0;i<rows.length;i++)rows[i]=RequesterWorkspace.rect(receipt,3+i*4);
+        int pageW=Math.min(50,content.w()/3);
+        var heading=new RequesterWorkspace.Rect(band.x(),band.y(),band.w()-pageW-peer,band.h());
+        var page=new RequesterWorkspace.Rect(band.right()-pageW,band.y(),pageW,Math.max(1,head-peer-1));
+        var divider=new RequesterWorkspace.Rect(band.x(),band.bottom()-1,band.w(),1);
+        int[] buttons=geo.peers(footer,3,peer,35,footer.w(),"CENTER");
+        if(buttons==null||buttons.length!=12)return null;
+        var prev=RequesterWorkspace.rect(buttons,0);
+        var next=RequesterWorkspace.rect(buttons,4);
+        var cancel=RequesterWorkspace.rect(buttons,8);
         return new RequesterMerchantLayout(panel,heading,page,divider,rows,prev,next,cancel,pad,peer);
     }
 }

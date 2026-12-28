@@ -54,6 +54,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         boolean contains(double mx, double my) { return inside(mx, my, x, y, w, h); }
     }
 
+    private RequesterFormPlan form;
+    private int formW=-1, formH=-1;
+    private double formScale=-1;
     private int tab;
     private final Button[] tabButtons = new Button[2];
     private Unit intervalUnit = Unit.SECONDS;
@@ -103,6 +106,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         super.init();
         // Keep the page origin and tab strip stable even though the inventory and settings skins differ in height.
         topPos = (height - SETTINGS_PAGE_HEIGHT) / 2;
+        refreshPresentation();
         RequesterEmiCompat.setSettingsScreen(tab == 1);
         RequesterLayoutDebug.beginScreen();
         for (int page = 0; page < tabButtons.length; page++) {
@@ -169,12 +173,19 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         // middle area in code. Only draw it on the items tab so it never peeks
         // behind the opaque settings background.
         if (tab == 0) {
-            RequesterTextures.background(g, leftPos, topPos);
+            if (!RequesterTheme.items(g,leftPos,topPos,menu.slots)) RequesterTextures.background(g, leftPos, topPos);
         }
     }
 
     @Override protected void renderLabels(GuiGraphics g, int mx, int my) {
         if (tab != 0) return;
+        if (form != null) {
+            int ink=RequesterPresentation.color("text",WHITE);
+            RequesterPresentation.text(g,Component.translatable("qshop_requester.purchase"),layoutX(RequesterLayoutDebug.Widget.ITEM_PURCHASE_TITLE,8),layoutY(RequesterLayoutDebug.Widget.ITEM_PURCHASE_TITLE,3),72,13,"heading",false,ink);
+            RequesterPresentation.text(g,Component.translatable("qshop_requester.supply"),layoutX(RequesterLayoutDebug.Widget.ITEM_SUPPLY_TITLE,98),layoutY(RequesterLayoutDebug.Widget.ITEM_SUPPLY_TITLE,3),72,13,"heading",false,ink);
+            RequesterPresentation.text(g,Component.translatable("container.inventory"),layoutX(RequesterLayoutDebug.Widget.ITEM_INVENTORY,8),layoutY(RequesterLayoutDebug.Widget.ITEM_INVENTORY,70),160,13,"heading",false,ink);
+            return;
+        }
         g.drawString(font, Component.translatable("qshop_requester.purchase"),
                 layoutX(RequesterLayoutDebug.Widget.ITEM_PURCHASE_TITLE, 8),
                 layoutY(RequesterLayoutDebug.Widget.ITEM_PURCHASE_TITLE, 6), DARK, false);
@@ -187,7 +198,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float partial) {
-        g.fill(0, 0, width, height, 0x66000000);
+        if (!RequesterPresentation.draw(g,"backdrop",0,0,width,height,0)) g.fill(0, 0, width, height, 0x66000000);
         renderBg(g, partial, mx, my);
     }
 
@@ -205,7 +216,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         g.pose().translate(0, 0, 300);
         if (tab == 1) {
             // The opaque settings page hides the unrendered container grid.
-            RequesterTextures.ownerBackground(g, leftPos, topPos, imageHeight);
+            if (!RequesterTheme.settings(g,leftPos,topPos,form)) RequesterTextures.ownerBackground(g, leftPos, topPos, imageHeight);
             flushAll(g);
             renderSettings(g, mx, my);
         }
@@ -237,6 +248,11 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
             button.setX(area.x());
             button.setY(area.y());
             boolean selected = page == tab;
+            if(RequesterPresentation.draw(g,"tab",area.x(),area.y(),area.w(),area.h(),
+                    RequesterPresentation.state(area.contains(mx,my),selected,true,button.isFocused()))){
+                RequesterPresentation.text(g,button.getMessage(),area.x()+2,area.y(),area.w()-4,area.h(),"body",true,RequesterPresentation.color("text",WHITE));
+                continue;
+            }
             RequesterTextures.navigationTab(g, area.x(), area.y(), area.w(), area.h(), selected,
                     area.contains(mx, my) || button.isFocused());
             String label = clipText(button.getMessage().getString(), area.w() - 8);
@@ -259,13 +275,13 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
 
     private RequesterHeaderLayout header() {
         int w = buttonWidth(Component.translatable("qshop_requester.owner.claim"), 28, 62);
-        return RequesterHeaderLayout.place(leftPos, topPos, w, font.lineHeight,
-                layoutX(RequesterLayoutDebug.Widget.OWNER_AVATAR, 0),
-                layoutY(RequesterLayoutDebug.Widget.OWNER_AVATAR, 0),
-                layoutX(RequesterLayoutDebug.Widget.OWNER_INFO, 0),
-                layoutY(RequesterLayoutDebug.Widget.OWNER_INFO, 0),
-                layoutX(RequesterLayoutDebug.Widget.OWNER_BUTTON, 0),
-                layoutY(RequesterLayoutDebug.Widget.OWNER_BUTTON, 0));
+        return RequesterHeaderLayout.place(leftPos + (form==null?0:form.ownerX()), topPos, w, font.lineHeight,
+                RequesterLayoutDebug.x(RequesterLayoutDebug.Widget.OWNER_AVATAR, 0),
+                RequesterLayoutDebug.y(RequesterLayoutDebug.Widget.OWNER_AVATAR, 0),
+                RequesterLayoutDebug.x(RequesterLayoutDebug.Widget.OWNER_INFO, 0),
+                RequesterLayoutDebug.y(RequesterLayoutDebug.Widget.OWNER_INFO, 0),
+                RequesterLayoutDebug.x(RequesterLayoutDebug.Widget.OWNER_BUTTON, 0),
+                RequesterLayoutDebug.y(RequesterLayoutDebug.Widget.OWNER_BUTTON, 0));
     }
 
     private static Bounds bounds(RequesterHeaderLayout.Box box) {
@@ -299,13 +315,15 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         drawAvatar(g, header.avatar().x(), header.avatar().y(), menu.owner());
         Bounds claim = bounds(header.claim());
         Bounds owner = bounds(header.owner());
-        g.drawString(font, clipText(ownerLabel().getString(), owner.w()), owner.x(), owner.y(), BODY_TEXT, false);
+        if(!RequesterPresentation.text(g,ownerLabel(),owner.x(),owner.y(),owner.w(),11,"body",false,RequesterPresentation.color("text",WHITE)))
+            g.drawString(font, clipText(ownerLabel().getString(), owner.w()), owner.x(), owner.y(), BODY_TEXT, false);
         if (menu.owner() != null) {
             boolean online = Minecraft.getInstance().getConnection() != null
                     && Minecraft.getInstance().getConnection().getPlayerInfo(menu.owner()) != null;
             String status = Component.translatable(online ? "qshop_requester.owner.online"
                     : "qshop_requester.owner.offline").getString();
-            g.drawString(font, clipText(status, owner.w()), owner.x(), owner.y() + OWNER_LINE_GAP,
+            if (!RequesterPresentation.text(g, Component.literal(status), owner.x(), owner.y()+OWNER_LINE_GAP, owner.w(),11,"muted",false,RequesterPresentation.color(online?"accent":"muted",WHITE)))
+                g.drawString(font, clipText(status, owner.w()), owner.x(), owner.y() + OWNER_LINE_GAP,
                     online ? 0xFF245C38 : 0xFF7E3232, false);
         }
         drawAction(g, claim, Component.translatable("qshop_requester.owner.claim"), mx, my,
@@ -337,7 +355,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
                 layoutX(RequesterLayoutDebug.Widget.INTERVAL_LABEL, CONTENT_INSET),
                 layoutY(RequesterLayoutDebug.Widget.INTERVAL_LABEL, INTERVAL_LABEL_Y), BODY_TEXT);
         Bounds intervalFrame = intervalFrameBounds();
-        RequesterTextures.input(g, intervalFrame.x(), intervalFrame.y(), intervalFrame.w(), intervalFrame.h(),
+        if (!RequesterPresentation.draw(g,"input",intervalFrame.x(),intervalFrame.y(),intervalFrame.w(),intervalFrame.h(),
+                RequesterPresentation.state(false,false,canEdit(),intervalInput!=null && intervalInput.isFocused())))
+            RequesterTextures.input(g, intervalFrame.x(), intervalFrame.y(), intervalFrame.w(), intervalFrame.h(),
                 intervalInput != null && intervalInput.isFocused());
         drawAction(g, unitBounds(), Component.translatable(intervalUnit.labelKey()), mx, my, canEdit());
 
@@ -350,6 +370,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private void drawAction(GuiGraphics g, Bounds box, Component title, int mx, int my, boolean enabled) {
+        if(RequesterTheme.button(g,box.x(),box.y(),box.w(),box.h(),title,box.contains(mx,my),enabled))return;
         RequesterTextures.button(g, box.x(), box.y(), box.w(), box.h(), box.contains(mx, my), enabled);
         String label = clipText(title.getString(), box.w() - 8);
         g.drawString(font, label, box.x() + (box.w() - font.width(label)) / 2,
@@ -357,6 +378,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private void drawBody(GuiGraphics g, String text, int x, int y, int color) {
+        if (form!=null && RequesterPresentation.text(g,Component.literal(text),leftPos+x,topPos+y,form.remainingWidth(x),11,
+                color==BODY_TEXT?"body":"description",false,RequesterPresentation.color(color==BODY_TEXT?"text":"muted",WHITE))) return;
         g.drawString(font, text, leftPos + x, topPos + y, color, false);
     }
 
@@ -414,7 +437,8 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
                                   RequesterLayoutDebug.Widget widget, int x, int y,
                                   Component label, boolean checked) {
         int sx = screenX(widget, x), sy = screenY(widget, y);
-        RequesterTextures.checkbox(g, sx, sy, checked, canEdit() && inside(mx, my, sx, sy, 160, 12));
+        if(!RequesterPresentation.draw(g,"checkbox",sx,sy,12,12,RequesterPresentation.state(inside(mx,my,sx,sy,160,12),checked,canEdit(),false)))
+            RequesterTextures.checkbox(g, sx, sy, checked, canEdit() && inside(mx, my, sx, sy, 160, 12));
         drawBody(g, clipText(label.getString(), MAX_BUTTON_W - 16), layoutX(widget, x + 16),
                 layoutY(widget, y + 2), canEdit() ? BODY_TEXT : 0xFF686868);
     }
@@ -435,6 +459,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private void syncInputPosition() {
+        refreshPresentation();
         if (intervalInput != null) {
             intervalInput.setVisible(tab == 1);
             Bounds frame = intervalFrameBounds();
@@ -456,8 +481,24 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         RequesterLayoutDebug.ensureSelected(next);
     }
 
+    // Geometry is cached per viewport/mode. A live opt-out must also restore the native origin.
+    private void refreshPresentation() {
+        boolean active = RequesterPresentation.enabled();
+        double scale = Minecraft.getInstance().getWindow().getGuiScale();
+        if (formW == width && formH == height && formScale == scale && (form != null) == active) {
+            topPos = active ? form.top() : (height - SETTINGS_PAGE_HEIGHT) / 2;
+            return;
+        }
+        formW=width; formH=height; formScale=scale;
+        form=active?RequesterFormPlan.fit(width,height,RequesterPresentation.metric("paneGap",14),
+                RequesterPresentation.metric("outerMargin",10),RequesterPresentation.metric("peerGap",3),
+                RequesterPresentation.metric("sectionGap",9),RequesterPresentation.metric("contentPadding",6), TAB_HEIGHT):null;
+        imageHeight=pageHeight();
+        topPos=active?form.top():(height-SETTINGS_PAGE_HEIGHT)/2;
+    }
+
     private int pageHeight() {
-        return tab == 0 ? ITEMS_PAGE_HEIGHT : SETTINGS_PAGE_HEIGHT;
+        return tab == 0 ? ITEMS_PAGE_HEIGHT : form != null ? form.pageHeight() : SETTINGS_PAGE_HEIGHT;
     }
 
     private void cycleUnit() {
@@ -592,6 +633,7 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private String clipText(String text, int maxWidth) {
+        if(form!=null)return text; // The optional typography engine measures and fits the full caption.
         if (font.width(text) <= maxWidth) return text;
         String ellipsis = "\u2026";
         int budget = maxWidth - font.width(ellipsis);
@@ -667,11 +709,28 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     }
 
     private int layoutX(RequesterLayoutDebug.Widget widget, int normal) {
-        return RequesterLayoutDebug.x(widget, normal);
+        int dx=0;
+        if(form!=null && tab==1) dx=switch(widget){
+            case TARGET_BUTTON,SELECTED_INFO -> form.ownerX();
+            case INTERVAL_LABEL,INTERVAL_INPUT,INTERVAL_UNIT,ACTION_BAR_NOTIFICATION,CHAT_NOTIFICATION,OWNER_ONLY_OPEN -> form.timingX();
+            default -> 0;
+        };
+        return dx+RequesterLayoutDebug.x(widget, normal);
     }
 
     private int layoutY(RequesterLayoutDebug.Widget widget, int normal) {
-        return RequesterLayoutDebug.y(widget, normal);
+        int dy=0;
+        if(form!=null && tab==1) dy=switch(widget){
+            case SELECTED_INFO -> form.previewY()-PREVIEW_Y;
+            case INTERVAL_LABEL -> form.intervalLabelY()-INTERVAL_LABEL_Y;
+            case INTERVAL_INPUT -> form.inputY()-INTERVAL_INPUT_Y;
+            case INTERVAL_UNIT -> form.inputY()-1-INTERVAL_UNIT_Y;
+            case ACTION_BAR_NOTIFICATION -> form.actionY()-ACTION_BAR_Y;
+            case CHAT_NOTIFICATION -> form.actionY()+form.checkPitch()-CHAT_Y;
+            case OWNER_ONLY_OPEN -> form.actionY()+2*form.checkPitch()-OWNER_ONLY_Y;
+            default -> 0;
+        };
+        return dy+RequesterLayoutDebug.y(widget, normal);
     }
 
     private int screenX(RequesterLayoutDebug.Widget widget, int normal) {

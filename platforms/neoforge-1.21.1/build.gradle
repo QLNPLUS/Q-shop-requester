@@ -107,3 +107,16 @@ tasks.register('requesterIntervalCheck', JavaExec) {
 tasks.named('check') { dependsOn tasks.named('requesterIntervalCheck') }
 
 apply from: '../../common/gradle/requester-common.gradle'
+
+// Only these two matching targets share the optional client presentation port.
+sourceSets.main.java.srcDir '../../common/src/sightplaneClient/java'
+sourceSets.test.java.srcDir '../../common/src/sightplaneTest/java'
+
+tasks.register('requesterPresentationLayoutCheck', JavaExec) {
+    group = 'verification'
+    description = 'Checks the wide and compact optional Requester UI against the common slot origin.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.output + sourceSets.main.output
+    mainClass.set('com.qshop.requester.client.RequesterPresentationLayoutAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterPresentationLayoutCheck') }

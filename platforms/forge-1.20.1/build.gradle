@@ -109,8 +109,7 @@ tasks.named('check') { dependsOn tasks.named('requesterIntervalCheck') }
 apply from: '../../common/gradle/requester-common.gradle'
 
 // Only these two matching targets share the optional client presentation port.
-sourceSets.main.java.srcDir '../../common/src/sightplaneClient/java'
-sourceSets.test.java.srcDir '../../common/src/sightplaneTest/java'
+apply from: '../../common/gradle/requester-sightplane-client.gradle'
 
 tasks.register('requesterPresentationLayoutCheck', JavaExec) {
     group = 'verification'

@@ -8,6 +8,8 @@ Install the matched optional-UI QShop build and a compatible Sightplane UI Libra
 
 The addon's typed adapter is bound **once** on the client. It checks the host's live preference when rendering, and turns itself off for the session if an incompatible API fails. No menu/network/server class loads this adapter. The addon does not duplicate UI Lib code.
 
+For source reuse, the enhanced screens live under the two platforms' `src/sightplaneClient/java` directories; the original `src/main/java` files intentionally remain unchanged. The early NeoForge 1.21.4, 1.21.5 and 1.21.8 generators continue adapting only those original screens without a presentation bridge. Each supporting target runs `verifyRequesterPresentationSources` to catch duplicates and source leakage.
+
 ## Owned surfaces
 
 | Entry | Rendering and layout | Unchanged interaction |

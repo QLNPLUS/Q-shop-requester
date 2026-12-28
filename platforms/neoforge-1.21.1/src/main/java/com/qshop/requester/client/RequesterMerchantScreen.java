@@ -112,7 +112,6 @@ public final class RequesterMerchantScreen extends QShopScreen {
 
         int x = left();
         int y = top();
-        if(renderMerchantPresentation(g,mouseX,mouseY,x,y))return;
         RequesterTextures.merchantPanel(g, x, y, WIDTH, HEIGHT);
         int rows = Math.min(ROWS, Math.max(0, shops.size() - page * ROWS));
         for (int j = 0; j < controls.size(); j++) {
@@ -140,38 +139,6 @@ public final class RequesterMerchantScreen extends QShopScreen {
             if (!icon.isEmpty()) g.renderItem(icon, x + 10 + ROW_INSET + (ICON_BOX - 16) / 2, y + 47 + i * 23);
         }
         g.drawCenteredString(font, (page + 1) + "/" + pages(), x + 58, y + HEIGHT - 18, 0xffffff);
-    }
-
-    /** One real button per shop: its full focus/hit rectangle owns its entire row.
-     * Item icons are the real server-supplied stacks, not simulated inventory slots. */
-    private boolean renderMerchantPresentation(GuiGraphics g,int mx,int my,int x,int y) {
-        if(!RequesterPresentation.draw(g,"modal",x,y,WIDTH,HEIGHT,0))return false;
-        int text=RequesterPresentation.color("text",0xffffffff);
-        int muted=RequesterPresentation.color("muted",0xffbdbdbd);
-        RequesterPresentation.text(g,title,x+10,y+8,WIDTH-20,22,"heading",false,text);
-        int rows=Math.min(ROWS,Math.max(0,shops.size()-page*ROWS));
-        for(int j=0;j<controls.size();j++) {
-            Button b=controls.get(j);
-            int bx=b.getX(),by=b.getY(),w=b.getWidth(),h=b.getHeight();
-            boolean over=mx>=bx&&my>=by&&mx<bx+w&&my<by+h;
-            int state=RequesterPresentation.state(over,false,b.active,b.isFocused());
-            if(j<rows) {
-                // Only hover/focus has a box; the resting catalog row belongs to the modal.
-                if(over||b.isFocused()) RequesterPresentation.draw(g,"selection",bx,by,w,h,state);
-                var shop=shops.get(page*ROWS+j);
-                if(!shop.icon().isEmpty())g.renderItem(shop.icon(),bx+ROW_INSET+2,by+(h-16)/2);
-                RequesterPresentation.text(g,Component.literal(shop.displayName()),bx+LABEL_INSET,by,w-LABEL_INSET-18,h,
-                        "body",false,text);
-                RequesterPresentation.text(g,Component.literal("›"),bx+w-16,by,12,h,"body",true,muted);
-            } else {
-                RequesterPresentation.draw(g,"button",bx,by,w,h,state);
-                RequesterPresentation.text(g,b.getMessage(),bx+2,by,w-4,h,"body",true,b.active?text:muted);
-            }
-        }
-        if(rows==0) RequesterPresentation.text(g,Component.translatable("qshop.requester.picker.empty"),
-                x+12,y+94,WIDTH-24,28,"description",true,muted);
-        RequesterPresentation.text(g,Component.literal((page+1)+"/"+pages()),x+32,y+HEIGHT-23,52,18,"body",true,muted);
-        return true;
     }
 
     @Override

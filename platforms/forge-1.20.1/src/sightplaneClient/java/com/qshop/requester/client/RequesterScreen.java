@@ -78,22 +78,44 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
         Minecraft mc=Minecraft.getInstance();
         if(!RequesterExternalUi.available()||!RequesterPresentation.enabled()||hostedModal||tab!=0||
                 unsafeSlots||bindingDisabled||workspace!=null||slotBinding!=null||suspendedForPicker||pickerPending||
-                isQuickCrafting||!menu.getCarried().isEmpty()||mc.player==null||mc.player.containerMenu!=menu||menu.slots.size()!=60)return null;
+                isQuickCrafting||!menu.getCarried().isEmpty()||mc.player==null||mc.player.containerMenu!=menu)return null;
+        return hostRoles(mc,true)?RequesterHostTopology.small():null;
+    }
+
+    /** Retention is checked only for a real Host which already owns the
+     * original admission and position lease. Recheck identities/roles and
+     * dynamic owner eligibility, never require its moved positions to look
+     * like the stock template. Host independently proves actual live geometry. */
+    boolean hostRetainsItems(){
+        Minecraft mc=Minecraft.getInstance();
+        if(!RequesterExternalUi.available()||!RequesterPresentation.enabled()||mc.player==null||
+                mc.player.containerMenu!=menu||RequesterExternalUi.originalFor(mc.screen)!=this||
+                unsafeSlots||bindingDisabled||slotBinding!=null)return false;
+        boolean modal=RequesterExternalUi.settingsOpen(this);
+        if(modal){
+            if(!hostedModal||tab!=1||workspace==null||!workspace.modal||workspace.coordinates().length!=0)return false;
+        }else if(hostedModal||tab!=0||workspace!=null||suspendedForPicker||pickerPending)return false;
+        return hostRoles(mc,false);
+    }
+    private boolean hostRoles(Minecraft mc,boolean stock){
+        if(menu.slots.size()!=60)return false;
         for(int i=0;i<60;i++){
             Slot slot=menu.slots.get(i);
-            if(slot.index!=i)return null;
+            if(slot.index!=i)return false;
             if(i<24){
                 int n=i%12,baseX=i<12?8:98;
-                if(!(slot instanceof SlotItemHandler handler)||slot.getContainerSlot()!=n||slot.x!=baseX+(n%4)*18||slot.y!=18+(n/4)*18)return null;
+                if(!(slot instanceof SlotItemHandler handler)||slot.getContainerSlot()!=n||
+                        stock&&(slot.x!=baseX+(n%4)*18||slot.y!=18+(n/4)*18))return false;
                 if(i<12){
-                    if(!slot.getClass().getName().equals("com.qshop.requester.RequesterMenu$OutputSlot")||handler.getItemHandler()!=menu.box().purchased())return null;
-                }else if(slot.getClass()!=SlotItemHandler.class||handler.getItemHandler()!=menu.box().supplied())return null;
+                    if(!slot.getClass().getName().equals("com.qshop.requester.RequesterMenu$OutputSlot")||handler.getItemHandler()!=menu.box().purchased())return false;
+                }else if(slot.getClass()!=SlotItemHandler.class||handler.getItemHandler()!=menu.box().supplied())return false;
             }else{
                 int n=i-24,local=n<27?n+9:n-27,x=8+(n%9)*18,y=n<27?84+(n/9)*18:142;
-                if(slot.getClass()!=Slot.class||slot.container!=mc.player.getInventory()||slot.getContainerSlot()!=local||slot.x!=x||slot.y!=y)return null;
+                if(slot.getClass()!=Slot.class||slot.container!=mc.player.getInventory()||slot.getContainerSlot()!=local||
+                        stock&&(slot.x!=x||slot.y!=y))return false;
             }
         }
-        return RequesterHostTopology.small();
+        return true;
     }
     boolean beginHostModal(){
         Minecraft mc=Minecraft.getInstance();
@@ -110,6 +132,9 @@ public final class RequesterScreen extends AbstractContainerScreen<RequesterMenu
     void endHostModal(){
         if(!hostedModal)return;
         if(!unsafeSlots&&!suspendedForPicker)saveDraft();
+        // True modal exit (including opted-out Host fallback) cancels a live
+        // picker token immediately without closing the real container menu.
+        if(suspendedForPicker||pickerPending)RequesterClient.cancelForRealClose(this);
         hostedModal=false;tab=0;settingsScrollDrag=false;workspace=null;measuredW=-1;
         if(intervalInput!=null){intervalInput.setVisible(false);intervalInput.setFocused(false);}
         setFocused(null);releaseGlass();

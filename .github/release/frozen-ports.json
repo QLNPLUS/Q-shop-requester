@@ -1,0 +1,490 @@
+{
+  "repository": "QLNPLUS/Q-shop-requester",
+  "project": 1664971,
+  "slug": "q-shop-addon-requester",
+  "branch": "ops/requester-2.1.2-ports-20261228",
+  "review_environment": null,
+  "attempt": "cf-1664971-ports-20261228-first-attempt",
+  "files": [
+    {
+      "tag": "v2.1.2-fabric-26.4.1",
+      "source": "f3a211dfa14861aa8cf3a34ab5f4f2061752ac5d",
+      "target": "fabric-26.4.1",
+      "filename": "qshop-requester-fabric-26.4.1-2.1.2.jar",
+      "sha256": "8b9d8876c1ffb36cf784f1b54d626f259206e99eaa513c1f3a6898e95fa67faf",
+      "size": 153758,
+      "release": 500752270,
+      "asset": 958011807,
+      "version_ids": [
+        17636,
+        7499,
+        14454,
+        9638,
+        9639
+      ],
+      "meta": {
+        "changelog": "QShop-Requester 2.1.2 · Minecraft 26.4.1 · Fabric\n\nAutomated requests and inventory storage. Requires matching QShop 2.4.1. Requires Fabric API. Build checks and an isolated dedicated server smoke test passed. Client interaction has not been tested.\n\n---\n\n适配自动采购及库存存储，需安装对应版本的 QShop 2.4.1。 需要 Fabric API。 已通过构建检查和隔离专用服务器基础测试，尚未验证客户端交互。",
+        "changelogType": "markdown",
+        "displayName": "qshop-requester-fabric-26.4.1-2.1.2",
+        "releaseType": "beta",
+        "gameVersions": [
+          "26.4.1",
+          "Fabric",
+          "Java 25",
+          "Client",
+          "Server"
+        ],
+        "relations": {
+          "projects": [
+            {
+              "projectId": 1654563,
+              "type": "requiredDependency"
+            },
+            {
+              "projectId": 306612,
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "v2.1.2-neoforge-26.4.1",
+      "source": "f3a211dfa14861aa8cf3a34ab5f4f2061752ac5d",
+      "target": "neoforge-26.4.1",
+      "filename": "qshop-requester-neoforge-26.4.1-2.1.2.jar",
+      "sha256": "c0c58669a9e8dfa8d093b09165cd8c80d543689d40cf7d7af0a41bba331594be",
+      "size": 156786,
+      "release": 500752389,
+      "asset": 958012355,
+      "version_ids": [
+        17636,
+        10150,
+        14454,
+        9638,
+        9639
+      ],
+      "meta": {
+        "changelog": "QShop-Requester 2.1.2 · Minecraft 26.4.1 · NeoForge\n\nAutomated requests and inventory storage. Requires matching QShop 2.4.1. Build checks and an isolated dedicated server smoke test passed. Client interaction has not been tested.\n\n---\n\n适配自动采购及库存存储，需安装对应版本的 QShop 2.4.1。 已通过构建检查和隔离专用服务器基础测试，尚未验证客户端交互。",
+        "changelogType": "markdown",
+        "displayName": "qshop-requester-neoforge-26.4.1-2.1.2",
+        "releaseType": "beta",
+        "gameVersions": [
+          "26.4.1",
+          "NeoForge",
+          "Java 25",
+          "Client",
+          "Server"
+        ],
+        "relations": {
+          "projects": [
+            {
+              "projectId": 1654563,
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "v2.1.2-fabric-1.21.11",
+      "source": "f3a211dfa14861aa8cf3a34ab5f4f2061752ac5d",
+      "target": "fabric-1.21.11",
+      "filename": "qshop-requester-fabric-1.21.11-2.1.2.jar",
+      "sha256": "b26a300b90838c777d7f0a57c4590405be0d60ae1e32be24f0869c162e04069a",
+      "size": 152974,
+      "release": 500752514,
+      "asset": 958012860,
+      "version_ids": [
+        14406,
+        7499,
+        11135,
+        9638,
+        9639
+      ],
+      "meta": {
+        "changelog": "QShop-Requester 2.1.2 · Minecraft 1.21.11 · Fabric\n\nAutomated requests and inventory storage. Requires matching QShop 2.4.1. Requires Fabric API. Build checks and an isolated dedicated server smoke test passed. Client interaction has not been tested.\n\n---\n\n适配自动采购及库存存储，需安装对应版本的 QShop 2.4.1。 需要 Fabric API。 已通过构建检查和隔离专用服务器基础测试，尚未验证客户端交互。",
+        "changelogType": "markdown",
+        "displayName": "qshop-requester-fabric-1.21.11-2.1.2",
+        "releaseType": "beta",
+        "gameVersions": [
+          "1.21.11",
+          "Fabric",
+          "Java 21",
+          "Client",
+          "Server"
+        ],
+        "relations": {
+          "projects": [
+            {
+              "projectId": 1654563,
+              "type": "requiredDependency"
+            },
+            {
+              "projectId": 306612,
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "v2.1.2-neoforge-1.21.11",
+      "source": "f3a211dfa14861aa8cf3a34ab5f4f2061752ac5d",
+      "target": "neoforge-1.21.11",
+      "filename": "qshop-requester-neoforge-1.21.11-2.1.2.jar",
+      "sha256": "63d46b8c7d28aca446ce8532f67a1f8e45c6ec5142b72de037ad7f4d4ca7fb75",
+      "size": 156689,
+      "release": 500752645,
+      "asset": 958013390,
+      "version_ids": [
+        14406,
+        10150,
+        11135,
+        9638,
+        9639
+      ],
+      "meta": {
+        "changelog": "QShop-Requester 2.1.2 · Minecraft 1.21.11 · NeoForge\n\nAutomated requests and inventory storage. Requires matching QShop 2.4.1. Build checks and an isolated dedicated server smoke test passed. Client interaction has not been tested.\n\n---\n\n适配自动采购及库存存储，需安装对应版本的 QShop 2.4.1。 已通过构建检查和隔离专用服务器基础测试，尚未验证客户端交互。",
+        "changelogType": "markdown",
+        "displayName": "qshop-requester-neoforge-1.21.11-2.1.2",
+        "releaseType": "beta",
+        "gameVersions": [
+          "1.21.11",
+          "NeoForge",
+          "Java 21",
+          "Client",
+          "Server"
+        ],
+        "relations": {
+          "projects": [
+            {
+              "projectId": 1654563,
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "v2.1.2-fabric-1.21.10",
+      "source": "f3a211dfa14861aa8cf3a34ab5f4f2061752ac5d",
+      "target": "fabric-1.21.10",
+      "filename": "qshop-requester-fabric-1.21.10-2.1.2.jar",
+      "sha256": "65db9d896ece32f91363f1a0043c746fe01742000895b8e46e98408072844f5d",
+      "size": 152827,
+      "release": 500752761,
+      "asset": 958013780,
+      "version_ids": [
+        13964,
+        7499,
+        11135,
+        9638,
+        9639
+      ],
+      "meta": {
+        "changelog": "QShop-Requester 2.1.2 · Minecraft 1.21.10 · Fabric\n\nAutomated requests and inventory storage. Requires matching QShop 2.4.1. Requires Fabric API. Build checks and an isolated dedicated server smoke test passed. Client interaction has not been tested.\n\n---\n\n适配自动采购及库存存储，需安装对应版本的 QShop 2.4.1。 需要 Fabric API。 已通过构建检查和隔离专用服务器基础测试，尚未验证客户端交互。",
+        "changelogType": "markdown",
+        "displayName": "qshop-requester-fabric-1.21.10-2.1.2",
+        "releaseType": "beta",
+        "gameVersions": [
+          "1.21.10",
+          "Fabric",
+          "Java 21",
+          "Client",
+          "Server"
+        ],
+        "relations": {
+          "projects": [
+            {
+              "projectId": 1654563,
+              "type": "requiredDependency"
+            },
+            {
+              "projectId": 306612,
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "v2.1.2-neoforge-1.21.10",
+      "source": "f3a211dfa14861aa8cf3a34ab5f4f2061752ac5d",
+      "target": "neoforge-1.21.10",
+      "filename": "qshop-requester-neoforge-1.21.10-2.1.2.jar",
+      "sha256": "7495e07006d0495634a084bb07760024481e73e387e99b97b0ca3b487add5ef1",
+      "size": 156501,
+      "release": 500752863,
+      "asset": 958014177,
+      "version_ids": [
+        13964,
+        10150,
+        11135,
+        9638,
+        9639
+      ],
+      "meta": {
+        "changelog": "QShop-Requester 2.1.2 · Minecraft 1.21.10 · NeoForge\n\nAutomated requests and inventory storage. Requires matching QShop 2.4.1. Build checks and an isolated dedicated server smoke test passed. Client interaction has not been tested.\n\n---\n\n适配自动采购及库存存储，需安装对应版本的 QShop 2.4.1。 已通过构建检查和隔离专用服务器基础测试，尚未验证客户端交互。",
+        "changelogType": "markdown",
+        "displayName": "qshop-requester-neoforge-1.21.10-2.1.2",
+        "releaseType": "beta",
+        "gameVersions": [
+          "1.21.10",
+          "NeoForge",
+          "Java 21",
+          "Client",
+          "Server"
+        ],
+        "relations": {
+          "projects": [
+            {
+              "projectId": 1654563,
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "v2.1.2-fabric-1.21.8",
+      "source": "f3a211dfa14861aa8cf3a34ab5f4f2061752ac5d",
+      "target": "fabric-1.21.8",
+      "filename": "qshop-requester-fabric-1.21.8-2.1.2.jar",
+      "sha256": "faaad3310625227fb5c97d9a500d886a8190b35c1ee990f5aee475e3278a2140",
+      "size": 150093,
+      "release": 500752996,
+      "asset": 958014705,
+      "version_ids": [
+        13620,
+        7499,
+        11135,
+        9638,
+        9639
+      ],
+      "meta": {
+        "changelog": "QShop-Requester 2.1.2 · Minecraft 1.21.8 · Fabric\n\nAutomated requests and inventory storage. Requires matching QShop 2.4.1. Requires Fabric API. Build checks and an isolated dedicated server smoke test passed. Client interaction has not been tested.\n\n---\n\n适配自动采购及库存存储，需安装对应版本的 QShop 2.4.1。 需要 Fabric API。 已通过构建检查和隔离专用服务器基础测试，尚未验证客户端交互。",
+        "changelogType": "markdown",
+        "displayName": "qshop-requester-fabric-1.21.8-2.1.2",
+        "releaseType": "beta",
+        "gameVersions": [
+          "1.21.8",
+          "Fabric",
+          "Java 21",
+          "Client",
+          "Server"
+        ],
+        "relations": {
+          "projects": [
+            {
+              "projectId": 1654563,
+              "type": "requiredDependency"
+            },
+            {
+              "projectId": 306612,
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "v2.1.2-neoforge-1.21.8",
+      "source": "f3a211dfa14861aa8cf3a34ab5f4f2061752ac5d",
+      "target": "neoforge-1.21.8",
+      "filename": "qshop-requester-neoforge-1.21.8-2.1.2.jar",
+      "sha256": "dba1f43d58b7635353bb095752ac8c989bf057f963cf00d4963acf3cacafbc06",
+      "size": 152202,
+      "release": 500753114,
+      "asset": 958015203,
+      "version_ids": [
+        13620,
+        10150,
+        11135,
+        9638,
+        9639
+      ],
+      "meta": {
+        "changelog": "QShop-Requester 2.1.2 · Minecraft 1.21.8 · NeoForge\n\nAutomated requests and inventory storage. Requires matching QShop 2.4.1. Build checks and an isolated dedicated server smoke test passed. Client interaction has not been tested.\n\n---\n\n适配自动采购及库存存储，需安装对应版本的 QShop 2.4.1。 已通过构建检查和隔离专用服务器基础测试，尚未验证客户端交互。",
+        "changelogType": "markdown",
+        "displayName": "qshop-requester-neoforge-1.21.8-2.1.2",
+        "releaseType": "beta",
+        "gameVersions": [
+          "1.21.8",
+          "NeoForge",
+          "Java 21",
+          "Client",
+          "Server"
+        ],
+        "relations": {
+          "projects": [
+            {
+              "projectId": 1654563,
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "v2.1.2-fabric-1.21.5",
+      "source": "f3a211dfa14861aa8cf3a34ab5f4f2061752ac5d",
+      "target": "fabric-1.21.5",
+      "filename": "qshop-requester-fabric-1.21.5-2.1.2.jar",
+      "sha256": "e86b320e295a4de7a7fd6db59e351ac0a8cebdc9b275e7f8ff41bb0a6326ebdc",
+      "size": 150328,
+      "release": 500753239,
+      "asset": 958015714,
+      "version_ids": [
+        12934,
+        7499,
+        11135,
+        9638,
+        9639
+      ],
+      "meta": {
+        "changelog": "QShop-Requester 2.1.2 · Minecraft 1.21.5 · Fabric\n\nAutomated requests and inventory storage. Requires matching QShop 2.4.1. Requires Fabric API. Build checks and an isolated dedicated server smoke test passed. Client interaction has not been tested.\n\n---\n\n适配自动采购及库存存储，需安装对应版本的 QShop 2.4.1。 需要 Fabric API。 已通过构建检查和隔离专用服务器基础测试，尚未验证客户端交互。",
+        "changelogType": "markdown",
+        "displayName": "qshop-requester-fabric-1.21.5-2.1.2",
+        "releaseType": "beta",
+        "gameVersions": [
+          "1.21.5",
+          "Fabric",
+          "Java 21",
+          "Client",
+          "Server"
+        ],
+        "relations": {
+          "projects": [
+            {
+              "projectId": 1654563,
+              "type": "requiredDependency"
+            },
+            {
+              "projectId": 306612,
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "v2.1.2-neoforge-1.21.5",
+      "source": "f3a211dfa14861aa8cf3a34ab5f4f2061752ac5d",
+      "target": "neoforge-1.21.5",
+      "filename": "qshop-requester-neoforge-1.21.5-2.1.2.jar",
+      "sha256": "e28cf929b72e3bd6769e0d97438d20b58149fbd38e6d105bbfd9b66e2d8a6e5d",
+      "size": 152235,
+      "release": 500753462,
+      "asset": 958016254,
+      "version_ids": [
+        12934,
+        10150,
+        11135,
+        9638,
+        9639
+      ],
+      "meta": {
+        "changelog": "QShop-Requester 2.1.2 · Minecraft 1.21.5 · NeoForge\n\nAutomated requests and inventory storage. Requires matching QShop 2.4.1. Build checks and an isolated dedicated server smoke test passed. Client interaction has not been tested.\n\n---\n\n适配自动采购及库存存储，需安装对应版本的 QShop 2.4.1。 已通过构建检查和隔离专用服务器基础测试，尚未验证客户端交互。",
+        "changelogType": "markdown",
+        "displayName": "qshop-requester-neoforge-1.21.5-2.1.2",
+        "releaseType": "beta",
+        "gameVersions": [
+          "1.21.5",
+          "NeoForge",
+          "Java 21",
+          "Client",
+          "Server"
+        ],
+        "relations": {
+          "projects": [
+            {
+              "projectId": 1654563,
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "v2.1.2-fabric-1.21.4",
+      "source": "f3a211dfa14861aa8cf3a34ab5f4f2061752ac5d",
+      "target": "fabric-1.21.4",
+      "filename": "qshop-requester-fabric-1.21.4-2.1.2.jar",
+      "sha256": "c3a0ea1096e8ca82fc8a51f87d96c09340685fdce1f2cbfe204ac64220ebdcb8",
+      "size": 150411,
+      "release": 500753693,
+      "asset": 958016885,
+      "version_ids": [
+        12281,
+        7499,
+        11135,
+        9638,
+        9639
+      ],
+      "meta": {
+        "changelog": "QShop-Requester 2.1.2 · Minecraft 1.21.4 · Fabric\n\nAutomated requests and inventory storage. Requires matching QShop 2.4.1. Requires Fabric API. Build checks and an isolated dedicated server smoke test passed. Client interaction has not been tested.\n\n---\n\n适配自动采购及库存存储，需安装对应版本的 QShop 2.4.1。 需要 Fabric API。 已通过构建检查和隔离专用服务器基础测试，尚未验证客户端交互。",
+        "changelogType": "markdown",
+        "displayName": "qshop-requester-fabric-1.21.4-2.1.2",
+        "releaseType": "beta",
+        "gameVersions": [
+          "1.21.4",
+          "Fabric",
+          "Java 21",
+          "Client",
+          "Server"
+        ],
+        "relations": {
+          "projects": [
+            {
+              "projectId": 1654563,
+              "type": "requiredDependency"
+            },
+            {
+              "projectId": 306612,
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": "v2.1.2-neoforge-1.21.4",
+      "source": "f3a211dfa14861aa8cf3a34ab5f4f2061752ac5d",
+      "target": "neoforge-1.21.4",
+      "filename": "qshop-requester-neoforge-1.21.4-2.1.2.jar",
+      "sha256": "262b69e32dc5c928aec10749db4b610dbc6f2e47a7546e2cc3f2d2a79c0bfac2",
+      "size": 152277,
+      "release": 500754022,
+      "asset": 958017453,
+      "version_ids": [
+        12281,
+        10150,
+        11135,
+        9638,
+        9639
+      ],
+      "meta": {
+        "changelog": "QShop-Requester 2.1.2 · Minecraft 1.21.4 · NeoForge\n\nAutomated requests and inventory storage. Requires matching QShop 2.4.1. Build checks and an isolated dedicated server smoke test passed. Client interaction has not been tested.\n\n---\n\n适配自动采购及库存存储，需安装对应版本的 QShop 2.4.1。 已通过构建检查和隔离专用服务器基础测试，尚未验证客户端交互。",
+        "changelogType": "markdown",
+        "displayName": "qshop-requester-neoforge-1.21.4-2.1.2",
+        "releaseType": "beta",
+        "gameVersions": [
+          "1.21.4",
+          "NeoForge",
+          "Java 21",
+          "Client",
+          "Server"
+        ],
+        "relations": {
+          "projects": [
+            {
+              "projectId": 1654563,
+              "type": "requiredDependency"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

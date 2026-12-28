@@ -1,0 +1,93 @@
+name: Reviewed QShop family ports — fixed Beta batch
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify bytes, publish GitHub prereleases, or submit the exact Beta batch after GitHub
+        required: true
+        default: verify
+        type: choice
+        options: [verify, github, curseforge]
+      confirm:
+        description: PUBLISH followed by the frozen SHA-256 lock; blank for verify
+        required: false
+        type: string
+      base_run:
+        description: For add-ons only, the completed QShop CurseForge submission run ID
+        required: false
+        type: string
+permissions: {}
+concurrency:
+  group: fixed-cf-1664971-20261228
+  cancel-in-progress: false
+env:
+  LOCK: '7b3a6fa4360da96bf8a59c83132bb0e8461efe570dd6290fe75043e6374c56e0'
+  CONFIRM: ${{ inputs.confirm }}
+  BASE_RUN: ${{ inputs.base_run }}
+jobs:
+  github:
+    if: github.repository == 'QLNPLUS/Q-shop-requester' && github.ref == 'refs/heads/ops/requester-2.1.2-ports-20261228' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # needed to inspect unpublished drafts; never gets a CurseForge credential
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate the twelve exact assets and release their drafts only if requested
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUBCOMMAND: ${{ inputs.mode == 'github' && 'github' || 'verify' }}
+        run: python3 -B .github/release/fixed-publisher.py "$SUBCOMMAND"
+  pre-submit:
+    if: inputs.mode == 'curseforge'
+    needs: github
+    # Repository owner dispatch + completed QShop submission run required.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify environment approval or the completed parent-mod submission; record one attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/release/fixed-publisher.py pre-submit
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cf-1664971-ports-20261228-first-attempt
+          path: submission-attempt.json
+          if-no-files-found: error
+          overwrite: false
+          retention-days: 90
+  submit-curseforge:
+    needs: pre-submit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify inputs again and submit twelve immutable JARs once, in order
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_UPLOAD_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CF_PROJECT: ${{ vars.CURSEFORGE_PROJECT_ID }}
+        run: python3 -B .github/release/fixed-publisher.py submit
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('submission-receipts.json') != ''
+        with:
+          name: receipt-1664971-${{ github.run_id }}
+          path: submission-receipts.json
+          if-no-files-found: error
+          retention-days: 90

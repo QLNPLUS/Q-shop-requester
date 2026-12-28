@@ -51,6 +51,7 @@ if (minecraft_version.startsWith('1.21.')) {
                 if (minecraft_version != '1.21.4') {
                     if (minecraft_version == '1.21.8') {
                         line = line.replace('.serverLevel()', '.level()')
+                            .replace('@OnlyIn(Dist.CLIENT)', '').replace('import net.neoforged.api.distmarker.OnlyIn;', '')
                             .replace('PacketDistributor.sendToServer(', 'net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(')
                             .replace(', bus = EventBusSubscriber.Bus.MOD', '')
                             .replace('.pushPose()', '.pushMatrix()').replace('.popPose()', '.popMatrix()')

@@ -134,11 +134,12 @@ public final class RequesterBlockEntity extends BlockEntity {
                 worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D) <= 64D;
     }
 
-    @Override public void preRemoveSideEffects(BlockPos pos, BlockState newState) {
-        if (level != null && !level.isClientSide() && !getBlockState().is(newState.getBlock())) {
+    // LevelChunk already checks for replacement and supplies the previous state.
+    @Override public void preRemoveSideEffects(BlockPos pos, BlockState oldState) {
+        if (level != null && !level.isClientSide()) {
             dropContents(level, pos);
         }
-        super.preRemoveSideEffects(pos, newState);
+        super.preRemoveSideEffects(pos, oldState);
     }
 
     private void dropContents(Level level, BlockPos pos) {

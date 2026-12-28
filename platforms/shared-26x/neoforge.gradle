@@ -4,7 +4,7 @@ version = mod_version
 group = mod_group_id
 base { archivesName = 'qshop-requester-neoforge-' + project.minecraft_version }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java.toolchain.languageVersion = JavaLanguageVersion.of(minecraft_version.startsWith('1.21.') ? 21 : 25)
 
 neoForge {
     version = project.neo_version
@@ -51,7 +51,7 @@ dependencies {
 apply from: '../shared-26x/pair.gradle'
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 25
+    options.release = minecraft_version.startsWith('1.21.') ? 21 : 25
 }
 
 processResources {
@@ -90,7 +90,10 @@ tasks.register('requesterNeo26NativeCheck', JavaExec) {
     classpath = sourceSets.main.output + sourceSets.test.output + sourceSets.main.compileClasspath
     workingDir = new File(buildDir, 'requester-native-verification')
     doFirst { workingDir.mkdirs() }
-    mainClass.set('com.qshop.requester.Neo26RequesterAcceptance')
+    if (minecraft_version in ['1.21.4','1.21.5','1.21.8']) {
+        classpath += files(layout.buildDirectory.file("moddev/artifacts/neoforge-${neo_version}-client-extra-aka-minecraft-resources.jar"))
+        mainClass.set('com.qshop.requester.NeoRequesterParityAcceptance')
+    } else mainClass.set('com.qshop.requester.Neo26RequesterAcceptance')
 }
 tasks.named('check') { dependsOn tasks.named('requesterNeo26NativeCheck') }
 

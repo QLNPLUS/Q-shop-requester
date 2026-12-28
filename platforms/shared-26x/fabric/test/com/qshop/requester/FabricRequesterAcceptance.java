@@ -25,15 +25,11 @@ public final class FabricRequesterAcceptance {
     public static void main(String[] args) {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        // Minecraft binds prototypes after the static registry bootstrap. Use vanilla's
-        // real component initializers before constructing component-tested stacks.
-        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS
-                .build(RequesterTestLookup.create())
-                .forEach(components -> components.apply());
+        RequesterTestLookup.initializeItems();
         registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
         testInventory();
         testWire();
-        System.out.println("Fabric 26.x Requester native acceptance passed: " + checks + " checks");
+        System.out.println("Fabric Requester native acceptance passed: " + checks + " checks");
     }
 
     private static void testInventory() {

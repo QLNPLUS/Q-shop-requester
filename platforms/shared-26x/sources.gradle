@@ -1,6 +1,7 @@
+if (minecraft_version in ['1.21.5', '1.21.8']) apply from: '../shared-26x/blocks-121.gradle'
 // Native sources: the newest, most specific adapter for a file wins.
 def platform = loader_name
-def guiAbi = minecraft_version == '26.4' ? '264' : '262-263'
+def guiAbi = (minecraft_version in ['26.4', '26.4.1']) ? '264' : '262-263'
 def selected = [:]
 def append = { String path, List files = null ->
     def base = file(path + '/java/com/qshop/requester')
@@ -25,11 +26,140 @@ if (platform == 'fabric') {
 }
 append('../' + platform + '-26.1.2/src/main')
 selected.remove('RequesterItemHandler.java')
-def inputAbi = minecraft_version == '26.2' ? '262' : '263-264'
+def inputAbi = (minecraft_version == '26.2' || minecraft_version.startsWith('1.21.')) ? '262' : '263-264'
 ['both', platform, inputAbi, guiAbi, platform + '-' + inputAbi, platform + '-' + guiAbi].each { append('../shared-26x/' + it) }
-tasks.named('compileJava', JavaCompile) { source selected.values() }
+def early = minecraft_version in ['1.21.4','1.21.5','1.21.8']
+if (early) {
+    selected.clear()
+    append('../' + platform + '-1.21.1/src/main')
+}
+if (minecraft_version.startsWith('1.21.')) {
+    def legacy = tasks.register('generateRequester121', Sync) {
+        inputs.file file('../shared-26x/sources.gradle')
+        into layout.buildDirectory.dir('generated/sources/requester121')
+        selected.each { path, input ->
+            from(input) { into 'com/qshop/requester/' + (path.contains('/') ? path.substring(0, path.lastIndexOf('/')) : '') }
+        }
+        if (early && minecraft_version != '1.21.4') {
+            inputs.file file('../shared-26x/blocks-121.gradle')
+            doLast { adaptBlockStorage(destinationDir) }
+        }
+        filteringCharset = 'UTF-8'
+        inputs.property 'gameVersion', minecraft_version
+        filter { String line ->
+            if (early) {
+                if (minecraft_version != '1.21.4') {
+                    if (minecraft_version == '1.21.8') {
+                        line = line.replace('.serverLevel()', '.level()')
+                            .replace('PacketDistributor.sendToServer(', 'net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(')
+                            .replace(', bus = EventBusSubscriber.Bus.MOD', '')
+                            .replace('.pushPose()', '.pushMatrix()').replace('.popPose()', '.popMatrix()')
+                            .replace('.flush()', '.nextStratum()')
+                            .replaceAll(/\.pose\(\)\.translate\(([^,]+), ([^,]+), [^;]+;/, '.pose().translate((float) ($1), (float) ($2));')
+                            .replaceAll(/\.pose\(\)\.scale\((.+), 1\.0[fF]\)/, '.pose().scale($1)')
+                            .replace('.renderTooltip(font, font.split(', '.setTooltipForNextFrame(font.split(')
+                            .replace('.renderTooltip(', '.setTooltipForNextFrame(')
+                            .replace('super.setTooltipForNextFrame(', 'super.renderTooltip(')
+                    }
+                    line = line.replaceAll(/\b(playerData|attachments|forgeCaps|wallet|limits)\.getCompound\(/, '$1.getCompoundOrEmpty(')
+                        .replace('value.getString("period")','value.getStringOr("period", "")')
+                        .replace('value.getInt("count")','value.getIntOr("count", 0)')
+                    if (line.contains('RenderSystem.setShader(') || line.contains('RenderSystem.setShaderTexture(')) return null
+                    line = line.replace('tag.putUUID("owner", owner)', 'tag.store("owner", net.minecraft.core.UUIDUtil.CODEC, owner)')
+                        .replace('tag.hasUUID("owner") ? tag.getUUID("owner") : null', 'tag.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null)')
+                        .replace('tag.getCompound(', 'tag.getCompoundOrEmpty(')
+                        .replaceAll(/\b(tag|data)\.getBoolean\(("[^"]+")\)/, '$1.getBooleanOr($2, false)')
+                        .replaceAll(/\b(tag|data)\.getString\(("[^"]+")\)/, '$1.getStringOr($2, "")')
+                        .replaceAll(/\b(tag|data)\.getInt\(("[^"]+")\)/, '$1.getIntOr($2, 0)')
+                        .replaceAll(/\btag\.getLong\(("[^"]+")\)(?!\.isPresent)/, 'tag.getLongOr($1, -1L)')
+                }
+                if (line.contains('new CommandSourceStack(onlineOwner, onlineOwner.position(),'))
+                    return '                            : onlineOwner.createCommandSourceStack().withPermission(command.op ? 4 : 0);'
+                if (line.trim() in ['onlineOwner.getRotationVector(), onlineOwner.serverLevel(),', 'onlineOwner.getRotationVector(), onlineOwner.level(),',
+                    'command.op ? 4 : 0, playerName, onlineOwner.getDisplayName(), server, onlineOwner);']) return null
+                line = line.replace('ItemInteractionResult', 'InteractionResult')
+                    .replace('InteractionResult.sidedSuccess(level.isClientSide)', 'InteractionResult.SUCCESS')
+                    .replace('GameRenderer::getPositionTexShader','net.minecraft.client.renderer.CoreShaders.POSITION_TEX')
+                    .replace('BuiltInRegistries.ITEM.get(', 'BuiltInRegistries.ITEM.getValue(')
+                    .replace('.getPixelRGBA(', '.getPixel(')
+                    .replace('GameRenderer::getPositionColorShader', 'net.minecraft.client.renderer.CoreShaders.POSITION_COLOR')
+                    .replace('GameRenderer::getPositionTexColorShader', 'net.minecraft.client.renderer.CoreShaders.POSITION_TEX_COLOR')
+                    .replace('.blit(', minecraft_version == '1.21.8' ? '.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ' : '.blit(net.minecraft.client.renderer.RenderType::guiTextured, ')
+                def key = 'net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MODID, "requester")'
+                def registry = 'net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.'
+                def block = '.setId(' + registry + 'BLOCK, ' + key + '))'
+                def item = '.setId(' + registry + 'ITEM, ' + key + '))'
+                return line.replace('Block.Properties.of()', 'Block.Properties.of()' + block)
+                    .replace('BlockBehaviour.Properties.of()', 'BlockBehaviour.Properties.of()' + block)
+                    .replace('new Item.Properties()', 'new Item.Properties()' + item + '.useBlockDescriptionPrefix()')
+                    .replace('BlockEntityType.Builder.of(', platform == 'fabric' ? 'net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(' : 'new BlockEntityType<>(')
+                    .replace('.build(null)', platform == 'fabric' ? '.build()' : '')
+            }
+            if (minecraft_version == '1.21.10') {
+                if (line == 'import net.minecraft.server.permissions.LevelBasedPermissionSet;') return null
+                line = line.replace('command.op ? LevelBasedPermissionSet.OWNER : LevelBasedPermissionSet.ALL', 'command.op ? 4 : 0')
+                if (line == 'import net.minecraft.server.permissions.Permissions;') return null
+                line = line.replace('.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)', '.hasPermissions(2)')
+                line = line.replace('net.minecraft.util.Util.', 'net.minecraft.Util.')
+                           .replace('net.minecraft.server.permissions.PermissionSet perms', 'int perms')
+                           .replace('.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)', '.hasPermissions(2)')
+                           .replace('net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER', '4')
+                           .replace('net.minecraft.server.permissions.LevelBasedPermissionSet.ALL', '0')
+                           .replace('extractContents(', 'renderWidget(')
+            }
+            if (minecraft_version != '1.21.11') line = line.replaceAll(/\bIdentifier\b/, 'ResourceLocation')
+            line.replace('GuiGraphicsExtractor', 'GuiGraphics')
+                .replace('api.menu.v1.', 'api.screenhandler.v1.')
+                .replace('ExtendedMenuProvider', 'ExtendedScreenHandlerFactory')
+                .replace('ExtendedMenuType', 'ExtendedScreenHandlerType')
+                .replace('api.creativetab.v1.', 'api.itemgroup.v1.')
+                .replace('FabricCreativeModeTab', 'FabricItemGroup')
+                .replace('ContainerStorage', 'InventoryStorage')
+                .replace('ClientboundPlayChannelEvents', 'S2CPlayChannelEvents')
+                .replace('PayloadTypeRegistry.serverboundPlay()', 'PayloadTypeRegistry.playC2S()')
+                .replace('PayloadTypeRegistry.clientboundPlay()', 'PayloadTypeRegistry.playS2C()')
+                .replace('ScreenEvents.beforeExtract(', 'ScreenEvents.beforeRender(')
+                .replace('.gui.screen()', '.screen').replace('.gui.setScreen(', '.setScreen(')
+                .replace('extractRenderState(', 'render(').replace('extractWidgetRenderState(', 'renderWidget(')
+                .replace('extractContents(', 'renderContents(').replace('extractLabels(', 'renderLabels(')
+                .replace('extractTooltip(', 'renderTooltip(')
+                .replace('.centeredText(', '.drawCenteredString(').replace('.horizontalLine(', '.hLine(')
+                .replace('.itemDecorations(', '.renderItemDecorations(')
+                .replaceAll(/\bg\.text\(/, 'g.drawString(').replace('graphics.text(', 'graphics.drawString(')
+                .replaceAll(/\bg\.item\(/, 'g.renderItem(').replace('graphics.item(', 'graphics.renderItem(')
+                .replace('void setFilter(', 'public void setFilter(')
+                .replace('player.sendOverlayMessage(Component.translatable("qshop_requester.message." + key))', 'player.displayClientMessage(Component.translatable("qshop_requester.message." + key), true)')
+                .replace('super(menu, inventory, title, 176, ITEMS_PAGE_HEIGHT);', 'super(menu, inventory, title); imageWidth = 176; imageHeight = ITEMS_PAGE_HEIGHT;')
+                .replace('super(menu, inventory, title, width, height);', 'super(menu, inventory, title); imageWidth = width; imageHeight = height;')
+                .replace('void extractBackground(GuiGraphics g, int mx, int my, float partial)', 'void renderBg(GuiGraphics g, float partial, int mx, int my)')
+                .replace('void extractBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)', 'void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY)')
+        }
+    }
+    tasks.named('compileJava') { source legacy }
+} else {
+    tasks.named('compileJava', JavaCompile) { source selected.values() }
+}
+if (platform == 'fabric' && minecraft_version == '1.21.8') {
+    def checks = tasks.register('generateInventoryChecks', Sync) {
+        inputs.file file('../shared-26x/sources.gradle')
+        from '../fabric-1.21.1/src/test/java'
+        into layout.buildDirectory.dir('generated/tests/inventory')
+        filteringCharset = 'UTF-8'
+        filter { String line ->
+            line.replace('restored.deserializeNBT(input.serializeNBT(registries), registries);', '''
+        var reporter = net.minecraft.util.ProblemReporter.DISCARDING;
+        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(reporter, registries);
+        input.serialize(out);
+        restored.deserialize(net.minecraft.world.level.storage.TagValueInput.create(reporter, registries, out.buildResult()));''')
+        }
+    }
+    sourceSets.test.java.srcDir checks
+} else if (early) {
+    sourceSets.test.java.srcDir file('../' + platform + '-1.21.1/src/test/java')
+} else {
 sourceSets.test.java.srcDir file('../shared-26x/' + platform + '/test')
-sourceSets.test.java.srcDir file('../shared-26x/' + platform + '-' + inputAbi + '/test')
+sourceSets.test.java.srcDir file('../shared-26x/' + platform + '-' + (minecraft_version.startsWith('1.21.') && platform == 'fabric' ? '121' : inputAbi) + '/test')
+}
 tasks.named('processResources') {
     from('../' + platform + '-26.1.2/src/main/resources') {
         include 'assets/**', 'data/**'

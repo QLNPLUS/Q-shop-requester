@@ -161,11 +161,12 @@ public final class RequesterBlockEntity extends BlockEntity {
         nextTradeTick = in.getLongOr("nextTradeTick", -1L);
     }
 
-    @Override public void preRemoveSideEffects(BlockPos pos, BlockState newState) {
-        if (level != null && !level.isClientSide() && !newState.is(getBlockState().getBlock())) {
+    // LevelChunk already checks for replacement and supplies the previous state.
+    @Override public void preRemoveSideEffects(BlockPos pos, BlockState oldState) {
+        if (level != null && !level.isClientSide()) {
             Containers.dropContents(level, pos, purchased);
             Containers.dropContents(level, pos, supplied);
         }
-        super.preRemoveSideEffects(pos, newState);
+        super.preRemoveSideEffects(pos, oldState);
     }
 }

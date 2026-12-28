@@ -12,24 +12,26 @@ repositories {
     }
 }
 
+def remap = minecraft_version.startsWith('1.21.')
 dependencies {
+    if (remap) mappings loom.officialMojangMappings()
     def jade = providers.gradleProperty('requesterJadeJar').orNull
     if (jade != null) {
         def input = file(jade)
         if (!input.isFile() || MessageDigest.getInstance('SHA-256').digest(input.bytes).encodeHex().toString() != project.jade_sha256) {
             throw new GradleException('Expected target-matched Jade dependency')
         }
-        compileOnly files(input)
+        add(remap ? 'modCompileOnly' : 'compileOnly', files(input))
     }
-    else compileOnly("maven.modrinth:nvQzSEkH:" + project.jade_version_id) { transitive = false }
+    else add(remap ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:nvQzSEkH:" + project.jade_version_id) { transitive = false }
     minecraft('com.mojang:minecraft:' + project.minecraft_version)
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
-    implementation('net.fabricmc:fabric-loader:' + project.loader_version)
-    implementation('net.fabricmc.fabric-api:fabric-api:' + project.fabric_api_version)
+    add(remap ? 'modImplementation' : 'implementation', 'net.fabricmc:fabric-loader:' + project.loader_version)
+    add(remap ? 'modImplementation' : 'implementation', 'net.fabricmc.fabric-api:fabric-api:' + project.fabric_api_version)
 }
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java.toolchain.languageVersion = JavaLanguageVersion.of(minecraft_version.startsWith('1.21.') ? 21 : 25)
 tasks.withType(JavaCompile).configureEach {
-    options.release = 25
+    options.release = minecraft_version.startsWith('1.21.') ? 21 : 25
     options.encoding = 'UTF-8'
 }
 tasks.named('processResources') {

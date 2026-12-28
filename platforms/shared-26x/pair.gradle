@@ -31,6 +31,9 @@ new java.util.zip.ZipFile(qshop).withCloseable { zip ->
     }
 }
 dependencies {
-    compileOnly files(qshop)
-    runtimeOnly files(qshop)
+    if (loader_name == 'fabric' && minecraft_version.startsWith('1.21.')) modImplementation files(qshop)
+    else {
+        compileOnly files(qshop)
+        runtimeOnly files(qshop)
+    }
 }

@@ -120,22 +120,30 @@ def exclusive_marker():
     a=artifacts()
     need(marker.isdigit() and len(a)==1 and str(a[0]["id"])==marker and not a[0]["expired"] and str(a[0]["workflow_run"]["id"])==run,"No exclusive one-time attempt marker")
 
-def public_pages():
+class IncompletePublicListing(Stop):
+    pass
+
+def page_need(ok,msg):
+    if not ok:
+        raise IncompletePublicListing(msg)
+
+def public_pages_size(size):
     total=None
     seen=set()
     version=re.compile(r"(?<![\w.])"+re.escape(m["version"])+r"(?![\w.])",re.I)
     # Also check exact filename and display name, including when followed by .jar.
     keys={r["jar"].casefold() for r in m["assets"]}|{r["jar"][:-4].casefold() for r in m["assets"]}
     for index in range(100):
-        q=urlencode({"pageIndex":index,"pageSize":50,"sort":"dateCreated","sortDescending":"true"})
+        q=urlencode({"pageIndex":index,"pageSize":size,"sort":"dateCreated","sortDescending":"true"})
         result=cf_public(f"{m['projectId']}/files?{q}")
         p=result["pagination"]
         rows=result["data"]
         n=p.get("totalCount")
-        need(type(n) is int and n>0 and (total is None or total==n) and p.get("index")==index and p.get("pageSize")==50 and len(rows)==min(50,n-len(seen)),"Incomplete public file listing")
+        page_need(type(n) is int and n>0 and (total is None or total==n) and p.get("index")==index and p.get("pageSize")==size and len(rows)==min(size,n-len(seen)),"Incomplete public file listing")
         total=n
         for r in rows:
-            need(r["projectId"]==m["projectId"] and type(r["id"]) is int and r["id"] not in seen,"Invalid CF public row")
+            need(r["projectId"]==m["projectId"] and type(r["id"]) is int,"Invalid CF public row")
+            page_need(r["id"] not in seen,"Transient or tied duplicate at page boundary")
             seen.add(r["id"])
             names=[r["fileName"],r["displayName"]]
             need(all(type(x) is str and x for x in names),"Incomplete duplicate evidence")
@@ -143,7 +151,15 @@ def public_pages():
         if len(seen)==total:
             print(f"Checked all {total} public files; none matching {m['version']}")
             return
-    raise Stop("Public listing exceeds safety cap")
+    raise IncompletePublicListing("Public listing exceeds safety cap")
+
+def public_pages():
+    for size in (40,25,50):
+        try:
+            return public_pages_size(size)
+        except IncompletePublicListing as e:
+            print(f"Read-only listing incomplete at page size {size}: {e}; restarting")
+    raise Stop("Failed to establish complete unique public file listing")
 
 def fetch_frozen():
     tag=m["tag"]

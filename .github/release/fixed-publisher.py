@@ -16,7 +16,10 @@ def note(msg):
 def h(data):return hashlib.sha256(data).hexdigest()
 def default_meta(row):
  m=dict(row['meta']);m['gameVersions']=row['version_ids']
- if not (m.get('relations') or {}).get('projects'):m.pop('relations',None)
+ related=(m.get('relations') or {}).get('projects',[])
+ expected=([('1654563','q-shop')] if project!=1654563 else [])+([('306612','fabric-api')] if row['target'].startswith('fabric-') else [])
+ require(len(related)==len(expected) and all(set(r)=={'projectID','slug','type'} and r['type']=='requiredDependency' for r in related) and {(r['projectID'],r['slug']) for r in related}==set(expected),'unexpected dependency declaration')
+ if not related:m.pop('relations',None)
  return m
 def get_asset(aid):
  return subprocess.check_output(['gh','api','-H','Accept: application/octet-stream',f'repos/{repo}/releases/assets/{aid}'])
@@ -33,12 +36,25 @@ def base():
  require(env['GITHUB_ACTOR']==repo.split('/')[0] and env.get('GITHUB_TRIGGERING_ACTOR',env['GITHUB_ACTOR'])==env['GITHUB_ACTOR'],'only repository owner dispatches this frozen batch')
  require(len(rows)==12 and len({r['target'] for r in rows})==12 and len({r['release'] for r in rows})==12,'unexpected batch scope')
  for x in rows:
+  default_meta(x) # validate all dependencies before any submission
   require(x['meta']['releaseType']=='beta' and x['meta']['displayName']+'.jar'==x['filename'] and x['meta']['gameVersions'][0]==x['target'].split('-',1)[1],'metadata mismatch')
 def review():
  if not j.get('review_environment'):return
  hist=api(f'repos/{repo}/actions/runs/{env["GITHUB_RUN_ID"]}/approvals')
  require(any(e['state']=='approved' and e['user']['login']==repo.split('/')[0] and any(t['name']==j['review_environment'] for t in e['environments']) for e in hist),'repository owner deployment review was not recorded')
+def reconcile_prior():
+ prev=j.get('previousAttempt')
+ if not prev:return
+ origin=api(f'repos/{repo}/actions/runs/{prev["run"]}')
+ require(origin['conclusion']=='failure' and origin['head_sha']==prev['opsSha'] and origin['run_attempt']==1 and origin['head_branch']==j['branch'],'recovery predecessor mismatch')
+ ls=api(f'repos/{repo}/actions/runs/{prev["run"]}/artifacts?per_page=100')
+ require(ls['total_count']==1,'unexpected receipt in predecessor; reconcile before submit')
+ art,=ls['artifacts']
+ require(art['name']==prev['artifactName'] and art['id']==prev['artifactId'] and art['digest']==prev['artifactDigest'] and not art['expired'],'predecessor audit artifact changed')
+ jobs=api(f'repos/{repo}/actions/runs/{prev["run"]}/jobs?per_page=100')['jobs']
+ require({k['name']:k['conclusion'] for k in jobs}=={'github':'success','pre-submit':'success','submit-curseforge':'failure'},'predecessor jobs changed')
 def no_prior_attempt():
+ reconcile_prior()
  lst=api(f'repos/{repo}/actions/artifacts?name={j["attempt"]}&per_page=100')
  require(lst['total_count']==0,'a submission attempt already exists; reconcile individual receipts, never retry a batch blindly')
 def dependent():
@@ -56,7 +72,7 @@ def cf(url,tok,dat=None,extra=None):
  req=urllib.request.Request('https://minecraft.curseforge.com/api/'+url,dat,{'X-Api-Token':tok,'User-Agent':'QShop-release-Actions/1','Accept':'application/json',**(extra or {})})
  with CF.open(req,timeout=90) as resp:return json.load(resp)
 def submit():
- review();dependent()
+ review();dependent();reconcile_prior()
  require(env['GITHUB_RUN_ATTEMPT']=='1','workflow reruns may not upload')
  token=env.get('CF_UPLOAD_TOKEN','');require(token,'repository CurseForge credential missing')
  require(str(project)==env['CF_PROJECT'],'repository project ID mismatch')
@@ -73,7 +89,19 @@ def submit():
   mid=('\r\n--'+boundary+'\r\nContent-Disposition: form-data; name="file"; filename="'+x['filename']+'"\r\nContent-Type: application/java-archive\r\n\r\n').encode()
   data=lead+json.dumps(default_meta(x),ensure_ascii=False).encode()+mid+bs+('\r\n--'+boundary+'--\r\n').encode()
   print('Submitting '+x['filename'],flush=True)
-  res=cf(f'projects/{project}/upload-file',token,data,{'Content-Type':'multipart/form-data; boundary='+boundary})
+  try:
+   res=cf(f'projects/{project}/upload-file',token,data,{'Content-Type':'multipart/form-data; boundary='+boundary})
+  except urllib.error.HTTPError as exc:
+   # Only a limited diagnostic; never print URLs/headers, request bodies or secrets. No retries.
+   try:
+    obj=json.loads(exc.read(8192))
+    msg=str(obj.get('errorMessage') or obj.get('message') or 'no API message')[:600] if isinstance(obj,dict) else 'no API message'
+    msg=msg.replace(token,'[redacted]').replace(env.get('GH_TOKEN') or token,'[redacted]')
+    msg=re.sub(r'[^\w\s.,:;/()\[\]+=\-]','?',msg)
+    msg=' '.join(msg.split())
+   except Exception:msg='no structured API message'
+   Path('submission-error.json').write_text(json.dumps({'project':project,'file':x['filename'],'sha256':x['sha256'],'http':exc.code,'message':msg,'acceptedEarlier':len(receipts)}))
+   raise RuntimeError(f'CurseForge rejected {x["filename"]}: HTTP {exc.code} ({msg}); no automatic retry') from None
   fid=res.get('id');require(type(fid)==int and fid>0,'missing upload ID; do not retry without checking author list')
   rr={'file':x['filename'],'target':x['target'],'sha256':h(bs),'project':project,'fileId':fid,'url':'https://www.curseforge.com/minecraft/mc-mods/'+j['slug']+'/files/'+str(fid)}
   receipts.append(rr);Path('submission-receipts.json').write_text(json.dumps(receipts,indent=2))

@@ -234,7 +234,7 @@ final class RequesterPresentation {
         try {
             Class<?> c=Class.forName("com.qshop.client.presentation.ShopUi",false,RequesterPresentation.class.getClassLoader());
             var l=MethodHandles.publicLookup();
-            return new Handles(l.findStatic(c,"enabled",MethodType.methodType(boolean.class)),
+            return new Handles(l.findStatic(c,"worldBackdropEnabled",MethodType.methodType(boolean.class)),
                 l.findStatic(c,"draw",MethodType.methodType(boolean.class,GuiGraphics.class,String.class,int.class,int.class,int.class,int.class,int.class)),
                 l.findStatic(c,"text",MethodType.methodType(boolean.class,GuiGraphics.class,Component.class,int.class,int.class,int.class,int.class,String.class,boolean.class,int.class)),
                 l.findStatic(c,"color",MethodType.methodType(int.class,String.class,int.class)));

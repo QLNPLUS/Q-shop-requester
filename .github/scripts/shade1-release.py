@@ -93,7 +93,15 @@ def validate_bytes(row, b):
         need(row["loader"]+"-"+row["mcVersion"] in row["jar"],"Unexpected target")
     return True
 
+def check_relation_ids():
+    # CF validates the case-sensitive projectID as a JSON integer (HTTP 400/1002 for a string).
+    expect=({"slug":"sightplane-ui-library","type":"optionalDependency","projectID":1911170} if m["role"]=="core" else
+            {"slug":"q-shop","type":"requiredDependency","projectID":1654563})
+    for a in m["assets"]:
+        need(a["relations"]==[expect] and type(a["relations"][0]["projectID"]) is int,"Unverified project relationship or wrong transport type")
+
 def check_run():
+    check_relation_ids()
     need(os.environ.get("GITHUB_REPOSITORY","").lower()==m["repo"].lower(),"Wrong repo")
     need(os.environ.get("GITHUB_REF")=="refs/heads/"+m["branch"],"Wrong branch")
     channel_check()

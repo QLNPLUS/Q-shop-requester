@@ -39,12 +39,12 @@
             {
               "type": "requiredDependency",
               "slug": "q-shop",
-              "projectID": "1654563"
+              "projectID": 1654563
             },
             {
               "type": "requiredDependency",
               "slug": "fabric-api",
-              "projectID": "306612"
+              "projectID": 306612
             }
           ]
         }
@@ -83,7 +83,7 @@
             {
               "type": "requiredDependency",
               "slug": "q-shop",
-              "projectID": "1654563"
+              "projectID": 1654563
             }
           ]
         }
@@ -122,12 +122,12 @@
             {
               "type": "requiredDependency",
               "slug": "q-shop",
-              "projectID": "1654563"
+              "projectID": 1654563
             },
             {
               "type": "requiredDependency",
               "slug": "fabric-api",
-              "projectID": "306612"
+              "projectID": 306612
             }
           ]
         }
@@ -166,7 +166,7 @@
             {
               "type": "requiredDependency",
               "slug": "q-shop",
-              "projectID": "1654563"
+              "projectID": 1654563
             }
           ]
         }
@@ -205,12 +205,12 @@
             {
               "type": "requiredDependency",
               "slug": "q-shop",
-              "projectID": "1654563"
+              "projectID": 1654563
             },
             {
               "type": "requiredDependency",
               "slug": "fabric-api",
-              "projectID": "306612"
+              "projectID": 306612
             }
           ]
         }
@@ -249,7 +249,7 @@
             {
               "type": "requiredDependency",
               "slug": "q-shop",
-              "projectID": "1654563"
+              "projectID": 1654563
             }
           ]
         }
@@ -288,12 +288,12 @@
             {
               "type": "requiredDependency",
               "slug": "q-shop",
-              "projectID": "1654563"
+              "projectID": 1654563
             },
             {
               "type": "requiredDependency",
               "slug": "fabric-api",
-              "projectID": "306612"
+              "projectID": 306612
             }
           ]
         }
@@ -332,7 +332,7 @@
             {
               "type": "requiredDependency",
               "slug": "q-shop",
-              "projectID": "1654563"
+              "projectID": 1654563
             }
           ]
         }
@@ -371,12 +371,12 @@
             {
               "type": "requiredDependency",
               "slug": "q-shop",
-              "projectID": "1654563"
+              "projectID": 1654563
             },
             {
               "type": "requiredDependency",
               "slug": "fabric-api",
-              "projectID": "306612"
+              "projectID": 306612
             }
           ]
         }
@@ -415,7 +415,7 @@
             {
               "type": "requiredDependency",
               "slug": "q-shop",
-              "projectID": "1654563"
+              "projectID": 1654563
             }
           ]
         }
@@ -454,12 +454,12 @@
             {
               "type": "requiredDependency",
               "slug": "q-shop",
-              "projectID": "1654563"
+              "projectID": 1654563
             },
             {
               "type": "requiredDependency",
               "slug": "fabric-api",
-              "projectID": "306612"
+              "projectID": 306612
             }
           ]
         }
@@ -498,7 +498,7 @@
             {
               "type": "requiredDependency",
               "slug": "q-shop",
-              "projectID": "1654563"
+              "projectID": 1654563
             }
           ]
         }

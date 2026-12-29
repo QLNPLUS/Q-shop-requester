@@ -17,8 +17,8 @@ def h(data):return hashlib.sha256(data).hexdigest()
 def default_meta(row):
  m=dict(row['meta']);m['gameVersions']=row['version_ids']
  related=(m.get('relations') or {}).get('projects',[])
- expected=([('1654563','q-shop')] if project!=1654563 else [])+([('306612','fabric-api')] if row['target'].startswith('fabric-') else [])
- require(len(related)==len(expected) and all(set(r)=={'projectID','slug','type'} and r['type']=='requiredDependency' for r in related) and {(r['projectID'],r['slug']) for r in related}==set(expected),'unexpected dependency declaration')
+ expected=([(1654563,'q-shop')] if project!=1654563 else [])+([(306612,'fabric-api')] if row['target'].startswith('fabric-') else [])
+ require(len(related)==len(expected) and all(set(r)=={'projectID','slug','type'} and type(r['projectID']) is int and r['type']=='requiredDependency' for r in related) and {(r['projectID'],r['slug']) for r in related}==set(expected),'unexpected dependency declaration')
  if not related:m.pop('relations',None)
  return m
 def get_asset(aid):

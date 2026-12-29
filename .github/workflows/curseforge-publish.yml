@@ -21,7 +21,7 @@ concurrency:
   group: fixed-cf-1664971-20261228
   cancel-in-progress: false
 env:
-  LOCK: '50b21e5a53dce7a8c032a387e887c71261af0f05e9e8ded0776281ee4cf517e7'
+  LOCK: '4cd60698380e6686c88f2caa37c29f8b1d3cbfb48e51b1981880638e957d1e91'
   CONFIRM: ${{ inputs.confirm }}
   BASE_RUN: ${{ inputs.base_run }}
 jobs:

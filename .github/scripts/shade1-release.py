@@ -1,0 +1,273 @@
+"""Fixed Shade1 RC-B CurseForge submission. Never rebuild or retry an ambiguous upload.
+The only network mutations are the two approved multipart POSTs in submit mode.
+"""
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import sys
+import tomllib
+from datetime import datetime, timezone
+from urllib.error import HTTPError
+from urllib.parse import urlencode, urlparse, quote
+from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
+from zipfile import ZipFile
+
+MANIFEST = Path(__file__).with_name("shade1-release.json")
+m = json.loads(MANIFEST.read_text(encoding="utf-8"))
+CF_PUBLIC = "https://www.curseforge.com/api/v1/mods"
+CF_AUTHOR = "https://minecraft.curseforge.com"
+MAX_BODY = 12_000_000
+owner_environment = "qshop-cf-2-3-2-owner-review"
+owner_id = 92414532
+
+class Stop(Exception):
+    pass
+
+def need(ok, msg):
+    if not ok:
+        raise Stop(msg)
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+def send(url, *, method="GET", headers=None, data=None, label="request", limit=MAX_BODY, asset=False):
+    h = {"Accept": "application/json", "User-Agent": "shade1-fixed-release/1", **(headers or {})}
+    need(urlparse(url).scheme == "https", f"{label}: expected HTTPS")
+    request = Request(url, data=data, headers=h, method=method)
+    try:
+        # Authenticated endpoints never redirect our credentials. Public assets can
+        # redirect to GitHub's CDN, with no secret supplied.
+        with (urlopen(request, timeout=65) if asset else build_opener(NoRedirect()).open(request, timeout=65)) as response:
+            end = urlparse(response.geturl())
+            need(end.scheme == "https" and (not asset or end.hostname in {"github.com","release-assets.githubusercontent.com","objects.githubusercontent.com","github-releases.githubusercontent.com"}), f"{label}: unexpected location")
+            result = response.read(limit+1)
+            need(len(result) <= limit, f"{label}: response too large")
+            return result
+    except HTTPError as e:
+        # Do not emit authorization headers or arbitrary response bodies.
+        raise Stop(f"{label}: HTTP {e.code}") from None
+    except Stop:
+        raise
+    except Exception as e:
+        raise Stop(f"{label}: {type(e).__name__}; reconcile before retry") from None
+
+def gh(path, repo=None):
+    token = os.environ.get("GH_READ_TOKEN","")
+    need(token and "\n" not in token, "No GitHub read token")
+    return json.loads(send(f"https://api.github.com/repos/{repo or m['repo']}{path}",
+                      headers={"Authorization":f"Bearer {token}","X-GitHub-Api-Version":"2022-11-28"},label="GitHub read"))
+
+def cf_public(path):
+    return json.loads(send(f"{CF_PUBLIC}/{path}",label="CurseForge read"))
+
+def cf_auth():
+    t = os.environ.get("CF_UPLOAD_TOKEN", "")
+    need(t and "\n" not in t and "\r" not in t, "No configured CurseForge upload token")
+    return {"X-Api-Token":t}
+
+def validate_bytes(row, b):
+    need(len(b)==row["bytes"] and digest(b)==row["sha256"],f"{row['jar']}: frozen SHA/size mismatch")
+    with ZipFile(io.BytesIO(b)) as z:
+        need(z.testzip() is None and len(z.namelist())==len(set(z.namelist())),"Invalid or duplicate ZIP entry")
+        file="META-INF/mods.toml" if row["loader"]=="forge" else "META-INF/neoforge.mods.toml"
+        config=tomllib.loads(z.read(file).decode("utf-8"))
+        manifest=z.read("META-INF/MANIFEST.MF").decode("utf-8").replace("\r\n ","").replace("\n ","")
+        match=re.search(r"(?m)^Implementation-Version: ([^\r\n]+)",manifest)
+        mods=config.get("mods",[])
+        need(len(mods)==1 and mods[0]["modId"]==row["embeddedModId"],"Incorrect embedded Mod")
+        ver=mods[0]["version"].replace("${file.jarVersion}",match[1] if match else "")
+        need(ver==row["embeddedVersion"] and ver in row["jar"],"Incorrect embedded version")
+        need(config["dependencies"][mods[0]["modId"]]==row["embeddedDependencyMetadata"],"Embedded dependency mismatch")
+        need(not any(a.startswith("dev/sightplane/ui/") or a.endswith(".jar") for a in z.namelist()),"Unexpected bundled dependency")
+        need(row["loader"]+"-"+row["mcVersion"] in row["jar"],"Unexpected target")
+    return True
+
+def check_run():
+    need(os.environ.get("GITHUB_REPOSITORY","").lower()==m["repo"].lower(),"Wrong repo")
+    need(os.environ.get("GITHUB_REF")=="refs/heads/"+m["branch"],"Wrong branch")
+    need(os.environ.get("GITHUB_EVENT_NAME")=="workflow_dispatch","Only explicit manual dispatch")
+    need(os.environ.get("GITHUB_RUN_ATTEMPT")=="1","Re-runs prohibited")
+    need(os.environ.get("EXPECTED_TAG")==m["tag"],"Incorrect explicit release tag")
+    need(os.environ.get("EXPECTED_BATCH")==m["input_gate"],"Incorrect batch confirmation")
+    need(len(m["assets"])==2 and {(r["loader"],r["mcVersion"]) for r in m["assets"]}=={("forge","1.20.1"),("neoforge","1.21.1")},"Wrong exact target matrix")
+    need(all(r["sourceCommit"]==m["sourceCommit"] and r["embeddedVersion"]==m["version"] and r["curseForgeProjectId"]==m["projectId"] for r in m["assets"]),"Manifest identity mismatch")
+
+def artifacts():
+    result=gh("/actions/artifacts?"+urlencode({"name":m["attemptMarker"],"per_page":100}))
+    a=result.get("artifacts")
+    need(type(a) is list and result.get("total_count")==len(a) and all(x["name"]==m["attemptMarker"] for x in a),"Unknown attempt ledger")
+    return a
+
+def no_attempt():
+    need(not artifacts(),"A prior attempt exists. Reconcile on CurseForge, never retry automatically")
+
+def exclusive_marker():
+    run=os.environ["GITHUB_RUN_ID"]
+    marker=os.environ.get("ATTEMPT_ID","")
+    a=artifacts()
+    need(marker.isdigit() and len(a)==1 and str(a[0]["id"])==marker and not a[0]["expired"] and str(a[0]["workflow_run"]["id"])==run,"No exclusive one-time attempt marker")
+
+def public_pages():
+    total=None
+    seen=set()
+    version=re.compile(r"(?<![\w.])"+re.escape(m["version"])+r"(?![\w.])",re.I)
+    # Also check exact filename and display name, including when followed by .jar.
+    keys={r["jar"].casefold() for r in m["assets"]}|{r["jar"][:-4].casefold() for r in m["assets"]}
+    for index in range(100):
+        q=urlencode({"pageIndex":index,"pageSize":50,"sort":"dateCreated","sortDescending":"true"})
+        result=cf_public(f"{m['projectId']}/files?{q}")
+        p=result["pagination"]
+        rows=result["data"]
+        n=p.get("totalCount")
+        need(type(n) is int and n>0 and (total is None or total==n) and p.get("index")==index and p.get("pageSize")==50 and len(rows)==min(50,n-len(seen)),"Incomplete public file listing")
+        total=n
+        for r in rows:
+            need(r["projectId"]==m["projectId"] and type(r["id"]) is int and r["id"] not in seen,"Invalid CF public row")
+            seen.add(r["id"])
+            names=[r["fileName"],r["displayName"]]
+            need(all(type(x) is str and x for x in names),"Incomplete duplicate evidence")
+            need(not any(x.casefold() in keys or version.search(x.removesuffix(".jar")) for x in names),f"Potential duplicate CurseForge ID {r['id']}")
+        if len(seen)==total:
+            print(f"Checked all {total} public files; none matching {m['version']}")
+            return
+    raise Stop("Public listing exceeds safety cap")
+
+def fetch_frozen():
+    tag=m["tag"]
+    rel=gh("/releases/tags/"+quote(tag,safe=""))
+    ref=gh("/git/ref/tags/"+quote(tag,safe=""))["object"]
+    need(rel["tag_name"]==tag and rel["target_commitish"]==m["sourceCommit"] and rel["prerelease"] and not rel["draft"],"Not exact public prerelease")
+    need(ref["type"]=="commit" and ref["sha"]==m["sourceCommit"],"Release tag does not certify exact source SHA")
+    assets={a["name"]:a for a in rel["assets"]}
+    need(len(rel["assets"])==2 and set(assets)=={r["jar"] for r in m["assets"]},"Unexpected asset set")
+    data={}
+    for r in m["assets"]:
+        a=assets[r["jar"]]
+        url=f"https://github.com/{m['repo']}/releases/download/{tag}/{quote(r['jar'],safe='')}"
+        need(a["state"]=="uploaded" and a["size"]==r["bytes"] and a["digest"]=="sha256:"+r["sha256"] and a["browser_download_url"]==url,"Public release asset metadata wrong")
+        b=send(url,asset=True,limit=r["bytes"]+5,label="GitHub release asset")
+        validate_bytes(r,b)
+        data[r["jar"]]=b
+        print(f"Verified asset {a['id']} {r['jar']} {r['sha256']}")
+    return data
+
+def verify_core():
+    if m["role"]=="core":
+        return
+    rows=m.get("core_acceptance",[])
+    need(len(rows)==2 and len({a["id"] for a in rows})==2,"Need both exact QShop CurseForge receipts before add-ons")
+    run=m.get("core_successful_run")
+    need(type(run) is int and run>0,"No verified QShop Action")
+    info=gh("/actions/runs/"+str(run),"QLNPLUS/Q-shop")
+    need(info["conclusion"]=="success" and info["status"]=="completed" and info["head_branch"]=="ops/qshop-shade1-2.4.2-beta.1-20261229" and info["head_sha"]==m.get("core_workflow_sha"),"Core submission Action did not succeed")
+    expected={a["jar"]:a for a in m["core_expected"]}
+    need(set(expected)=={a["jar"] for a in rows},"Core receipt name mismatch")
+    for row in rows:
+        exp=expected[row["jar"]]
+        need(type(row["id"]) is int and row["id"]>0 and row["projectId"]==1654563 and row["sha256"]==exp["sha256"] and row.get("state")=="accepted" and row["releaseType"]=="beta" and row.get("sourceCommit")==exp["sourceCommit"],"Invalid core receipt")
+        # Read authoritative file detail when visible. Normal moderation may
+        # keep newly accepted files out of the public index.
+        try:
+            d=cf_public(f"1654563/files/{row['id']}")["data"]
+        except Stop as e:
+            if str(e)=="CurseForge read: HTTP 404":
+                print(f"Core ID {row['id']} accepted by successful action, public detail pending")
+                continue
+            raise
+        if d is None:
+            print(f"Core ID {row['id']} accepted by successful action, public detail pending")
+            continue
+        need(d["id"]==row["id"] and d["projectId"]==1654563 and d["fileName"]==exp["jar"] and d["fileLength"]==exp["bytes"] and d["releaseType"]==2 and exp["mcVersion"] in d["gameVersions"] and ("Forge" if exp["loader"]=="forge" else "NeoForge") in d["gameVersions"],"Core CF receipt detail mismatch")
+
+def owner_review():
+    if m["role"]!="core":
+        return
+    a=gh("/actions/runs/"+os.environ["GITHUB_RUN_ID"]+"/approvals")
+    need(isinstance(a,list) and len(a)==1,"Need one owner's personal deployment review")
+    u=a[0].get("user",{})
+    e=a[0].get("environments",[])
+    need(a[0]["state"]=="approved" and u.get("id")==owner_id and u.get("login")=="QLNPLUS" and len(e)==1 and e[0].get("name")==owner_environment,"Owner must personally approve protected deployment")
+
+def game_versions():
+    rows=json.loads(send(CF_AUTHOR+"/api/game/versions",headers=cf_auth(),label="CurseForge game-version registry"))
+    expected={t["id"]:t["name"] for r in m["assets"] for t in r["tags"]}
+    for ident,name in expected.items():
+        matches=[i for i in rows if i.get("id")==ident]
+        need(len(matches)==1 and matches[0].get("name")==name,f"Pinned Mod game-version ID changed: {ident}")
+
+def meta(row):
+    ret={"displayName":row["jar"][:-4],"releaseType":"beta","changelogType":"markdown","changelog":row["changelog"],"gameVersions":[x["id"] for x in row["tags"]]}
+    if row["relations"]:
+        ret["relations"]={"projects":row["relations"]}
+    return ret
+
+def multipart(row,b):
+    bnd="shade1-"+secrets.token_hex(20)
+    meta_bytes=json.dumps(meta(row),ensure_ascii=False).encode()
+    lead=(f"--{bnd}\r\nContent-Disposition: form-data; name=\"metadata\"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n").encode()
+    mid=(f"\r\n--{bnd}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{row['jar']}\"\r\nContent-Type: application/java-archive\r\n\r\n").encode()
+    return lead+meta_bytes+mid+b+f"\r\n--{bnd}--\r\n".encode(),f"multipart/form-data; boundary={bnd}"
+
+def preflight():
+    check_run()
+    no_attempt()
+    verify_core()
+    fetch_frozen()
+    public_pages()
+    print("Preflight complete: fixed exact two assets; no CF write attempted.")
+
+def arm():
+    check_run()
+    owner_review()
+    verify_core()
+    no_attempt()
+    fetch_frozen()
+    public_pages()
+
+def submit():
+    check_run()
+    owner_review()
+    exclusive_marker()
+    verify_core()
+    data=fetch_frozen()
+    public_pages()
+    game_versions()
+    out=Path(os.environ["RUNNER_TEMP"])/"shade1-receipts.jsonl"
+    for row in m["assets"]:
+        body,content_type=multipart(row,data[row["jar"]])
+        rec={"state":"attempted","utc":utc(),"projectId":m["projectId"],"jar":row["jar"],"sha256":row["sha256"],"sourceCommit":row["sourceCommit"],"releaseType":"beta","metadata":meta(row)}
+        with out.open("a",encoding="utf-8") as f:
+            f.write(json.dumps(rec)+"\n");f.flush();os.fsync(f.fileno())
+        try:
+            reply=json.loads(send(f"{CF_AUTHOR}/api/projects/{m['projectId']}/upload-file",
+                                  method="POST",headers={**cf_auth(),"Content-Type":content_type},data=body,
+                                  label="CurseForge upload",limit=128*1024))
+            need(type(reply.get("id")) is int and reply["id"]>0,"No accepted file ID")
+        except Exception as e:
+            rec.update(state="unknown-or-rejected",error=str(e) if isinstance(e,Stop) else type(e).__name__)
+            with out.open("a",encoding="utf-8") as f:f.write(json.dumps(rec)+"\n")
+            raise Stop("Upload did not confirm acceptance; no retries; reconcile author dashboard") from None
+        rec.update(state="accepted",id=reply["id"],utc=utc())
+        with out.open("a",encoding="utf-8") as f:f.write(json.dumps(rec)+"\n");f.flush();os.fsync(f.fileno())
+        print(json.dumps(rec),flush=True)
+    print("Exactly two files accepted (not a claim of public moderation approval).")
+
+if __name__=="__main__":
+    try:
+        {"preflight":preflight,"verify-attempt-free":arm,"submit":submit}[sys.argv[1]]()
+    except Stop as e:
+        print(str(e),file=sys.stderr)
+        sys.exit(2)

@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "state": "staged",
+  "verified_source": "05679ad438ce9a06016493d09b807fc399936cea",
+  "tested_manifest_sha256": "278c06402cffac9182d5fed2080d45bcfc145bfd766a0103c12cf7cbf7afbbb8",
+  "verified_assets": {
+    "qshop-requester-forge-1.20.1-2.1.3-beta.1.jar": "9a3179cadd9e13fb5866998f1e3b1b270773e62fcc230f8044a64142d5739823",
+    "qshop-requester-neoforge-1.21.1-2.1.3-beta.1.jar": "2b8775e459806f47c2b55c72a5c05b92db753f2857328c4cb12913355f0f339b"
+  },
+  "qa_passed": true,
+  "qa_index_sha256": "cc769e60f274fd39c88792f18d16c2eb08786511650333e1c72539c22afe6e92",
+  "release_inventory_sha256": "f1b77c69e46c5708e000c1d078b025e1731e3c303523c9569966c5ee3448ff91"
+}

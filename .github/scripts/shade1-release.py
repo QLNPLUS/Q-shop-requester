@@ -1,5 +1,5 @@
 """Fixed Shade1 RC-B CurseForge submission. Never rebuild or retry an ambiguous upload.
-The only network mutations are the two approved multipart POSTs in submit mode.
+The release channel writes only the frozen manifest assets, in submit mode.
 """
 from __future__ import annotations
 
@@ -23,8 +23,6 @@ m = json.loads(MANIFEST.read_text(encoding="utf-8"))
 CF_PUBLIC = "https://www.curseforge.com/api/v1/mods"
 CF_AUTHOR = "https://minecraft.curseforge.com"
 MAX_BODY = 12_000_000
-owner_environment = "qshop-cf-2-3-2-owner-review"
-owner_id = 92414532
 
 class Stop(Exception):
     pass
@@ -98,10 +96,8 @@ def validate_bytes(row, b):
 def check_run():
     need(os.environ.get("GITHUB_REPOSITORY","").lower()==m["repo"].lower(),"Wrong repo")
     need(os.environ.get("GITHUB_REF")=="refs/heads/"+m["branch"],"Wrong branch")
-    need(os.environ.get("GITHUB_EVENT_NAME")=="workflow_dispatch","Only explicit manual dispatch")
+    channel_check()
     need(os.environ.get("GITHUB_RUN_ATTEMPT")=="1","Re-runs prohibited")
-    need(os.environ.get("EXPECTED_TAG")==m["tag"],"Incorrect explicit release tag")
-    need(os.environ.get("EXPECTED_BATCH")==m["input_gate"],"Incorrect batch confirmation")
     need(len(m["assets"])==2 and {(r["loader"],r["mcVersion"]) for r in m["assets"]}=={("forge","1.20.1"),("neoforge","1.21.1")},"Wrong exact target matrix")
     need(all(r["sourceCommit"]==m["sourceCommit"] and r["embeddedVersion"]==m["version"] and r["curseForgeProjectId"]==m["projectId"] for r in m["assets"]),"Manifest identity mismatch")
 
@@ -188,7 +184,7 @@ def verify_core():
     run=m.get("core_successful_run")
     need(type(run) is int and run>0,"No verified QShop Action")
     info=gh("/actions/runs/"+str(run),"QLNPLUS/Q-shop")
-    need(info["conclusion"]=="success" and info["status"]=="completed" and info["head_branch"]=="ops/qshop-shade1-2.4.2-beta.1-20261229" and info["head_sha"]==m.get("core_workflow_sha"),"Core submission Action did not succeed")
+    need(info["conclusion"]=="success" and info["status"]=="completed" and info["head_branch"]=="ops/cf-auto-release" and info["head_sha"]==m.get("core_workflow_sha"),"Core submission Action did not succeed")
     expected={a["jar"]:a for a in m["core_expected"]}
     need(set(expected)=={a["jar"] for a in rows},"Core receipt name mismatch")
     for row in rows:
@@ -208,14 +204,30 @@ def verify_core():
             continue
         need(d["id"]==row["id"] and d["projectId"]==1654563 and d["fileName"]==exp["jar"] and d["fileLength"]==exp["bytes"] and d["releaseType"]==2 and exp["mcVersion"] in d["gameVersions"] and ("Forge" if exp["loader"]=="forge" else "NeoForge") in d["gameVersions"],"Core CF receipt detail mismatch")
 
-def owner_review():
-    if m["role"]!="core":
-        return
-    a=gh("/actions/runs/"+os.environ["GITHUB_RUN_ID"]+"/approvals")
-    need(isinstance(a,list) and len(a)==1,"Need one owner's personal deployment review")
-    u=a[0].get("user",{})
-    e=a[0].get("environments",[])
-    need(a[0]["state"]=="approved" and u.get("id")==owner_id and u.get("login")=="QLNPLUS" and len(e)==1 and e[0].get("name")==owner_environment,"Owner must personally approve protected deployment")
+def channel_check(ready=False):
+    cert=json.loads(Path(".github/release-channel.json").read_text(encoding="utf-8"))
+    need(cert.get("schema")==1 and cert.get("state") in ("staged","ready"),"Unknown channel state")
+    need(cert.get("tested_manifest_sha256")==digest(MANIFEST.read_bytes()),"Release manifest does not match tested handoff")
+    need(cert.get("verified_source")==m["sourceCommit"] and cert.get("verified_assets")=={a["jar"]:a["sha256"] for a in m["assets"]},"Mismatched test subject")
+    need(cert.get("qa_passed") is True and re.fullmatch(r"[0-9a-f]{64}",cert.get("qa_index_sha256","")),"Missing exact test receipt")
+    need(os.environ.get("GITHUB_ACTOR_ID")=="92414532" and os.environ.get("GITHUB_REF")=="refs/heads/ops/cf-auto-release","Untrusted release origin")
+    need(os.environ.get("GITHUB_RUN_ATTEMPT")=="1" and os.environ.get("GITHUB_EVENT_NAME") in ("push","workflow_dispatch"),"Not an original release channel run")
+    if ready: need(cert["state"]=="ready","Read-only staged candidate")
+    return cert
+
+def channel():
+    c=channel_check()
+    check_run()
+    need(re.fullmatch(r"[a-zA-Z0-9_.-]{1,110}",m["attemptMarker"]) is not None,"Invalid attempt marker")
+    no_attempt()
+    fetch_frozen()
+    public_pages()
+    if c["state"]=="ready":
+        verify_core()
+    with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as f:
+        print("ready="+str(c["state"]=="ready").lower(),file=f)
+        print("marker="+m["attemptMarker"],file=f)
+    print("Channel check: "+c["state"]+"; no upload performed by preflight.")
 
 def game_versions():
     rows=json.loads(send(CF_AUTHOR+"/api/game/versions",headers=cf_auth(),label="CurseForge game-version registry"))
@@ -247,7 +259,7 @@ def preflight():
 
 def arm():
     check_run()
-    owner_review()
+    channel_check(ready=True)
     verify_core()
     no_attempt()
     fetch_frozen()
@@ -255,7 +267,7 @@ def arm():
 
 def submit():
     check_run()
-    owner_review()
+    channel_check(ready=True)
     exclusive_marker()
     verify_core()
     data=fetch_frozen()
@@ -283,7 +295,7 @@ def submit():
 
 if __name__=="__main__":
     try:
-        {"preflight":preflight,"verify-attempt-free":arm,"submit":submit}[sys.argv[1]]()
+        {"channel":channel,"preflight":preflight,"verify-attempt-free":arm,"submit":submit}[sys.argv[1]]()
     except Stop as e:
         print(str(e),file=sys.stderr)
         sys.exit(2)

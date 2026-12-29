@@ -1,7 +1,7 @@
 {
   "repo": "QLNPLUS/Q-shop-requester",
   "role": "requester",
-  "branch": "ops/qshop-requester-shade1-2.1.3-beta.1-20261229",
+  "branch": "ops/cf-auto-release",
   "tag": "sightplane-shade1-requester-2.1.3-beta.1-20261229",
   "version": "2.1.3-beta.1",
   "sourceCommit": "05679ad438ce9a06016493d09b807fc399936cea",

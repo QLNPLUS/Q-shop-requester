@@ -1,212 +1,74 @@
-name: Publish QShop Requester
-
+name: Automated verified CurseForge release (requester)
 on:
-  release:
-    types: [published]
+  push:
+    branches: ["ops/cf-auto-release"]
+    paths: [".github/release-channel.json"]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Git tag to build and publish
-        required: true
-        type: string
-      platform:
-        description: Platform to build and publish
-        required: true
-        type: choice
-        options:
-          - forge-1.20.1
-          - neoforge-1.21.1
-          - neoforge-26.1.2
 
-permissions:
-  contents: write
-
+permissions: {}
 concurrency:
-  group: curseforge-requester-${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+  group: curseforge-publish-1664971
   cancel-in-progress: false
-
-env:
-  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
-
 jobs:
-  select-platform:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'release' && (endsWith(github.event.release.tag_name, 'forge-1.20.1') || endsWith(github.event.release.tag_name, 'neoforge-1.21.1') || endsWith(github.event.release.tag_name, 'neoforge-1.26.1.2'))) }}
-    runs-on: ubuntu-latest
+  preflight:
     outputs:
-      matrix: ${{ steps.select.outputs.matrix }}
+      ready: '${{ steps.check.outputs.ready }}'
+      marker: '${{ steps.check.outputs.marker }}'
+    if: github.repository == 'QLNPLUS/Q-shop-requester' && github.ref == 'refs/heads/ops/cf-auto-release' && github.actor_id == '92414532' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - name: Select release platform
-        id: select
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '${{ github.sha }}'
+          persist-credentials: false
+      - id: check
+        name: Verify frozen source, exact prerelease metadata and bytes, attempt ledger and CF duplicates
         env:
-          RELEASE_TAG: ${{ env.RELEASE_TAG }}
-          REQUESTED_PLATFORM: ${{ inputs.platform }}
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            platform="$REQUESTED_PLATFORM"
-          else
-            case "$RELEASE_TAG" in
-              *-forge-1.20.1) platform=forge-1.20.1 ;;
-              *-neoforge-1.21.1) platform=neoforge-1.21.1 ;;
-              *-neoforge-1.26.1.2) platform=neoforge-26.1.2 ;;
-              *) echo "Unsupported release tag: $RELEASE_TAG"; exit 1 ;;
-            esac
-          fi
-          case "$platform" in
-            forge-1.20.1)
-              matrix='{"include":[{"platform":"forge-1.20.1","tag_suffix":"forge-1.20.1","loader":"forge","game_version":"1.20.1","java_version":"17","requester_dir":"Q-shop-requester-forge-1.20.1","qshop_dir":"Q-shop","qshop_ref":"master","artifact_prefix":"qshop-requester-forge-1.20.1"}]}'
-              ;;
-            neoforge-1.21.1)
-              matrix='{"include":[{"platform":"neoforge-1.21.1","tag_suffix":"neoforge-1.21.1","loader":"neoforge","game_version":"1.21.1","java_version":"21","requester_dir":"Q-shop-requester-neoforge-1.21.1","qshop_dir":"Q-shop-neoforge-1.21.1","qshop_ref":"neoforge-1.21.1","artifact_prefix":"qshop-requester-neoforge-1.21.1"}]}'
-              ;;
-            neoforge-26.1.2)
-              matrix='{"include":[{"platform":"neoforge-26.1.2","tag_suffix":"neoforge-1.26.1.2","loader":"neoforge","game_version":"26.1.2","java_version":"25","requester_dir":"Q-shop-requester-neoforge-1.26.1.2","qshop_dir":"Q-shop-neoforge-1.26.1.2","qshop_ref":"neoforge-1.26.1.2","artifact_prefix":"qshop-requester-neoforge-26.1.2"}]}'
-              ;;
-            *) echo "Unsupported platform: $platform"; exit 1 ;;
-          esac
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          GH_READ_TOKEN: '${{ github.token }}'
+        run: python3 -B .github/scripts/shade1-release.py channel
 
   publish:
-    needs: select-platform
-    if: ${{ needs.select-platform.result == 'success' }}
+    needs: preflight
+    if: github.repository == 'QLNPLUS/Q-shop-requester' && github.ref == 'refs/heads/ops/cf-auto-release' && github.actor_id == '92414532' && github.run_attempt == 1 && needs.preflight.outputs.ready == 'true'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.select-platform.outputs.matrix) }}
-
+    timeout-minutes: 20
+    environment: curseforge-auto-release
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - name: Check out Requester source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
-          path: ${{ matrix.requester_dir }}
-
-      - name: Check out QShop dependency
-        uses: actions/checkout@v4
+          ref: '${{ github.sha }}'
+          persist-credentials: false
+      - name: Confirm no previous attempt before creating immutable run marker
+        env:
+          GH_READ_TOKEN: '${{ github.token }}'
+        run: |
+          python3 -B .github/scripts/shade1-release.py verify-attempt-free
+          printf '%s\n' 'Freeze SHA: 05679ad438ce9a06016493d09b807fc399936cea' "Run: $GITHUB_RUN_ID" > "$RUNNER_TEMP/shade1-attempt.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: marker
         with:
-          repository: QLNPLUS/Q-shop
-          ref: ${{ matrix.qshop_ref }}
-          path: ${{ matrix.qshop_dir }}
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
+          name: '${{ needs.preflight.outputs.marker }}'
+          path: '${{ runner.temp }}/shade1-attempt.txt'
+          if-no-files-found: error
+          retention-days: 90
+      - name: Revalidate immediately before each exact submission; stop on ambiguous response
+        env:
+          GH_READ_TOKEN: '${{ github.token }}'
+          CF_UPLOAD_TOKEN: '${{ secrets.CURSEFORGE_TOKEN }}'
+          ATTEMPT_ID: '${{ steps.marker.outputs.artifact-id }}'
+        run: python3 -B .github/scripts/shade1-release.py submit
+      - name: Preserve all accepted IDs and ambiguous attempt records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          distribution: temurin
-          java-version: ${{ matrix.java_version }}
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Prepare build directories and remove local settings
-        env:
-          PLATFORM: ${{ matrix.platform }}
-          QSHOP_DIR: ${{ matrix.qshop_dir }}
-          REQUESTER_DIR: ${{ matrix.requester_dir }}
-        run: |
-          if [[ "$PLATFORM" == "forge-1.20.1" ]]; then
-            ln -s "$QSHOP_DIR" Q-shop-forge-1.20.1
-          fi
-          sed -i -E '/^systemProp\.(http|https)\.proxy(Host|Port)=|^org\.gradle\.java\.home=/d' \
-            "$QSHOP_DIR/gradle.properties" \
-            "$REQUESTER_DIR/gradle.properties"
-
-      - name: Prepare release version
-        id: prepare-version
-        env:
-          RELEASE_TAG: ${{ env.RELEASE_TAG }}
-          TAG_SUFFIX: ${{ matrix.tag_suffix }}
-        run: |
-          version="${RELEASE_TAG#v}"
-          suffix="-$TAG_SUFFIX"
-          case "$version" in
-            *"$suffix") version="${version%"$suffix"}" ;;
-            *) echo "Release tag does not match platform: $RELEASE_TAG"; exit 1 ;;
-          esac
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Unsupported release tag: $RELEASE_TAG"
-            exit 1
-          fi
-          echo "CURSEFORGE_VERSION=$version" >> "$GITHUB_ENV"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Validate CurseForge configuration
-        env:
-          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
-          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
-        run: |
-          test -n "$CURSEFORGE_PROJECT_ID" || {
-            echo "Missing repository variable CURSEFORGE_PROJECT_ID"
-            exit 1
-          }
-          test -n "$CURSEFORGE_TOKEN" || {
-            echo "Missing repository secret CURSEFORGE_TOKEN"
-            exit 1
-          }
-
-      - name: Build QShop dependency
-        env:
-          QSHOP_DIR: ${{ matrix.qshop_dir }}
-        run: |
-          chmod +x "$QSHOP_DIR/gradlew"
-          (cd "$QSHOP_DIR" && ./gradlew build --no-daemon)
-
-      - name: Build Requester mod
-        env:
-          QSHOP_DIR: ${{ matrix.qshop_dir }}
-          REQUESTER_DIR: ${{ matrix.requester_dir }}
-        run: |
-          QSHOP_JAR="$(ls "$QSHOP_DIR"/build/libs/qshop-*.jar | grep -v sources | head -1)"
-          test -f "$QSHOP_JAR" || { echo "QShop jar not found under $QSHOP_DIR/build/libs"; exit 1; }
-          chmod +x "$REQUESTER_DIR/gradlew"
-          (cd "$REQUESTER_DIR" && ./gradlew "-PqshopJar=../$QSHOP_JAR" build --no-daemon)
-
-      - name: Verify release artifact
-        id: verify-artifact
-        env:
-          CURSEFORGE_VERSION: ${{ steps.prepare-version.outputs.version }}
-          REQUESTER_DIR: ${{ matrix.requester_dir }}
-          ARTIFACT_PREFIX: ${{ matrix.artifact_prefix }}
-        run: |
-          artifact="build/libs/${ARTIFACT_PREFIX}-${CURSEFORGE_VERSION}.jar"
-          test -f "$REQUESTER_DIR/$artifact" || {
-            echo "Missing expected artifact: $REQUESTER_DIR/$artifact"
-            find "$REQUESTER_DIR/build/libs" -maxdepth 1 -type f -name '*.jar' -print
-            exit 1
-          }
-          echo "path=$REQUESTER_DIR/$artifact" >> "$GITHUB_OUTPUT"
-          echo "name=${ARTIFACT_PREFIX}-${CURSEFORGE_VERSION}" >> "$GITHUB_OUTPUT"
-
-      - name: Prepare current changelog
-        working-directory: ${{ matrix.requester_dir }}
-        env:
-          CURSEFORGE_VERSION: ${{ steps.prepare-version.outputs.version }}
-        run: |
-          python - "$CURSEFORGE_VERSION" <<PY
-          from pathlib import Path
-          import sys
-
-          version = sys.argv[1]
-          lines = Path("CHANGELOG.md").read_text(encoding="utf-8").splitlines(keepends=True)
-          start = next((i for i, line in enumerate(lines) if line.startswith(f"## [{version}]")), None)
-          if start is None:
-              raise SystemExit(f"Missing CHANGELOG.md section for version {version}")
-          end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## [")), len(lines))
-          Path("build/curseforge-changelog.md").write_text("".join(lines[start:end]), encoding="utf-8")
-          PY
-          test -s build/curseforge-changelog.md
-
-      - name: Publish Requester mod file
-        uses: Kira-NT/mc-publish@v3
-        with:
-          curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
-          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          github-tag: ${{ env.RELEASE_TAG }}
-          files: ${{ steps.verify-artifact.outputs.path }}
-          version: ${{ steps.prepare-version.outputs.version }}
-          name: ${{ steps.verify-artifact.outputs.name }}
-          version-type: release
-          changelog-file: ${{ matrix.requester_dir }}/build/curseforge-changelog.md
-          loaders: ${{ matrix.loader }}
-          game-versions: ${{ matrix.game_version }}
-          java: ${{ matrix.java_version }}
+          name: cf-shade1-requester-receipts-${{ github.run_id }}
+          path: '${{ runner.temp }}/shade1-receipts.jsonl'
+          if-no-files-found: warn
+          retention-days: 90

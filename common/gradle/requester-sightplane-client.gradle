@@ -1,0 +1,34 @@
+// Apply only in targets that have a corresponding Sightplane UI Lib build.
+// The untouched src/main native screens are consumed by the early 1.21.x
+// adapters in shared-26x/sources.gradle; never overwrite those baselines.
+def names = ['client/RequesterScreen.java', 'client/RequesterMerchantScreen.java', 'RequesterClient.java']
+def baselineDir = file('src/main/java/com/qshop/requester').canonicalFile
+def overlayDir = file('src/sightplaneClient/java/com/qshop/requester').canonicalFile
+def replaced = names.collect { new File(baselineDir, it).canonicalFile } as Set
+sourceSets.main.java {
+    srcDir 'src/sightplaneClient/java'
+    srcDir '../../common/src/sightplaneClient/java'
+    exclude { details -> !details.directory && replaced.contains(details.file.canonicalFile) }
+}
+sourceSets.test.java.srcDir '../../common/src/sightplaneTest/java'
+
+tasks.register('verifyRequesterPresentationSources') {
+    group = 'verification'
+    description = 'Ensure native source reuse and optional screens cannot leak into each other.'
+    doLast {
+        def picked = sourceSets.main.java.files.collect { it.canonicalFile }
+        names.each { name ->
+            def actual = picked.findAll { it.name == new File(name).name }
+            def expected = new File(overlayDir, name).canonicalFile
+            if (actual != [expected]) throw new GradleException("Requester source overlay mismatch: " + actual)
+            def original = new File(baselineDir, name).getText('UTF-8')
+            if (original =~ /RequesterPresentation\b|RequesterWorkspace\b|RequesterMerchantLayout\b|RequesterExternalUi\b/)
+                throw new GradleException("Optional rendering leaked into baseline: " + name)
+        }
+        ['RequesterPresentation.java','RequesterWorkspace.java','RequesterMerchantLayout.java','RequesterExternalUi.java'].each { name ->
+            if (picked.count { it.name == new File(name).name } != 1)
+                throw new GradleException("Missing or duplicate optional Requester source: " + name)
+        }
+    }
+}
+tasks.named('check') { dependsOn tasks.named('verifyRequesterPresentationSources') }

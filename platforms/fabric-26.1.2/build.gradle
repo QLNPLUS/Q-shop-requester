@@ -1,0 +1,92 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.17.21'
+}
+group = 'com.qshop'
+version = project.mod_version
+base { archivesName = 'qshop-requester-fabric-26.1.2' }
+repositories { mavenCentral() }
+def qshopJar = file(providers.gradleProperty('qshopJar').getOrElse('libs/qshop-local.jar'))
+if (!qshopJar.isFile()) throw new GradleException('Use -PqshopJar=<paired Fabric QShop jar>')
+if (qshopJar.name.endsWith('-dev.jar')) throw new GradleException('Use the same-target plain production QShop JAR, not a dev JAR')
+new java.util.zip.ZipFile(qshopJar).withCloseable { zip ->
+    def entry = zip.getEntry('fabric.mod.json')
+    if (entry == null) throw new GradleException('QShop input is not a Fabric artifact')
+    def meta = zip.getInputStream(entry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
+    if (meta.id != 'qshop' || meta.depends.minecraft != project.minecraft_version) {
+        throw new GradleException('QShop input must be the same Minecraft target')
+    }
+}
+providers.gradleProperty('qshopJarSha256').orNull?.with { expected ->
+    def actual = java.security.MessageDigest.getInstance('SHA-256').digest(qshopJar.bytes).encodeHex().toString()
+    if (expected != actual) throw new GradleException('Paired QShop SHA-256 mismatch')
+}
+repositories {
+    maven {
+        name = 'requesterJadeModrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeModule 'maven.modrinth', 'nvQzSEkH' }
+    }
+}
+
+dependencies {
+    def jade = providers.gradleProperty('requesterJadeJar').orNull
+    if (jade != null) compileOnly files(jade)
+    else compileOnly('maven.modrinth:nvQzSEkH:23eHNK54') { transitive = false }
+    minecraft('com.mojang:minecraft:' + project.minecraft_version)
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    implementation('net.fabricmc:fabric-loader:' + project.loader_version)
+    implementation('net.fabricmc.fabric-api:fabric-api:' + project.fabric_api_version)
+    implementation files(qshopJar)
+}
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+tasks.named('processResources') {
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
+loom {
+    accessWidenerPath = file("src/main/resources/qshop_requester.classtweaker")
+    runs {
+        client { runDir 'run/client' }
+        server { runDir 'run/server' }
+    }
+}
+apply from: '../../common/gradle/requester-common.gradle'
+tasks.register('requesterIntervalCheck', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.main.output + sourceSets.test.output
+    mainClass.set('com.qshop.requester.RequesterIntervalAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterIntervalCheck') }
+
+tasks.register('requesterFabricNativeCheck', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    workingDir = new File(layout.buildDirectory.get().asFile, 'requester-native-verification')
+    doFirst { workingDir.mkdirs() }
+    mainClass.set('com.qshop.requester.FabricRequesterAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterFabricNativeCheck') }
+
+// Only share native-source files whose types and behavior are already valid on this target.
+tasks.named('compileJava') {
+    source fileTree('../fabric-1.21.1/src/main/java') {
+        include 'com/qshop/requester/RequesterTarget.java', 'com/qshop/requester/RequesterQShopBridge.java',
+                'com/qshop/requester/RequesterConfig.java', 'com/qshop/requester/client/RequesterPickerClient.java',
+                'com/qshop/requester/client/RequesterEmiCompat.java'
+    }
+    source fileTree('../neoforge-26.1.2/src/main/java') {
+        include 'com/qshop/requester/client/RequesterTextures.java', 'com/qshop/requester/client/RequesterLayoutDebug.java'
+    }
+}
+tasks.named('jar') {
+    from(rootProject.file('../../LICENSE'))
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+tasks.named('test') { failOnNoDiscoveredTests = false }

@@ -138,7 +138,70 @@
       "changelog": "## Q Shop Addon Requester 2.1.3-beta.1 (1.21.1 neoforge)\n\nOptional Sightplane UI integration with a single configurable shared world shade and frosted-glass panels. Nested windows no longer darken the world again. Without a compatible library or when disabled, the original UI remains available. Tested with QShop 2.4.2-beta.1. Beta; exact frozen RC-B build checked in game. Java 21 / NeoForge 21.1.248.\n"
     }
   ],
-  "core_acceptance": [],
+  "core_acceptance": [
+    {
+      "state": "accepted",
+      "utc": "2026-12-30T08:32:21.937739+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-forge-1.20.1-2.4.2-beta.1.jar",
+      "sha256": "eaba1a4fcc5d3da6bbd8ab2b25693dc2628f9b16f8bf95d4b0665a5f295357bb",
+      "sourceCommit": "7b5313ca7a94f45c645ca9e33bb8e970490ed29d",
+      "releaseType": "beta",
+      "metadata": {
+        "displayName": "qshop-forge-1.20.1-2.4.2-beta.1",
+        "releaseType": "beta",
+        "changelogType": "markdown",
+        "changelog": "## Q Shop 2.4.2-beta.1 (1.20.1 forge)\n\nOptional Sightplane UI integration with a single configurable shared world shade and frosted-glass panels. Nested windows no longer darken the world again. Without a compatible library or when disabled, the original UI remains available. Beta; exact frozen RC-B build checked in game. Java 17 / Forge 47.4.20.\n",
+        "gameVersions": [
+          9990,
+          7498,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "sightplane-ui-library",
+              "type": "optionalDependency",
+              "projectID": 1911170
+            }
+          ]
+        }
+      },
+      "id": 10732702
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-30T08:32:22.988344+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-neoforge-1.21.1-2.4.2-beta.1.jar",
+      "sha256": "5fd22d4555a1e069617c4505aa5af7bdd1cfa32adf118afd784bf894ab1b1fbd",
+      "sourceCommit": "7b5313ca7a94f45c645ca9e33bb8e970490ed29d",
+      "releaseType": "beta",
+      "metadata": {
+        "displayName": "qshop-neoforge-1.21.1-2.4.2-beta.1",
+        "releaseType": "beta",
+        "changelogType": "markdown",
+        "changelog": "## Q Shop 2.4.2-beta.1 (1.21.1 neoforge)\n\nOptional Sightplane UI integration with a single configurable shared world shade and frosted-glass panels. Nested windows no longer darken the world again. Without a compatible library or when disabled, the original UI remains available. Beta; exact frozen RC-B build checked in game. Java 21 / NeoForge 21.1.248.\n",
+        "gameVersions": [
+          11779,
+          10150,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "sightplane-ui-library",
+              "type": "optionalDependency",
+              "projectID": 1911170
+            }
+          ]
+        }
+      },
+      "id": 10732703
+    }
+  ],
   "core_expected": [
     {
       "project": "Q Shop",
@@ -244,5 +307,7 @@
         }
       ]
     }
-  ]
+  ],
+  "core_successful_run": 52712480161,
+  "core_workflow_sha": "97af23086568a51658b1cf155899d0fccbc76b93"
 }

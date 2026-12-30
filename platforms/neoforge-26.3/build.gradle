@@ -1,0 +1,7 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.146'
+}
+apply from: '../shared-26x/neoforge.gradle'

@@ -1,12 +1,64 @@
 # Changelog
 
-## Unreleased
+## [2.1.4]
 
-- Forge 1.20.1 / NeoForge 1.21.1: Requester now uses one authoritative QShop quote for affordability, settlement and market volume in offline and command-backed trades. The market must be ready before items, balances or limits can change.
-- These builds require QShop 2.2.0 or later (below 3.0). Earlier QShop versions do not supply the quote API. Existing Requester block settings, player data and packet protocol are unchanged.
+- Optionally routes short Requester purchase results, access-denied messages and picker feedback to Bubble-anyway when the client supports its business-notice API.
+- Retains existing notification settings and original chat/actionbar fallback without Bubble. If both notification channels are enabled, the two messages carry one event ID.
+- No new mod dependency, server packet, trade behavior or command-output change.
 
-- Forge 1.20.1 / NeoForge 1.21.1：离线及带指令的交易以同一次 QShop 报价检查余额、结算并记录成交量；市场追赶历史周期时不扣钱、不扣物品，也不计入限购。
-- 修复版需要 QShop 2.2.0 或更高版本（低于 3.0）。旧版 QShop 不提供此报价接口。收购箱设置、玩家数据与通信协议不变。
+## [2.1.1-beta.1] - 2026-12-14
+
+### Minecraft 26.2, 26.3 and 26.4 · Fabric and NeoForge
+
+- Added six targets for the Requester. Pick an offer in QShop without buying it, then automate purchases into the output slots. Selected offers keep their identity across reordering. Hidden offers and unmet requirements pause purchases.
+- Updated the selector and Settings inputs for 26.3 and 26.4 and localized the shop and category names in offer previews.
+- Install QShop 2.3.3-beta.1 for the **same Minecraft version and loader**, and install both mods on the client and server. Use Java 25 and add Fabric API on Fabric. KubeJS and FTB integrations are not supported on these six targets.
+- Do not use Jade 26.4.1 with NeoForge 26.4.0.31-beta: Jade fails during client startup.
+
+---
+
+### Minecraft 26.2、26.3、26.4 · Fabric 和 NeoForge
+
+- 新增六个平台。通过 QShop 选择交易时不会立即购买；启用后，收购箱自动将购得的物品放入输出槽。商店重排后仍能找到原交易，交易被隐藏或条件不满足时会暂停收购。
+- 适配 26.3、26.4 的鼠标与键盘输入，交易预览中的商店名和分类名使用客户端语言。
+- 客户端与服务端均需安装相同游戏版本和加载器的 QShop 2.3.3-beta.1 和收购箱，使用 Java 25。Fabric 另需 Fabric API。这六个平台暂不支持 KubeJS 和 FTB 联动。
+- NeoForge 26.4.0.31-beta 请勿安装 Jade 26.4.1，该组合会在 Jade 初始化时导致客户端启动失败。
+
+## [2.1.0]
+
+### Added
+
+- Choose an offer from QShop's native shop and category screens without making a purchase. The Requester keeps the chosen offer's stable identity when shops or offers are reordered.
+- New Settings tabs and clearer owner, claim, and interval controls. The Requester now has a spruce crate model with a delivery slot and a pickup drawer.
+
+### Changed
+
+- The selector and automated trading honor QShop's Requester visibility and requirements. Offline trading continues for a public offer or when FTB Quests can verify the owner's completion; uncertain, revoked, hidden, or stale targets pause without taking currency or items.
+- Requires the matching loader's QShop 2.3.0 or later, below 3.0. Update Requester on both the client and server. Existing storage and legacy target loading are preserved.
+
+### 新增
+
+- 使用 QShop 原生商店与分类界面选择交易，选择时不会发起购买。商店或条目重新排序后，收购箱仍按稳定标识识别已选交易。
+- 更新设置标签、所有者信息、认领按钮与交易间隔输入。收购箱换用带投递口和取货抽屉的云杉木箱模型。
+
+### 调整
+
+- 选择器与自动交易遵守 QShop 的收购箱可见性和资格要求。公开交易，或 FTB Quests 能确认所有者已完成任务的交易，可以在离线时继续；资格不明、被撤销、交易被隐藏或目标失效时暂停，不扣货币或物品。
+- 需要对应加载器的 QShop 2.3.0 或更高版本（低于 3.0）。客户端和服务端的收购箱都需更新，现有存档和旧目标读取方式保留。
+
+## [2.0.1] - 2026-12-09
+
+### Fixed
+
+- Forge 1.20.1 / NeoForge 1.21.1: offline and command-backed Requester trades use the same live QShop quote for affordability, payment or payout, and market volume. Random Market V2 no longer settles at the base price after the market has moved.
+- If funds are insufficient at the live quote, or the market is still catching up, the Requester does not deduct items or currency or record a purchase against limits.
+- Requires QShop 2.2.0 or later, below 3.0. Existing Requester block settings, player data, and packet protocol are unchanged.
+
+### 修复
+
+- Forge 1.20.1 / NeoForge 1.21.1：离线及带指令的收购箱交易使用同一次 QShop 实时报价检查余额、扣款或发放货币，并记录成交量。随机市场 V2 波动后，不再按基础价结算。
+- 余额不足以支付实时报价，或市场仍在补算时，不扣除物品或货币，也不累计限购次数。
+- 需要 QShop 2.2.0 或更高版本（低于 3.0）。收购箱设置、玩家数据与通信协议不变。
 
 ## [2.0.0] - 2026-12-08
 

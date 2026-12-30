@@ -1,0 +1,52 @@
+// 1.21.5 moved inventory drops from Block.onRemove to the block entity.
+// Reuse the loader's extraction loop. Removing items before spawning keeps repeated removal safe.
+ext.adaptBlockStorage = { File output ->
+    def pkg = new File(output, 'com/qshop/requester')
+    def block = new File(pkg, 'RequesterBlock.java')
+    if (!block.exists()) return
+    def entity = new File(pkg, 'RequesterBlockEntity.java')
+    String b = block.getText('UTF-8')
+    int start = b.lastIndexOf('@Override', b.indexOf('public void onRemove('))
+    int loop = b.indexOf('for (int slot', start)
+    int end = b.indexOf('level.removeBlockEntity(pos);', loop)
+    int after = b.indexOf('}', b.indexOf('super.onRemove(', end))
+    if (start < 0 || loop < start || end < loop || after < end) throw new GradleException('Block removal hook changed')
+    b = b.substring(0, start) + 'static void dropItems(Level level, BlockPos pos, RequesterBlockEntity box) {\n        ' +
+            b.substring(loop, end).trim() + '\n    }' + b.substring(after + 1)
+    block.setText(b, 'UTF-8')
+    String e = entity.getText('UTF-8')
+    e = e.substring(0, e.lastIndexOf('}')) + """
+    // LevelChunk checks for replacement and passes the old state.
+    @Override public void preRemoveSideEffects(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        if (level != null && !level.isClientSide) {
+            RequesterBlock.dropItems(level, pos, this);
+        }
+        super.preRemoveSideEffects(pos, state);
+    }
+}
+"""
+    if (minecraft_version == '1.21.8') {
+        def input = 'net.minecraft.world.level.storage.ValueInput'
+        def out = 'net.minecraft.world.level.storage.ValueOutput'
+        e = e.replace('loadAdditional(CompoundTag tag, HolderLookup.Provider registries)', 'loadAdditional(' + input + ' tag)')
+             .replace('saveAdditional(CompoundTag tag, HolderLookup.Provider registries)', 'saveAdditional(' + out + ' tag)')
+             .replace('Additional(tag, registries)', 'Additional(tag)')
+             .replace('tag.getIntOr("intervalTicks", 0)', 'tag.getIntOr("intervalTicks", DEFAULT_INTERVAL_TICKS)')
+             .replace('if (!tag.contains("intervalTicks")) intervalTicks = DEFAULT_INTERVAL_TICKS;', '')
+             .replaceAll(/tag.contains\("(nextTradeTick|nextSaleTick)"\) \? tag.getLongOr\("([^"]+)", -1L\) : -1L/, 'tag.getLongOr("$2", -1L)')
+             .replaceAll(/!tag.contains\("([^"]+)"\)\s*\|\| tag.getBooleanOr\("\1", false\)/, 'tag.getBooleanOr("$1", true)')
+             .replaceAll(/tag.put\("([^"]+)", (\w+)\.(serializeNBT|writeNbt)\(registries\)\);/, '$2.serialize(tag.child("$1"));')
+             .replaceAll(/if \(tag.contains\("([^"]+)"\)\) (\w+)\.(deserializeNBT|readNbt)\(.*;/, 'tag.child("$1").ifPresent($2::deserialize);')
+        def inventory = new File(pkg, 'RequesterInventory.java')
+        if (inventory.exists()) {
+            def i = inventory.getText('UTF-8')
+                    .replaceAll(/CompoundTag (serializeNBT|writeNbt)\(HolderLookup.Provider registries\)/, 'void serialize(' + out + ' tag)')
+                    .replaceAll(/void (deserializeNBT|readNbt)\(CompoundTag tag, HolderLookup.Provider registries\)/, 'void deserialize(' + input + ' tag)')
+                    .replace('CompoundTag tag = new CompoundTag();', '')
+                    .replace('return ContainerHelper.saveAllItems(', 'ContainerHelper.saveAllItems(')
+                    .replace(', registries);', ');')
+            inventory.setText(i, 'UTF-8')
+        }
+    }
+    entity.setText(e, 'UTF-8')
+}

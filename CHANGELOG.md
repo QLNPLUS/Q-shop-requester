@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.4]
+
+- Optionally routes short Requester purchase results, access-denied messages and picker feedback to Bubble-anyway when the client supports its business-notice API.
+- Retains existing notification settings and original chat/actionbar fallback without Bubble. If both notification channels are enabled, the two messages carry one event ID.
+- No new mod dependency, server packet, trade behavior or command-output change.
+
 ## [2.1.1-beta.1] - 2026-12-14
 
 ### Minecraft 26.2, 26.3 and 26.4 · Fabric and NeoForge

@@ -17,6 +17,9 @@ public final class FabricRequesterAcceptance {
     public static void main(String[] args) {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        RequesterNoticeAcceptance.verify(message ->
+                net.minecraft.network.chat.Component.Serializer.fromJson(
+                        net.minecraft.network.chat.Component.Serializer.toJson(message)));
         testInventory();
         testWire();
         System.out.println("Fabric Requester native acceptance passed: " + checks + " checks");

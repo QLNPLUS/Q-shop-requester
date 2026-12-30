@@ -61,6 +61,8 @@ public final class NeoRequesterParityAcceptance {
 
     public static void main(String[] ignored) throws Exception {
         bootstrap();
+        RequesterNoticeAcceptance.verify(message -> roundTrip(
+                net.minecraft.network.chat.ComponentSerialization.TRUSTED_STREAM_CODEC, message));
 
         var controls = new RequesterNetwork.Controls(MENU, 1660, true, false, true);
         check(roundTrip(RequesterNetwork.Controls.STREAM_CODEC, controls).equals(controls));

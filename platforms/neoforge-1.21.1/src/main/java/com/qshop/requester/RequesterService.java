@@ -548,14 +548,15 @@ public final class RequesterService {
     }
 
     private static void notifySuccess(RequesterBlockEntity box, ServerPlayer owner, int totalItems) {
-        if (box.showActionBarNotification()) owner.displayClientMessage(Component.translatable(
-                "qshop_requester.message.trade_success", totalItems), true);
-        if (box.showChatNotification()) owner.sendSystemMessage(Component.translatable(
-                "qshop_requester.message.trade_success", totalItems));
+        if (!box.showActionBarNotification() && !box.showChatNotification()) return;
+        Component message = RequesterNotices.mark(Component.translatable("qshop_requester.message.trade_success", totalItems));
+        if (box.showActionBarNotification()) owner.displayClientMessage(message, true);
+        if (box.showChatNotification()) owner.sendSystemMessage(message);
     }
 
     private static void notifyFailure(RequesterBlockEntity box, ServerPlayer owner, Component reason) {
-        Component message = Component.translatable("qshop_requester.message.trade_failed", reason);
+        if (!box.showActionBarNotification() && !box.showChatNotification()) return;
+        Component message = RequesterNotices.mark(Component.translatable("qshop_requester.message.trade_failed", reason));
         if (box.showActionBarNotification()) owner.displayClientMessage(message, true);
         if (box.showChatNotification()) owner.sendSystemMessage(message);
     }

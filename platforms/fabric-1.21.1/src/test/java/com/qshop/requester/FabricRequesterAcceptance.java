@@ -22,6 +22,11 @@ public final class FabricRequesterAcceptance {
     public static void main(String[] args) {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        RequesterNoticeAcceptance.verify(message -> {
+            var codec = net.minecraft.network.chat.ComponentSerialization.CODEC;
+            var ops = com.mojang.serialization.JsonOps.INSTANCE;
+            return codec.parse(ops, codec.encodeStart(ops, message).getOrThrow()).getOrThrow();
+        });
         registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
         testInventory();
         testWire();

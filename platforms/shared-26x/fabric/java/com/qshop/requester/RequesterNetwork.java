@@ -152,7 +152,7 @@ public final class RequesterNetwork {
     }
 
     private static void tellDenied(ServerPlayer player) {
-        player.sendSystemMessage(Component.translatable("qshop_requester.message.not_owner"), true);
+        player.sendSystemMessage(RequesterNotices.mark(Component.translatable("qshop_requester.message.not_owner")), true);
     }
 
     public static void sendControls(RequesterMenu menu, int intervalTicks, boolean actionBar,

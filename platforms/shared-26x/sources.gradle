@@ -129,7 +129,7 @@ if (minecraft_version.startsWith('1.21.')) {
                 .replaceAll(/\bg\.text\(/, 'g.drawString(').replace('graphics.text(', 'graphics.drawString(')
                 .replaceAll(/\bg\.item\(/, 'g.renderItem(').replace('graphics.item(', 'graphics.renderItem(')
                 .replace('void setFilter(', 'public void setFilter(')
-                .replace('player.sendOverlayMessage(Component.translatable("qshop_requester.message." + key))', 'player.displayClientMessage(Component.translatable("qshop_requester.message." + key), true)')
+                .replace('player.sendOverlayMessage(message)', 'player.displayClientMessage(message, true)')
                 .replace('super(menu, inventory, title, 176, ITEMS_PAGE_HEIGHT);', 'super(menu, inventory, title); imageWidth = 176; imageHeight = ITEMS_PAGE_HEIGHT;')
                 .replace('super(menu, inventory, title, width, height);', 'super(menu, inventory, title); imageWidth = width; imageHeight = height;')
                 .replace('void extractBackground(GuiGraphics g, int mx, int my, float partial)', 'void renderBg(GuiGraphics g, float partial, int mx, int my)')

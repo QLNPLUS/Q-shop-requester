@@ -180,7 +180,9 @@ public final class RequesterClient {
 
     private static void notice(String key) {
         var player = Minecraft.getInstance().player;
-        if (player != null) player.displayClientMessage(Component.translatable("qshop_requester.message." + key), true);
+        if (player == null) return;
+        Component message = Component.translatable("qshop_requester.message." + key);
+        if (!RequesterNotices.tryAcceptLocal(message)) player.displayClientMessage(message, true);
     }
 
     @SubscribeEvent

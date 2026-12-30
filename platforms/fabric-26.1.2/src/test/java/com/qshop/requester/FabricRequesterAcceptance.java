@@ -25,6 +25,11 @@ public final class FabricRequesterAcceptance {
     public static void main(String[] args) {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        RequesterNoticeAcceptance.verify(message -> {
+            var codec = net.minecraft.network.chat.ComponentSerialization.CODEC;
+            var ops = com.mojang.serialization.JsonOps.INSTANCE;
+            return codec.parse(ops, codec.encodeStart(ops, message).getOrThrow()).getOrThrow();
+        });
         // 26.1 binds prototypes after the static registry bootstrap. Use vanilla's
         // real component initializers before constructing component-tested stacks.
         BuiltInRegistries.DATA_COMPONENT_INITIALIZERS

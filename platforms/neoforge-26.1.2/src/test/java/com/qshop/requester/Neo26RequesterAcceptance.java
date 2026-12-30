@@ -12,6 +12,9 @@ public final class Neo26RequesterAcceptance {
     private static int checks;
 
     public static void main(String[] args) {
+        // Standalone JavaExec has no active FML Loader; its real component codec requires
+        // bootstrap (not available here). Check the actual Component structure instead.
+        RequesterNoticeAcceptance.verifyStructure();
         var ref = new RequesterNetwork.MenuRef(new BlockPos(1, 64, 1), 13);
         var token = UUID.fromString("a57159ab-418e-4dd4-81fa-b6b7a3501475");
         exact(RequesterNetwork.Controls.STREAM_CODEC, new RequesterNetwork.Controls(ref, 1, true, false, false));

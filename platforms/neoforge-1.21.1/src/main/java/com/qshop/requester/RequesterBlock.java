@@ -50,8 +50,8 @@ public final class RequesterBlock extends BaseEntityBlock {
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
         if (level.getBlockEntity(pos) instanceof RequesterBlockEntity box) {
             if (!box.canOpen(serverPlayer)) {
-                serverPlayer.displayClientMessage(Component.translatable(
-                        "qshop_requester.message.owner_only_open"), true);
+                serverPlayer.displayClientMessage(RequesterNotices.mark(Component.translatable(
+                        "qshop_requester.message.owner_only_open")), true);
                 return InteractionResult.CONSUME;
             }
             serverPlayer.openMenu(new net.minecraft.world.MenuProvider() {

@@ -18,8 +18,7 @@ def append = { String path, List files = null ->
     }
 }
 if (platform == 'fabric') {
-    append('../fabric-1.21.1/src/main', ['RequesterConfig','RequesterTarget','RequesterQShopBridge',
-            'client/RequesterPickerClient','client/RequesterEmiCompat'])
+    append('../fabric-1.21.1/src/main', ['RequesterConfig','RequesterTarget'])
     append('../neoforge-26.1.2/src/main', ['client/RequesterLayoutDebug'])
 } else {
     append('../fabric-26.1.2/src/main', ['RequesterInventory'])

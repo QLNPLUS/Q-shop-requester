@@ -1,6 +1,6 @@
 """Isolated binary contract checks (not Minecraft runtime or visual proof).
 
-Compiles the actual optional Requester port against only two Minecraft type names.
+Compiles the actual optional Requester port against minimal Minecraft types.
 Each case runs in a fresh JVM, as when starting a game with different installed
 mods. No mocking framework, loader, third-party library, or internet is needed.
 """
@@ -36,7 +36,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 public final class ShopUi {
     public static boolean live = true;
-    public static boolean enabled(){return live;}
+    public static boolean worldBackdropEnabled(){return live;}
     public static boolean draw(GuiGraphics g,String role,int x,int y,int w,int h,int flags){
         return live && role.equals("slot") && x==5 && y==6 && w==18 && h==18 && flags==3;
     }
@@ -44,7 +44,6 @@ public final class ShopUi {
         return live && role.equals("body") && x==1 && y==2 && w==30 && h==12 && center && argb==-1;
     }
     public static int color(String role,int legacy){return live?legacy+1:legacy;}
-    METRIC
     WORKSPACE
     VISUALS
 }"""
@@ -61,7 +60,7 @@ public final class Acceptance {
             ok(RequesterPresentation.capture(java.util.List.of())==null);
             ok(!RequesterPresentation.panelGlass(null,640,480,new int[]{0,0,10,10}));
             ok(RequesterPresentation.inputField(null,1,2,30,16,null,8)==null);
-            ok(RequesterPresentation.metric("peerGap",6)==6 && RequesterPresentation.color("text",4)==4);
+            ok(RequesterPresentation.color("text",4)==4);
         } else {
             ok(RequesterPresentation.enabled());
             ok(draw() && caption());
@@ -75,18 +74,18 @@ public final class Acceptance {
             ok(binding!=null && RequesterPresentation.apply(binding,slots,xy) && RequesterPresentation.matches(binding,slots));
             Class<?> host=Class.forName("com.qshop.client.presentation.ShopUi");
             if(mode.equals("broken")){
-                ok(RequesterPresentation.metric("peerGap",6)==6);
+                ok(RequesterPresentation.color("text",4)==4);
                 ok(!RequesterPresentation.enabled() && !draw());
                 ok(RequesterPresentation.restore(binding,slots));
                 RequesterPresentation.closeScreen();
             } else {
-                ok(RequesterPresentation.metric("peerGap",6)==8 && RequesterPresentation.color("text",4)==5);
+                ok(RequesterPresentation.color("text",4)==5);
                 host.getField("live").setBoolean(null,false);
                 ok(!RequesterPresentation.enabled() && !draw() && !caption());
                 ok(RequesterPresentation.restore(binding,slots));
                 RequesterPresentation.closeScreen();
                 ok(!RequesterPresentation.panelGlass(null,640,480,new int[]{0,0,10,10}));
-                ok(RequesterPresentation.metric("peerGap",6)==6 && RequesterPresentation.color("text",4)==4);
+                ok(RequesterPresentation.color("text",4)==4);
                 host.getField("live").setBoolean(null,true);
                 ok(RequesterPresentation.enabled() && draw() && caption());
             }
@@ -113,26 +112,36 @@ def run():
         base, classes=tmp/"src",tmp/"classes"
         classes.mkdir()
         cs=[save(base,name,source) for name,source in STUB.items()]
-        subprocess.run([javac,"--release","17","-d",str(classes),str(CLIENT/"RequesterPresentation.java"),
+        subprocess.run([javac,"--release","17","-d",str(classes),str(CLIENT/"RequesterPresentation.java"),str(CLIENT/"RequesterWorkspace.java"),
                         save(base,BASE+".Acceptance",MAIN),*cs],check=True)
         for mode in ["absent","old","ui1","ui2-controls1","ui2-controls2","enabled","broken"]:
             extra=tmp/mode
             extra.mkdir()
             if mode!="absent":
-                metric={"old":"","ui1":"public static int metric(String r,int n){return live?n+2:n;}",
-                        "ui2-controls1":"public static int metric(String r,int n){return live?n+2:n;}",
-                        "ui2-controls2":"public static int metric(String r,int n){return live?n+2:n;}",
-                        "enabled":"public static int metric(String r,int n){return live?n+2:n;}",
-                        "broken":'public static int metric(String r,int n){throw new NoSuchMethodError("fixture");}'}[mode]
                 workspace="" if mode in ("old","ui1") else "public static int[] workspace(int a,int b,int c,int d,int e,int f,int g,int h,int i,int j,int k,int l){return live&&c==2&&d==4&&e==3&&f==18?new int[120]:null;}"
                 visuals="" if mode in ("old","ui1","ui2-controls1") else """
                     public static boolean panelGlass(GuiGraphics g,int w,int h,int[] rects){return live&&w==640&&h==480&&rects.length==4;}
                     public static boolean panelHeader(GuiGraphics g,Component c,int x,int y,int w,int h,double scale,int[] trail){return live&&scale==1&&x==1&&trail.length==0;}
                     public static EditBox inputField(Font f,int x,int y,int w,int h,Component c,int cap){return live&&cap==8?new EditBox():null;}
                     public static void closeScreen(){}
+                    public static int[][] densityCandidates(double s,boolean r){return new int[0][];}
+                    public static int[] fontRoleTokensPx(){return new int[0];}
+                    public static int[] fontRoleTokens(double s){return new int[0];}
+                    public static int formalHeaderHeight(double s,int pixels){return pixels;}
+                    public static int[] panelPlan(int a,int b,int c,int d,int e,int f,int g,int h,int i,int j){return new int[0];}
+                    public static int[] formRows(int a,int b,int c,int d,int e,int[] f,int[] g){return new int[0];}
+                    public static int[] equalPeers(int a,int b,int c,int d,int e,int f,int g,int h,String align){return new int[0];}
+                    public static int[] anchoredRow(int a,int b,int c,int d,int e,int[] f,int[] g,int[] h,int[] i,int[] j){return new int[0];}
+                    public static int[] fillPeers(int a,int b,int c,int d,int e,int f,int g){return new int[0];}
+                    public static int textWidth(Component c,String role,double scale){return 0;}
+                    public static int[] scrollThumb(int a,int b,int c,int d,int e,int f,int g){return new int[0];}
+                    public static int scrollOffset(int a,int b,int c,int d,int e,int f,int g,double y,double grab){return 0;}
                 """
                 if mode=="ui2-controls2":visuals=visuals.replace("panelHeader(","sectionHeader(")
-                path=save(base,HOST,HOST_SRC.replace("METRIC",metric).replace("WORKSPACE",workspace).replace("VISUALS",visuals))
+                host_src=HOST_SRC.replace("WORKSPACE",workspace).replace("VISUALS",visuals)
+                if mode=="old":host_src=host_src.replace("worldBackdropEnabled(", "enabled(")
+                if mode=="broken":host_src=host_src.replace("return live?legacy+1:legacy;", 'throw new NoSuchMethodError("fixture");')
+                path=save(base,HOST,host_src)
                 sources=[path]
                 if mode in ("ui2-controls1","ui2-controls2","enabled","broken"):sources.append(save(base,SLOTS,SLOT_SRC))
                 subprocess.run([javac,"--release","17","-cp",str(classes),"-d",str(extra),*sources],check=True)

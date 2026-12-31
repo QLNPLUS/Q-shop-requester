@@ -30,3 +30,14 @@ Use the native project's normal external dependencies. Optional `--jade`, `--mav
 Route plans report literal reachable native Gradle scripts; conditional includes are possible inputs, not a trace of what executed. Source selection/transform behavior remains entirely native. The identical small adapter is vendored in the three independent repositories so offline builds never fetch code from another repository. No publication or release workflow, default branch, game feature or dependency declaration is changed by stage 1.
 
 To see the *effective* source roots and compile task graph rather than potential includes, run `python3 native_entry.py inspect <node> --jdk <jdk> [--core <jar>]`. The selected native Gradle evaluates its own build and emits `STONECUTTER_NATIVE_ROUTE=<json>`. The same read-only check after `build` verifies that the resolved compiler really matches the shipped bytecode level.
+
+### Shared picker sources (stage 3)
+
+All 24 supported native projects already compiled the Requester picker bridge, client
+picker and optional EMI toggle. They now compile the same three sources once per
+target from `common/src/main/java`. Client classes stay in the client package and
+retain their existing loader entrypoints; the server bridge does not import them.
+The Fabric modern source selector no longer imports copies from the Fabric 1.21.1
+tree. No source switch, dependency or release version is added. Network, registration,
+inventory, persistence, UI rendering and the version-specific trade adapters remain
+native. The native `check` includes the existing stable-ID/session picker assertions.

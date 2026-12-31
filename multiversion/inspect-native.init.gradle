@@ -1,0 +1,32 @@
+// Read-only diagnostic task: ask the real selected Gradle project which loaders,
+// source sets, generators and compiler it actually configured. Never configure a release.
+gradle.projectsEvaluated {
+    def p = gradle.rootProject
+    p.tasks.register('inspectSelectedNativeRoute') {
+        group = 'verification'
+        doLast {
+            def compile = p.tasks.getByName('compileJava')
+            def lang = compile.javaCompiler.get().metadata.languageVersion.asInt()
+            def expected = Integer.parseInt(p.findProperty('entryExpectedJava') as String)
+            if (lang != expected) throw new GradleException("Expected JDK ${expected}; native compiler is ${lang}")
+            def root = p.projectDir.parentFile.parentFile.toPath().toAbsolutePath().normalize()
+            def clean = { File f ->
+                def q = f.toPath().toAbsolutePath().normalize()
+                q.startsWith(root) ? root.relativize(q).toString().replace('\\','/') : q.toString()
+            }
+            def sets = p.extensions.getByName('sourceSets').collectEntries { s ->
+                [(s.name): [java: s.java.srcDirs.collect(clean).sort(), resources: s.resources.srcDirs.collect(clean).sort()]]
+            }
+            def tasks = new TreeSet()
+            def visit
+            visit = { task ->
+                if (tasks.add(task.path)) {
+                    task.taskDependencies.getDependencies(task).each { visit(it) }
+                }
+            }
+            visit(compile)
+            def row = [target:p.projectDir.name, compiler:lang, gradle:p.gradle.gradleVersion, sourceSets:sets, compileRoute:tasks.toList()]
+            println 'STONECUTTER_NATIVE_ROUTE=' + groovy.json.JsonOutput.toJson(row)
+        }
+    }
+}

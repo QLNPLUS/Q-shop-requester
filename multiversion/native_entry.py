@@ -156,7 +156,9 @@ def make_command(r, lock, a):
         mirror=Path(a.maven_mirror).resolve(strict=True).as_posix()
         cmd+=["-PqshopJeiMaven="+mirror,"-PqshopJeiLocalRepo="+mirror]
     if a.offline:cmd+=["--offline"]
-    return p,j,cmd+["clean","check","build"]
+    cmd+=["--init-script",str(HERE/"inspect-native.init.gradle"),"-PentryExpectedJava="+str(r["java"])]
+    work=[] if a.action=="inspect" else ["clean","check","build"]
+    return p,j,cmd+work+["inspectSelectedNativeRoute"]
 
 
 def main():
@@ -164,9 +166,9 @@ def main():
     sub=parser.add_subparsers(dest="action",required=True)
     sub.add_parser("list")
     sub.add_parser("verify")
-    for name in ("plan","build","verify-payload"):
+    for name in ("plan","build","inspect","verify-payload"):
         arg=sub.add_parser(name);arg.add_argument("target")
-        if name=="build":
+        if name in ("build","inspect"):
             for k in ("core","reference","jdk","jade","maven-mirror"):arg.add_argument("--"+k)
             arg.add_argument("--offline",action="store_true")
         if name=="verify-payload":
@@ -184,7 +186,7 @@ def main():
     cwd,j,cmd=make_command(r,lock,a)
     env={**os.environ,"JAVA_HOME":str(j),"PATH":str(j/"bin")+os.pathsep+os.environ.get("PATH","")}
     subprocess.run(cmd,cwd=cwd,env=env,check=True)
-    if reference:
+    if reference and a.action=="build":
         check_payload(cwd/"build/libs"/r["baseline"]["file"],reference,a.target)
 
 

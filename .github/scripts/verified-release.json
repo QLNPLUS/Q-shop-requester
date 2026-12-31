@@ -1702,5 +1702,2447 @@
     }
   ],
   "qa_index_sha256": "d82eb074ea2b48cb867887c9828ca684030f1764b1b3fc04f8a033c01774f436",
-  "attemptMarker": "cf-requester-2.1.4-stable-attempt"
+  "attemptMarker": "cf-requester-2.1.4-stable-attempt",
+  "core_acceptance": [
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:17.521568+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-fabric-1.20.1-2.4.3.jar",
+      "sha256": "0673c6e2c6ac79f013fdb45367712e32b044bf0fbad80bfb50d267fa597cc9ca",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-fabric-1.20.1-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.20.1 / fabric.",
+        "gameVersions": [
+          9990,
+          7499,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "bubble-anyway",
+              "projectID": 1687035,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "cobbledollars",
+              "projectID": 859232,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "fabric-api",
+              "projectID": 306612,
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "ftb-quests-fabric",
+              "projectID": 438496,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "kubejs-fabric",
+              "projectID": 395864,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757520
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:18.149472+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-fabric-1.21.1-2.4.3.jar",
+      "sha256": "ae8cf22840c72afcc5c659fbc3916a48965347c4c3f29c23be0b17d3b42bc4ee",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-fabric-1.21.1-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.1 / fabric.",
+        "gameVersions": [
+          11779,
+          7499,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "bubble-anyway",
+              "projectID": 1687035,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "cobbledollars",
+              "projectID": 859232,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "fabric-api",
+              "projectID": 306612,
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "ftb-library-fabric",
+              "projectID": 438495,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "ftb-quests-fabric",
+              "projectID": 438496,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "ftb-teams-fabric",
+              "projectID": 438497,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "jei",
+              "projectID": 238222,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757521
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:18.598731+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-fabric-1.21.10-2.4.3.jar",
+      "sha256": "6df1f6c6d2a1f4965f1145f08006259930c216f7e4a230de9a9b36d991c85c0a",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-fabric-1.21.10-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.10 / fabric.",
+        "gameVersions": [
+          13964,
+          7499,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "fabric-api",
+              "projectID": 306612,
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "jei",
+              "projectID": 238222,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757522
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:19.474194+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-fabric-1.21.11-2.4.3.jar",
+      "sha256": "99d081a88ef07ce8b7809a36251d61a654d8fa5cd9e531839f4b0cafbdc85e76",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-fabric-1.21.11-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.11 / fabric.",
+        "gameVersions": [
+          14406,
+          7499,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "fabric-api",
+              "projectID": 306612,
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "jei",
+              "projectID": 238222,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757523
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:19.994557+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-fabric-1.21.4-2.4.3.jar",
+      "sha256": "74bc09b343d2d3257ef42fb8e8864bfb04f8024c391b1b5f1317e67f2d24deae",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-fabric-1.21.4-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.4 / fabric.",
+        "gameVersions": [
+          12281,
+          7499,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "fabric-api",
+              "projectID": 306612,
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "jei",
+              "projectID": 238222,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757524
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:20.567471+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-fabric-1.21.5-2.4.3.jar",
+      "sha256": "aa88f5bdc1334a2921f0c0748d1996e7369986f8c5fd05b0225c543b7c8a0bf1",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-fabric-1.21.5-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.5 / fabric.",
+        "gameVersions": [
+          12934,
+          7499,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "fabric-api",
+              "projectID": 306612,
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "jei",
+              "projectID": 238222,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757525
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:21.187296+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-fabric-1.21.8-2.4.3.jar",
+      "sha256": "285dc124aeba92407a99fc859731453e2bece598d67b93676e71574ecd40c8dd",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-fabric-1.21.8-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.8 / fabric.",
+        "gameVersions": [
+          13620,
+          7499,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "fabric-api",
+              "projectID": 306612,
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "jei",
+              "projectID": 238222,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757526
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:21.647534+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-fabric-26.1.2-2.4.3.jar",
+      "sha256": "ddf58231ce6cb80a5156c208f96f511d5a5da9ac96af2688301d0410b427affd",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-fabric-26.1.2-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.1.2 / fabric.",
+        "gameVersions": [
+          16082,
+          7499,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "fabric-api",
+              "projectID": 306612,
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "ftb-library-fabric",
+              "projectID": 438495,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "ftb-quests-fabric",
+              "projectID": 438496,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "ftb-teams-fabric",
+              "projectID": 438497,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "jei",
+              "projectID": 238222,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757528
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:22.285940+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-fabric-26.2-2.4.3.jar",
+      "sha256": "f6bfe2a5eeec632ccd634548e603f1dadc08cc790cb321d8e32f71f1c3cc7c37",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-fabric-26.2-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.2 / fabric.",
+        "gameVersions": [
+          16498,
+          7499,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "fabric-api",
+              "projectID": 306612,
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "jei",
+              "projectID": 238222,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757529
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:22.958040+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-fabric-26.3-2.4.3.jar",
+      "sha256": "033018bdf5b79f1700befea7d42fe23941a54fd3d0d78fb627efb695b831660e",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-fabric-26.3-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.3 / fabric.",
+        "gameVersions": [
+          17045,
+          7499,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "fabric-api",
+              "projectID": 306612,
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "jei",
+              "projectID": 238222,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757530
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:23.690543+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-fabric-26.4-2.4.3.jar",
+      "sha256": "34285e83b8b01332e6ee6c05312471fd1bec9596a878fbb8877c013fba7b0609",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-fabric-26.4-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.4 / fabric.",
+        "gameVersions": [
+          17552,
+          7499,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "fabric-api",
+              "projectID": 306612,
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "jei",
+              "projectID": 238222,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757532
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:24.400174+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-fabric-26.4.1-2.4.3.jar",
+      "sha256": "5972b334466f8f2a92697f4f924cd4168506e5506f108afbf193a9beee08eb9e",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-fabric-26.4.1-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.4.1 / fabric.",
+        "gameVersions": [
+          17636,
+          7499,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "fabric-api",
+              "projectID": 306612,
+              "type": "requiredDependency"
+            },
+            {
+              "slug": "jei",
+              "projectID": 238222,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757533
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:24.888554+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-forge-1.20.1-2.4.3.jar",
+      "sha256": "994d3103a02ce0e329dc90084a5a785c598d45622eb3dc58976d210f28f4dec2",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-forge-1.20.1-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.20.1 / forge.",
+        "gameVersions": [
+          9990,
+          7498,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "bubble-anyway",
+              "projectID": 1687035,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "ftb-quests-forge",
+              "projectID": 289412,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "kubejs",
+              "projectID": 238086,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "sightplane-ui-library",
+              "projectID": 1911170,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757535
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:25.422872+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-neoforge-1.21.1-2.4.3.jar",
+      "sha256": "625762963059bd2f9bb08cf8403cbd0fbeec897bcf5055c472af7d5c9af3a8d4",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-neoforge-1.21.1-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.1 / neoforge.",
+        "gameVersions": [
+          11779,
+          10150,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "bubble-anyway",
+              "projectID": 1687035,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "ftb-quests-forge",
+              "projectID": 289412,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "kubejs",
+              "projectID": 238086,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "sightplane-ui-library",
+              "projectID": 1911170,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757536
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:25.812372+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-neoforge-1.21.10-2.4.3.jar",
+      "sha256": "1f8fcfd1e937392deb358d924bcd128b047e8663a2ace67fc7ecf477d31cf244",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-neoforge-1.21.10-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.10 / neoforge.",
+        "gameVersions": [
+          13964,
+          10150,
+          9638,
+          9639
+        ]
+      },
+      "id": 10757537
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:26.247691+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-neoforge-1.21.11-2.4.3.jar",
+      "sha256": "b3e6875e35a5f85470cc82711b27f6aa5209b11d0bedc774e4f20c59644f5cff",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-neoforge-1.21.11-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.11 / neoforge.",
+        "gameVersions": [
+          14406,
+          10150,
+          9638,
+          9639
+        ]
+      },
+      "id": 10757538
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:26.745618+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-neoforge-1.21.4-2.4.3.jar",
+      "sha256": "f8ad2855ee4fa4977d60177ebd0446d4786a9fd267c1fdebafc6fa34298b8d6a",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-neoforge-1.21.4-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.4 / neoforge.",
+        "gameVersions": [
+          12281,
+          10150,
+          9638,
+          9639
+        ]
+      },
+      "id": 10757539
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:27.239522+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-neoforge-1.21.5-2.4.3.jar",
+      "sha256": "06a65d0fb6ee4ac436293a1a7ccdc97aac1b8ecf1242724de9bc9e687ea8e475",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-neoforge-1.21.5-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.5 / neoforge.",
+        "gameVersions": [
+          12934,
+          10150,
+          9638,
+          9639
+        ]
+      },
+      "id": 10757540
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:27.733013+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-neoforge-1.21.8-2.4.3.jar",
+      "sha256": "a26e8fa1bb1fbd3b48818505ae11083e65c3a228a2a8b2082129ad2bea2ac7c5",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-neoforge-1.21.8-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.8 / neoforge.",
+        "gameVersions": [
+          13620,
+          10150,
+          9638,
+          9639
+        ]
+      },
+      "id": 10757541
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:28.330681+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-neoforge-26.1.2-2.4.3.jar",
+      "sha256": "e5a03ad9cc2706c1be3ec191e2a9c4a26cb486f6e1f1df86fab4c6e8a9861511",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-neoforge-26.1.2-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.1.2 / neoforge.",
+        "gameVersions": [
+          16082,
+          10150,
+          9638,
+          9639
+        ],
+        "relations": {
+          "projects": [
+            {
+              "slug": "bubble-anyway",
+              "projectID": 1687035,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "ftb-quests-forge",
+              "projectID": 289412,
+              "type": "optionalDependency"
+            },
+            {
+              "slug": "kubejs",
+              "projectID": 238086,
+              "type": "optionalDependency"
+            }
+          ]
+        }
+      },
+      "id": 10757543
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:28.776634+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-neoforge-26.2-2.4.3.jar",
+      "sha256": "9507323df49c3134d8d35ae72e4a12321e589dffea0f08c55055b703a82918c3",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-neoforge-26.2-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.2 / neoforge.",
+        "gameVersions": [
+          16498,
+          10150,
+          9638,
+          9639
+        ]
+      },
+      "id": 10757544
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:29.210171+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-neoforge-26.3-2.4.3.jar",
+      "sha256": "44b70b7d69848ff25d2777b350aeee8d292dd3393b2cdf0ba0d14f7ea9d31375",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-neoforge-26.3-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.3 / neoforge.",
+        "gameVersions": [
+          17045,
+          10150,
+          9638,
+          9639
+        ]
+      },
+      "id": 10757545
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:29.610187+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-neoforge-26.4-2.4.3.jar",
+      "sha256": "1e4c383650feec84998b2a82e3bac5f3b9f6d4e7811f71db30b85ff92ec2e217",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-neoforge-26.4-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.4 / neoforge.",
+        "gameVersions": [
+          17552,
+          10150,
+          9638,
+          9639
+        ]
+      },
+      "id": 10757546
+    },
+    {
+      "state": "accepted",
+      "utc": "2026-12-31T02:53:30.340949+00:00",
+      "projectId": 1654563,
+      "jar": "qshop-neoforge-26.4.1-2.4.3.jar",
+      "sha256": "b9691efef1a08a59fa6144fe0a6c6347c7e79db0f2d27377d46b27b462dcdd18",
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "releaseType": "release",
+      "metadata": {
+        "displayName": "qshop-neoforge-26.4.1-2.4.3",
+        "releaseType": "release",
+        "changelogType": "markdown",
+        "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.4.1 / neoforge.",
+        "gameVersions": [
+          17636,
+          10150,
+          9638,
+          9639
+        ]
+      },
+      "id": 10757547
+    }
+  ],
+  "core_successful_run": 52889566764,
+  "core_workflow_sha": "2a16df034988dfd10cf12ad2dd564435579e9c74",
+  "core_expected": [
+    {
+      "jar": "qshop-fabric-1.20.1-2.4.3.jar",
+      "sha256": "0673c6e2c6ac79f013fdb45367712e32b044bf0fbad80bfb50d267fa597cc9ca",
+      "bytes": 823240,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "fabric",
+      "mcVersion": "1.20.1",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "fabricloader": ">=0.16.14",
+          "minecraft": "1.20.1",
+          "java": ">=17",
+          "fabric-api": ">=0.92.12"
+        },
+        "suggests": {
+          "ftbquests": "*",
+          "kubejs": "*",
+          "cobbledollars": "1.5.2+1.20.1"
+        }
+      },
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 9990,
+          "name": "1.20.1",
+          "gameVersionTypeID": 75125
+        },
+        {
+          "id": 7499,
+          "name": "Fabric",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "bubble-anyway",
+          "projectID": 1687035,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "cobbledollars",
+          "projectID": 859232,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "ftb-quests-fabric",
+          "projectID": 438496,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "kubejs-fabric",
+          "projectID": 395864,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.20.1",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.20.1 / fabric."
+    },
+    {
+      "jar": "qshop-fabric-1.21.1-2.4.3.jar",
+      "sha256": "ae8cf22840c72afcc5c659fbc3916a48965347c4c3f29c23be0b17d3b42bc4ee",
+      "bytes": 804509,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "fabric",
+      "mcVersion": "1.21.1",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "fabricloader": ">=0.20.1",
+          "minecraft": "1.21.1",
+          "java": ">=21",
+          "fabric-api": ">=0.116.18+1.21.1"
+        },
+        "suggests": {
+          "ftbquests": "2101.1.41",
+          "ftblibrary": "2101.1.41",
+          "ftbteams": "2101.1.12",
+          "jei": "19.76.1.484",
+          "cobbledollars": "2.0.0+Beta-6.1+1.21.1"
+        }
+      },
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 11779,
+          "name": "1.21.1",
+          "gameVersionTypeID": 77784
+        },
+        {
+          "id": 7499,
+          "name": "Fabric",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "bubble-anyway",
+          "projectID": 1687035,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "cobbledollars",
+          "projectID": 859232,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "ftb-library-fabric",
+          "projectID": 438495,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "ftb-quests-fabric",
+          "projectID": 438496,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "ftb-teams-fabric",
+          "projectID": 438497,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "jei",
+          "projectID": 238222,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.1",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.1 / fabric."
+    },
+    {
+      "jar": "qshop-fabric-1.21.10-2.4.3.jar",
+      "sha256": "6df1f6c6d2a1f4965f1145f08006259930c216f7e4a230de9a9b36d991c85c0a",
+      "bytes": 779652,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "fabric",
+      "mcVersion": "1.21.10",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "fabricloader": ">=0.20.1",
+          "minecraft": "1.21.10",
+          "java": ">=21",
+          "fabric-api": ">=0.138.4+1.21.10"
+        },
+        "suggests": {
+          "jei": "26.3.0.31"
+        }
+      },
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 13964,
+          "name": "1.21.10",
+          "gameVersionTypeID": 77784
+        },
+        {
+          "id": 7499,
+          "name": "Fabric",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jei",
+          "projectID": 238222,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.10",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.10 / fabric."
+    },
+    {
+      "jar": "qshop-fabric-1.21.11-2.4.3.jar",
+      "sha256": "99d081a88ef07ce8b7809a36251d61a654d8fa5cd9e531839f4b0cafbdc85e76",
+      "bytes": 780839,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "fabric",
+      "mcVersion": "1.21.11",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "fabricloader": ">=0.20.1",
+          "minecraft": "1.21.11",
+          "java": ">=21",
+          "fabric-api": ">=0.141.7+1.21.11"
+        },
+        "suggests": {
+          "jei": "27.55.0.122"
+        }
+      },
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 14406,
+          "name": "1.21.11",
+          "gameVersionTypeID": 77784
+        },
+        {
+          "id": 7499,
+          "name": "Fabric",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jei",
+          "projectID": 238222,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.11",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.11 / fabric."
+    },
+    {
+      "jar": "qshop-fabric-1.21.4-2.4.3.jar",
+      "sha256": "74bc09b343d2d3257ef42fb8e8864bfb04f8024c391b1b5f1317e67f2d24deae",
+      "bytes": 792474,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "fabric",
+      "mcVersion": "1.21.4",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "fabricloader": ">=0.20.1",
+          "minecraft": "1.21.4",
+          "java": ">=21",
+          "fabric-api": ">=0.119.4+1.21.4"
+        },
+        "suggests": {
+          "jei": "20.0.0.4"
+        }
+      },
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 12281,
+          "name": "1.21.4",
+          "gameVersionTypeID": 77784
+        },
+        {
+          "id": 7499,
+          "name": "Fabric",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jei",
+          "projectID": 238222,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.4",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.4 / fabric."
+    },
+    {
+      "jar": "qshop-fabric-1.21.5-2.4.3.jar",
+      "sha256": "aa88f5bdc1334a2921f0c0748d1996e7369986f8c5fd05b0225c543b7c8a0bf1",
+      "bytes": 790871,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "fabric",
+      "mcVersion": "1.21.5",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "fabricloader": ">=0.20.1",
+          "minecraft": "1.21.5",
+          "java": ">=21",
+          "fabric-api": ">=0.128.2+1.21.5"
+        },
+        "suggests": {
+          "jei": "21.4.0.27"
+        }
+      },
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 12934,
+          "name": "1.21.5",
+          "gameVersionTypeID": 77784
+        },
+        {
+          "id": 7499,
+          "name": "Fabric",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jei",
+          "projectID": 238222,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.5",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.5 / fabric."
+    },
+    {
+      "jar": "qshop-fabric-1.21.8-2.4.3.jar",
+      "sha256": "285dc124aeba92407a99fc859731453e2bece598d67b93676e71574ecd40c8dd",
+      "bytes": 790870,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "fabric",
+      "mcVersion": "1.21.8",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "fabricloader": ">=0.20.1",
+          "minecraft": "1.21.8",
+          "java": ">=21",
+          "fabric-api": ">=0.136.1+1.21.8"
+        },
+        "suggests": {
+          "jei": "24.2.0.6"
+        }
+      },
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 13620,
+          "name": "1.21.8",
+          "gameVersionTypeID": 77784
+        },
+        {
+          "id": 7499,
+          "name": "Fabric",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jei",
+          "projectID": 238222,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.8",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.8 / fabric."
+    },
+    {
+      "jar": "qshop-fabric-26.1.2-2.4.3.jar",
+      "sha256": "ddf58231ce6cb80a5156c208f96f511d5a5da9ac96af2688301d0410b427affd",
+      "bytes": 790386,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "fabric",
+      "mcVersion": "26.1.2",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "fabricloader": ">=0.20.1",
+          "minecraft": "26.1.2",
+          "java": ">=25",
+          "fabric-api": ">=0.155.3+26.1.2"
+        },
+        "suggests": {
+          "ftbquests": "26.1.2.10",
+          "ftblibrary": "26.1.2.12",
+          "ftbteams": "26.1.2.5",
+          "jei": "29.54.0.123"
+        }
+      },
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 16082,
+          "name": "26.1.2",
+          "gameVersionTypeID": 83806
+        },
+        {
+          "id": 7499,
+          "name": "Fabric",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "ftb-library-fabric",
+          "projectID": 438495,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "ftb-quests-fabric",
+          "projectID": 438496,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "ftb-teams-fabric",
+          "projectID": 438497,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "jei",
+          "projectID": 238222,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.1.2",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.1.2 / fabric."
+    },
+    {
+      "jar": "qshop-fabric-26.2-2.4.3.jar",
+      "sha256": "f6bfe2a5eeec632ccd634548e603f1dadc08cc790cb321d8e32f71f1c3cc7c37",
+      "bytes": 779925,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "fabric",
+      "mcVersion": "26.2",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "fabricloader": ">=0.20.1",
+          "minecraft": "26.2",
+          "java": ">=25",
+          "fabric-api": ">=0.161.2+26.2"
+        },
+        "suggests": {
+          "jei": "30.48.0.244"
+        }
+      },
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 16498,
+          "name": "26.2",
+          "gameVersionTypeID": 86297
+        },
+        {
+          "id": 7499,
+          "name": "Fabric",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jei",
+          "projectID": 238222,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.2",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.2 / fabric."
+    },
+    {
+      "jar": "qshop-fabric-26.3-2.4.3.jar",
+      "sha256": "033018bdf5b79f1700befea7d42fe23941a54fd3d0d78fb627efb695b831660e",
+      "bytes": 780129,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "fabric",
+      "mcVersion": "26.3",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "fabricloader": ">=0.20.1",
+          "minecraft": "26.3",
+          "java": ">=25",
+          "fabric-api": ">=0.169.4+26.3"
+        },
+        "suggests": {
+          "jei": "31.25.0.136"
+        }
+      },
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 17045,
+          "name": "26.3",
+          "gameVersionTypeID": 88556
+        },
+        {
+          "id": 7499,
+          "name": "Fabric",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jei",
+          "projectID": 238222,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.3",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.3 / fabric."
+    },
+    {
+      "jar": "qshop-fabric-26.4-2.4.3.jar",
+      "sha256": "34285e83b8b01332e6ee6c05312471fd1bec9596a878fbb8877c013fba7b0609",
+      "bytes": 782000,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "fabric",
+      "mcVersion": "26.4",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "fabricloader": ">=0.20.1",
+          "minecraft": "26.4",
+          "java": ">=25",
+          "fabric-api": ">=0.169.4+26.4"
+        },
+        "suggests": {
+          "jei": "32.3.0.7"
+        }
+      },
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 17552,
+          "name": "26.4",
+          "gameVersionTypeID": 90730
+        },
+        {
+          "id": 7499,
+          "name": "Fabric",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jei",
+          "projectID": 238222,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.4",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.4 / fabric."
+    },
+    {
+      "jar": "qshop-fabric-26.4.1-2.4.3.jar",
+      "sha256": "5972b334466f8f2a92697f4f924cd4168506e5506f108afbf193a9beee08eb9e",
+      "bytes": 782011,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "fabric",
+      "mcVersion": "26.4.1",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "fabricloader": ">=0.20.1",
+          "minecraft": "26.4.1",
+          "java": ">=25",
+          "fabric-api": ">=0.170.1+26.4.1"
+        },
+        "suggests": {
+          "jei": "32.5.0.18"
+        }
+      },
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 17636,
+          "name": "26.4.1",
+          "gameVersionTypeID": 90730
+        },
+        {
+          "id": 7499,
+          "name": "Fabric",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jei",
+          "projectID": 238222,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.4.1",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.4.1 / fabric."
+    },
+    {
+      "jar": "qshop-forge-1.20.1-2.4.3.jar",
+      "sha256": "994d3103a02ce0e329dc90084a5a785c598d45622eb3dc58976d210f28f4dec2",
+      "bytes": 969960,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "forge",
+      "mcVersion": "1.20.1",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "forge",
+          "mandatory": true,
+          "versionRange": "[47,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "mandatory": true,
+          "versionRange": "[1.20.1,1.21)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "kubejs",
+          "mandatory": false,
+          "versionRange": "[6,)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        },
+        {
+          "modId": "ftbquests",
+          "mandatory": false,
+          "versionRange": "[2001.4,)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        },
+        {
+          "modId": "sightplane_ui",
+          "mandatory": false,
+          "versionRange": "[0,)",
+          "ordering": "AFTER",
+          "side": "CLIENT"
+        }
+      ],
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 9990,
+          "name": "1.20.1",
+          "gameVersionTypeID": 75125
+        },
+        {
+          "id": 7498,
+          "name": "Forge",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "bubble-anyway",
+          "projectID": 1687035,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "ftb-quests-forge",
+          "projectID": 289412,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "kubejs",
+          "projectID": 238086,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "sightplane-ui-library",
+          "projectID": 1911170,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.20.1",
+        "Forge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.20.1 / forge."
+    },
+    {
+      "jar": "qshop-neoforge-1.21.1-2.4.3.jar",
+      "sha256": "625762963059bd2f9bb08cf8403cbd0fbeec897bcf5055c472af7d5c9af3a8d4",
+      "bytes": 970252,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "neoforge",
+      "mcVersion": "1.21.1",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[21.1.248,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[1.21.1]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "kubejs",
+          "type": "optional",
+          "versionRange": "[2101.7.2-build.374,)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        },
+        {
+          "modId": "ftbquests",
+          "type": "optional",
+          "versionRange": "[2101.1.34,)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        },
+        {
+          "modId": "sightplane_ui",
+          "type": "optional",
+          "versionRange": "[0,)",
+          "ordering": "AFTER",
+          "side": "CLIENT"
+        }
+      ],
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 11779,
+          "name": "1.21.1",
+          "gameVersionTypeID": 77784
+        },
+        {
+          "id": 10150,
+          "name": "NeoForge",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "bubble-anyway",
+          "projectID": 1687035,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "ftb-quests-forge",
+          "projectID": 289412,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "kubejs",
+          "projectID": 238086,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "sightplane-ui-library",
+          "projectID": 1911170,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.1",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.1 / neoforge."
+    },
+    {
+      "jar": "qshop-neoforge-1.21.10-2.4.3.jar",
+      "sha256": "1f8fcfd1e937392deb358d924bcd128b047e8663a2ace67fc7ecf477d31cf244",
+      "bytes": 772187,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "neoforge",
+      "mcVersion": "1.21.10",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[21.10.64,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[1.21.10]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 13964,
+          "name": "1.21.10",
+          "gameVersionTypeID": 77784
+        },
+        {
+          "id": 10150,
+          "name": "NeoForge",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [],
+      "gameTagNames": [
+        "1.21.10",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.10 / neoforge."
+    },
+    {
+      "jar": "qshop-neoforge-1.21.11-2.4.3.jar",
+      "sha256": "b3e6875e35a5f85470cc82711b27f6aa5209b11d0bedc774e4f20c59644f5cff",
+      "bytes": 773483,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "neoforge",
+      "mcVersion": "1.21.11",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[21.11.48,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[1.21.11]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 14406,
+          "name": "1.21.11",
+          "gameVersionTypeID": 77784
+        },
+        {
+          "id": 10150,
+          "name": "NeoForge",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [],
+      "gameTagNames": [
+        "1.21.11",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.11 / neoforge."
+    },
+    {
+      "jar": "qshop-neoforge-1.21.4-2.4.3.jar",
+      "sha256": "f8ad2855ee4fa4977d60177ebd0446d4786a9fd267c1fdebafc6fa34298b8d6a",
+      "bytes": 784656,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "neoforge",
+      "mcVersion": "1.21.4",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[21.4.161,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[1.21.4]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 12281,
+          "name": "1.21.4",
+          "gameVersionTypeID": 77784
+        },
+        {
+          "id": 10150,
+          "name": "NeoForge",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [],
+      "gameTagNames": [
+        "1.21.4",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.4 / neoforge."
+    },
+    {
+      "jar": "qshop-neoforge-1.21.5-2.4.3.jar",
+      "sha256": "06a65d0fb6ee4ac436293a1a7ccdc97aac1b8ecf1242724de9bc9e687ea8e475",
+      "bytes": 783016,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "neoforge",
+      "mcVersion": "1.21.5",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[21.5.101,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[1.21.5]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 12934,
+          "name": "1.21.5",
+          "gameVersionTypeID": 77784
+        },
+        {
+          "id": 10150,
+          "name": "NeoForge",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [],
+      "gameTagNames": [
+        "1.21.5",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.5 / neoforge."
+    },
+    {
+      "jar": "qshop-neoforge-1.21.8-2.4.3.jar",
+      "sha256": "a26e8fa1bb1fbd3b48818505ae11083e65c3a228a2a8b2082129ad2bea2ac7c5",
+      "bytes": 783124,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "neoforge",
+      "mcVersion": "1.21.8",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[21.8.57,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[1.21.8]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 13620,
+          "name": "1.21.8",
+          "gameVersionTypeID": 77784
+        },
+        {
+          "id": 10150,
+          "name": "NeoForge",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [],
+      "gameTagNames": [
+        "1.21.8",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 1.21.8 / neoforge."
+    },
+    {
+      "jar": "qshop-neoforge-26.1.2-2.4.3.jar",
+      "sha256": "e5a03ad9cc2706c1be3ec191e2a9c4a26cb486f6e1f1df86fab4c6e8a9861511",
+      "bytes": 811042,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "neoforge",
+      "mcVersion": "26.1.2",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[26.1.2.107,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[26.1.2]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "kubejs",
+          "type": "optional",
+          "versionRange": "[26.1.2-8.0.6,)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        },
+        {
+          "modId": "ftbquests",
+          "type": "optional",
+          "versionRange": "[26.1.2.7,)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 16082,
+          "name": "26.1.2",
+          "gameVersionTypeID": 83806
+        },
+        {
+          "id": 10150,
+          "name": "NeoForge",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [
+        {
+          "slug": "bubble-anyway",
+          "projectID": 1687035,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "ftb-quests-forge",
+          "projectID": 289412,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "kubejs",
+          "projectID": 238086,
+          "type": "optionalDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.1.2",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.1.2 / neoforge."
+    },
+    {
+      "jar": "qshop-neoforge-26.2-2.4.3.jar",
+      "sha256": "9507323df49c3134d8d35ae72e4a12321e589dffea0f08c55055b703a82918c3",
+      "bytes": 773965,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "neoforge",
+      "mcVersion": "26.2",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[26.2.0.95,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[26.2]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 16498,
+          "name": "26.2",
+          "gameVersionTypeID": 86297
+        },
+        {
+          "id": 10150,
+          "name": "NeoForge",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [],
+      "gameTagNames": [
+        "26.2",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.2 / neoforge."
+    },
+    {
+      "jar": "qshop-neoforge-26.3-2.4.3.jar",
+      "sha256": "44b70b7d69848ff25d2777b350aeee8d292dd3393b2cdf0ba0d14f7ea9d31375",
+      "bytes": 774168,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "neoforge",
+      "mcVersion": "26.3",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[26.3.0.118,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[26.3]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 17045,
+          "name": "26.3",
+          "gameVersionTypeID": 88556
+        },
+        {
+          "id": 10150,
+          "name": "NeoForge",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [],
+      "gameTagNames": [
+        "26.3",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.3 / neoforge."
+    },
+    {
+      "jar": "qshop-neoforge-26.4-2.4.3.jar",
+      "sha256": "1e4c383650feec84998b2a82e3bac5f3b9f6d4e7811f71db30b85ff92ec2e217",
+      "bytes": 776058,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "neoforge",
+      "mcVersion": "26.4",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[26.4.0.31-beta,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[26.4]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 17552,
+          "name": "26.4",
+          "gameVersionTypeID": 90730
+        },
+        {
+          "id": 10150,
+          "name": "NeoForge",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [],
+      "gameTagNames": [
+        "26.4",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.4 / neoforge."
+    },
+    {
+      "jar": "qshop-neoforge-26.4.1-2.4.3.jar",
+      "sha256": "b9691efef1a08a59fa6144fe0a6c6347c7e79db0f2d27377d46b27b462dcdd18",
+      "bytes": 776063,
+      "embeddedModId": "qshop",
+      "embeddedVersion": "2.4.3",
+      "loader": "neoforge",
+      "mcVersion": "26.4.1",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[26.4.1.5-beta,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[26.4.1]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "872030288e4087a578b6b89b2eef4f309b72015d",
+      "curseForgeProjectId": 1654563,
+      "tags": [
+        {
+          "id": 17636,
+          "name": "26.4.1",
+          "gameVersionTypeID": 90730
+        },
+        {
+          "id": 10150,
+          "name": "NeoForge",
+          "gameVersionTypeID": 68441
+        },
+        {
+          "id": 9638,
+          "name": "Client",
+          "gameVersionTypeID": 75208
+        },
+        {
+          "id": 9639,
+          "name": "Server",
+          "gameVersionTypeID": 75208
+        }
+      ],
+      "relations": [],
+      "gameTagNames": [
+        "26.4.1",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop: optional Bubble Anyway short transaction notices on compatible versions, with native fallback. Shared dynamic pricing verified against the previous behavior. Stable 2.4.3; Minecraft 26.4.1 / neoforge."
+    }
+  ]
 }

@@ -76,9 +76,7 @@ tasks.named('check') { dependsOn tasks.named('requesterFabricNativeCheck') }
 // Only share native-source files whose types and behavior are already valid on this target.
 tasks.named('compileJava') {
     source fileTree('../fabric-1.21.1/src/main/java') {
-        include 'com/qshop/requester/RequesterTarget.java', 'com/qshop/requester/RequesterQShopBridge.java',
-                'com/qshop/requester/RequesterConfig.java', 'com/qshop/requester/client/RequesterPickerClient.java',
-                'com/qshop/requester/client/RequesterEmiCompat.java'
+        include 'com/qshop/requester/RequesterTarget.java', 'com/qshop/requester/RequesterConfig.java'
     }
     source fileTree('../neoforge-26.1.2/src/main/java') {
         include 'com/qshop/requester/client/RequesterTextures.java', 'com/qshop/requester/client/RequesterLayoutDebug.java'

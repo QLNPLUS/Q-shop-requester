@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'multiversion/**'
+      - 'common/**'
+      - 'tools/verify-shared-picker.py'
       - 'platforms/**'
       - '.github/workflows/check-stonecutter-entry.yml'
   workflow_dispatch:
@@ -26,6 +28,8 @@ jobs:
       - name: Compare release bindings and native entrypoints
         working-directory: multiversion
         run: python -m unittest -v test_native_entry
+      - name: Check shared picker ownership and optional EMI boundary
+        run: python tools/verify-shared-picker.py
       - name: Exercise all actual Stonecutter selectors
         working-directory: multiversion
         shell: bash

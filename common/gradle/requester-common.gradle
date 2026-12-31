@@ -9,6 +9,13 @@ tasks.register('requesterAutomationCheck', JavaExec) {
     classpath = sourceSets.main.output + sourceSets.test.output
     mainClass.set('com.qshop.requester.RequesterAutomationAcceptance')
 }
-tasks.named('check') { dependsOn tasks.named('requesterAutomationCheck') }
+tasks.register('requesterPickerRulesCheck', JavaExec) {
+    group = 'verification'
+    description = 'Reject stale, duplicate and invalid selections; resolve reordered offers by stable ID.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.main.output + sourceSets.test.output
+    mainClass.set('com.qshop.requester.RequesterPickerRulesAcceptance')
+}
+tasks.named('check') { dependsOn tasks.named('requesterAutomationCheck'), tasks.named('requesterPickerRulesCheck') }
 
 tasks.named('processResources') { duplicatesStrategy = DuplicatesStrategy.FAIL }

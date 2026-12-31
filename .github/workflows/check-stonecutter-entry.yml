@@ -5,6 +5,7 @@ on:
       - 'multiversion/**'
       - 'common/**'
       - 'tools/verify-shared-picker.py'
+      - 'tools/verify-requester-presentation.py'
       - 'platforms/**'
       - '.github/workflows/check-stonecutter-entry.yml'
   workflow_dispatch:
@@ -30,6 +31,8 @@ jobs:
         run: python -m unittest -v test_native_entry
       - name: Check shared picker ownership and optional EMI boundary
         run: python tools/verify-shared-picker.py
+      - name: Exercise optional UI fallback on present, absent and older hosts
+        run: python tools/verify-requester-presentation.py
       - name: Exercise all actual Stonecutter selectors
         working-directory: multiversion
         shell: bash

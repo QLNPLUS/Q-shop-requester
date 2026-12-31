@@ -1,13 +1,34 @@
 {
   "schema": 1,
-  "state": "ready",
-  "verified_source": "05679ad438ce9a06016493d09b807fc399936cea",
-  "tested_manifest_sha256": "d9d2d75a51c4ae5e36cabef4a62eb0960760a7e6c95dcd5884042aef1b3a2955",
+  "state": "staged",
+  "tested_manifest_sha256": "a1ef9ea0331a64e791b29a9a3d16cf1107a90b585d2b26df910812fa01fdeb03",
+  "verified_source": "092b04adfeca8cb662dcaaccb893748faa2419fd",
   "verified_assets": {
-    "qshop-requester-forge-1.20.1-2.1.3-beta.1.jar": "9a3179cadd9e13fb5866998f1e3b1b270773e62fcc230f8044a64142d5739823",
-    "qshop-requester-neoforge-1.21.1-2.1.3-beta.1.jar": "2b8775e459806f47c2b55c72a5c05b92db753f2857328c4cb12913355f0f339b"
+    "qshop-requester-fabric-1.20.1-2.1.4.jar": "52dda44fe5be9a40d3c7f9ed1982feae62bf27b5232e2d9c7cb4f30c6206ce97",
+    "qshop-requester-fabric-1.21.1-2.1.4.jar": "75ccc316fdcd552c544df180f4d81490854b16cfb5df78c64ecca4c1925ba2c8",
+    "qshop-requester-fabric-1.21.10-2.1.4.jar": "33eb0e5d33ef740b4aab65807878016a253987287f10c1a47f397bcd946c40d3",
+    "qshop-requester-fabric-1.21.11-2.1.4.jar": "faaf7db060392b6648a6bba515f7ccd440462a03cf96ce21528e169a6d36be9e",
+    "qshop-requester-fabric-1.21.4-2.1.4.jar": "69e55c0b1c65a14f596d825be75182ae70ceadd9b90ea991c50126f2188f0f34",
+    "qshop-requester-fabric-1.21.5-2.1.4.jar": "4d22500cbaa17fa25fdde7119221ca3377d9e69dc54db6664d6563075769a053",
+    "qshop-requester-fabric-1.21.8-2.1.4.jar": "7866d35a1ffcb1960173ca879aa3aa0180d532a6a707a5b13306b5c4a6914361",
+    "qshop-requester-fabric-26.1.2-2.1.4.jar": "7426265e7a7108e28759186218a28eda8f56c7b43f7a6c63970fad48ae863ac1",
+    "qshop-requester-fabric-26.2-2.1.4.jar": "0ba2b982b69972e4770a3f3144f7f8bf93cebb4590b59b396d361756aef3f9eb",
+    "qshop-requester-fabric-26.3-2.1.4.jar": "482b9affebae5699c6027e1f73c7f358285f1fbd8767b0e0f4ed733f5eab1e25",
+    "qshop-requester-fabric-26.4-2.1.4.jar": "2cde681de85b242364813883f836353228a823981ff265a470497ca66b4a33c6",
+    "qshop-requester-fabric-26.4.1-2.1.4.jar": "65e17623489478471a1bb22e5e585807709c4ff85943211450ba0532328026f8",
+    "qshop-requester-forge-1.20.1-2.1.4.jar": "b67759bd9276eb166ea82c2fc5449e830d8486a241a97e908e93fb819ae01d99",
+    "qshop-requester-neoforge-1.21.1-2.1.4.jar": "c4d19d273b3adf30609acc26d296daf24f2c7cd31bfd4cae3c99566d5c315a76",
+    "qshop-requester-neoforge-1.21.10-2.1.4.jar": "98a8296c5b4b3270e45f9e91ea99227f667715ee1db3f7489563e735a7bd62e8",
+    "qshop-requester-neoforge-1.21.11-2.1.4.jar": "aa8178718f0cd4a662fd7c715b728f6c2fc7477b50c4de8fe48ea55d610bbe19",
+    "qshop-requester-neoforge-1.21.4-2.1.4.jar": "72f11bb0a8017af44e58695d07152be1fb556657f1958bead32dbe9cbe11de6b",
+    "qshop-requester-neoforge-1.21.5-2.1.4.jar": "e1547b55ff2e1e0fdaf067b420333192fa6aa0a302001550936984dd1d72a973",
+    "qshop-requester-neoforge-1.21.8-2.1.4.jar": "6a68f38f4a5b3d3ac54f6fe9256dfa24766ffec78050d4bb246f0174ba302b7b",
+    "qshop-requester-neoforge-26.1.2-2.1.4.jar": "85f7bca64d1c92b0a357df8c078959e478d9220702ace863f430f5ff9f2eb58d",
+    "qshop-requester-neoforge-26.2-2.1.4.jar": "4b31fe205811feb87983e9cade93142f39a51f5f69d2851d21d9f0b8f2cde774",
+    "qshop-requester-neoforge-26.3-2.1.4.jar": "afcaba0f62c0fe5ab8aa7b6165b020ecc82e5fb30b0912f258f62398e6c0e50c",
+    "qshop-requester-neoforge-26.4-2.1.4.jar": "c54bef513a07fd72f7a10e9b4848bfe7abc845ca803bce5775f8faae6fb7e395",
+    "qshop-requester-neoforge-26.4.1-2.1.4.jar": "a9a9a0661c223cf2e57dfb522640afac139adf686dce249811094d7d8a4f157b"
   },
   "qa_passed": true,
-  "qa_index_sha256": "cc769e60f274fd39c88792f18d16c2eb08786511650333e1c72539c22afe6e92",
-  "release_inventory_sha256": "f1b77c69e46c5708e000c1d078b025e1731e3c303523c9569966c5ee3448ff91"
+  "qa_index_sha256": "d82eb074ea2b48cb867887c9828ca684030f1764b1b3fc04f8a033c01774f436"
 }

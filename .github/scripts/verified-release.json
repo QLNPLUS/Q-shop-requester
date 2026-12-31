@@ -1,0 +1,1178 @@
+{
+  "repo": "QLNPLUS/Q-shop-requester",
+  "role": "requester",
+  "branch": "ops/cf-auto-release",
+  "tag": "v2.1.4",
+  "version": "2.1.4",
+  "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+  "projectId": 1664971,
+  "assets": [
+    {
+      "jar": "qshop-requester-fabric-1.20.1-2.1.4.jar",
+      "sha256": "52dda44fe5be9a40d3c7f9ed1982feae62bf27b5232e2d9c7cb4f30c6206ce97",
+      "bytes": 146713,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "fabric",
+      "mcVersion": "1.20.1",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "java": ">=17",
+          "minecraft": "1.20.1",
+          "fabricloader": ">=0.16.14",
+          "fabric-api": ">=0.92.12",
+          "qshop": ">=2.4.1 <3.0.0"
+        },
+        "suggests": {
+          "jade": "*"
+        }
+      },
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "bubble-anyway",
+          "projectID": 1687035,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jade",
+          "projectID": 324717,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.20.1",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.20.1 / fabric."
+    },
+    {
+      "jar": "qshop-requester-fabric-1.21.1-2.1.4.jar",
+      "sha256": "75ccc316fdcd552c544df180f4d81490854b16cfb5df78c64ecca4c1925ba2c8",
+      "bytes": 150721,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "fabric",
+      "mcVersion": "1.21.1",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "java": ">=21",
+          "minecraft": "1.21.1",
+          "fabricloader": ">=0.20.1",
+          "fabric-api": ">=0.116.18",
+          "qshop": ">=2.4.1 <3.0.0"
+        },
+        "suggests": {
+          "jade": "*"
+        }
+      },
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "bubble-anyway",
+          "projectID": 1687035,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jade",
+          "projectID": 324717,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.1",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.21.1 / fabric."
+    },
+    {
+      "jar": "qshop-requester-fabric-1.21.10-2.1.4.jar",
+      "sha256": "33eb0e5d33ef740b4aab65807878016a253987287f10c1a47f397bcd946c40d3",
+      "bytes": 154380,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "fabric",
+      "mcVersion": "1.21.10",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "java": ">=21",
+          "minecraft": "1.21.10",
+          "fabricloader": ">=0.20.1",
+          "fabric-api": ">=0.138.4+1.21.10",
+          "qshop": ">=2.4.1 <3.0.0"
+        },
+        "suggests": {
+          "jade": "*"
+        }
+      },
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jade",
+          "projectID": 324717,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.10",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.21.10 / fabric."
+    },
+    {
+      "jar": "qshop-requester-fabric-1.21.11-2.1.4.jar",
+      "sha256": "faaf7db060392b6648a6bba515f7ccd440462a03cf96ce21528e169a6d36be9e",
+      "bytes": 154533,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "fabric",
+      "mcVersion": "1.21.11",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "java": ">=21",
+          "minecraft": "1.21.11",
+          "fabricloader": ">=0.20.1",
+          "fabric-api": ">=0.141.7+1.21.11",
+          "qshop": ">=2.4.1 <3.0.0"
+        },
+        "suggests": {
+          "jade": "*"
+        }
+      },
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jade",
+          "projectID": 324717,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.11",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.21.11 / fabric."
+    },
+    {
+      "jar": "qshop-requester-fabric-1.21.4-2.1.4.jar",
+      "sha256": "69e55c0b1c65a14f596d825be75182ae70ceadd9b90ea991c50126f2188f0f34",
+      "bytes": 151961,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "fabric",
+      "mcVersion": "1.21.4",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "java": ">=21",
+          "minecraft": "1.21.4",
+          "fabricloader": ">=0.20.1",
+          "fabric-api": ">=0.119.4+1.21.4",
+          "qshop": ">=2.4.1 <3.0.0"
+        },
+        "suggests": {
+          "jade": "*"
+        }
+      },
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jade",
+          "projectID": 324717,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.4",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.21.4 / fabric."
+    },
+    {
+      "jar": "qshop-requester-fabric-1.21.5-2.1.4.jar",
+      "sha256": "4d22500cbaa17fa25fdde7119221ca3377d9e69dc54db6664d6563075769a053",
+      "bytes": 151879,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "fabric",
+      "mcVersion": "1.21.5",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "java": ">=21",
+          "minecraft": "1.21.5",
+          "fabricloader": ">=0.20.1",
+          "fabric-api": ">=0.128.2+1.21.5",
+          "qshop": ">=2.4.1 <3.0.0"
+        },
+        "suggests": {
+          "jade": "*"
+        }
+      },
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jade",
+          "projectID": 324717,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.5",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.21.5 / fabric."
+    },
+    {
+      "jar": "qshop-requester-fabric-1.21.8-2.1.4.jar",
+      "sha256": "7866d35a1ffcb1960173ca879aa3aa0180d532a6a707a5b13306b5c4a6914361",
+      "bytes": 151644,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "fabric",
+      "mcVersion": "1.21.8",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "java": ">=21",
+          "minecraft": "1.21.8",
+          "fabricloader": ">=0.20.1",
+          "fabric-api": ">=0.136.1+1.21.8",
+          "qshop": ">=2.4.1 <3.0.0"
+        },
+        "suggests": {
+          "jade": "*"
+        }
+      },
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jade",
+          "projectID": 324717,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.8",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.21.8 / fabric."
+    },
+    {
+      "jar": "qshop-requester-fabric-26.1.2-2.1.4.jar",
+      "sha256": "7426265e7a7108e28759186218a28eda8f56c7b43f7a6c63970fad48ae863ac1",
+      "bytes": 152705,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "fabric",
+      "mcVersion": "26.1.2",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "java": ">=25",
+          "minecraft": "26.1.2",
+          "fabricloader": ">=0.20.1",
+          "fabric-api": ">=0.155.3+26.1.2",
+          "qshop": ">=2.4.1 <3.0.0"
+        },
+        "suggests": {
+          "jade": "*"
+        }
+      },
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jade",
+          "projectID": 324717,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.1.2",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 26.1.2 / fabric."
+    },
+    {
+      "jar": "qshop-requester-fabric-26.2-2.1.4.jar",
+      "sha256": "0ba2b982b69972e4770a3f3144f7f8bf93cebb4590b59b396d361756aef3f9eb",
+      "bytes": 155247,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "fabric",
+      "mcVersion": "26.2",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "java": ">=25",
+          "minecraft": "26.2",
+          "fabricloader": ">=0.20.1",
+          "fabric-api": ">=0.161.2+26.2",
+          "qshop": ">=2.4.1 <3.0.0"
+        },
+        "suggests": {
+          "jade": "*"
+        }
+      },
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jade",
+          "projectID": 324717,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.2",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 26.2 / fabric."
+    },
+    {
+      "jar": "qshop-requester-fabric-26.3-2.1.4.jar",
+      "sha256": "482b9affebae5699c6027e1f73c7f358285f1fbd8767b0e0f4ed733f5eab1e25",
+      "bytes": 155031,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "fabric",
+      "mcVersion": "26.3",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "java": ">=25",
+          "minecraft": "26.3",
+          "fabricloader": ">=0.20.1",
+          "fabric-api": ">=0.169.4+26.3",
+          "qshop": ">=2.4.1 <3.0.0"
+        },
+        "suggests": {
+          "jade": "*"
+        }
+      },
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jade",
+          "projectID": 324717,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.3",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 26.3 / fabric."
+    },
+    {
+      "jar": "qshop-requester-fabric-26.4-2.1.4.jar",
+      "sha256": "2cde681de85b242364813883f836353228a823981ff265a470497ca66b4a33c6",
+      "bytes": 155321,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "fabric",
+      "mcVersion": "26.4",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "java": ">=25",
+          "minecraft": "26.4",
+          "fabricloader": ">=0.20.1",
+          "fabric-api": ">=0.169.4+26.4",
+          "qshop": ">=2.4.1 <3.0.0"
+        },
+        "suggests": {
+          "jade": "*"
+        }
+      },
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jade",
+          "projectID": 324717,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.4",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 26.4 / fabric."
+    },
+    {
+      "jar": "qshop-requester-fabric-26.4.1-2.1.4.jar",
+      "sha256": "65e17623489478471a1bb22e5e585807709c4ff85943211450ba0532328026f8",
+      "bytes": 155327,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "fabric",
+      "mcVersion": "26.4.1",
+      "embeddedDependencyMetadata": {
+        "depends": {
+          "java": ">=25",
+          "minecraft": "26.4.1",
+          "fabricloader": ">=0.20.1",
+          "fabric-api": ">=0.170.1+26.4.1",
+          "qshop": ">=2.4.1 <3.0.0"
+        },
+        "suggests": {
+          "jade": "*"
+        }
+      },
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "fabric-api",
+          "projectID": 306612,
+          "type": "requiredDependency"
+        },
+        {
+          "slug": "jade",
+          "projectID": 324717,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.4.1",
+        "Fabric",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 26.4.1 / fabric."
+    },
+    {
+      "jar": "qshop-requester-forge-1.20.1-2.1.4.jar",
+      "sha256": "b67759bd9276eb166ea82c2fc5449e830d8486a241a97e908e93fb819ae01d99",
+      "bytes": 209126,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "forge",
+      "mcVersion": "1.20.1",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "forge",
+          "mandatory": true,
+          "versionRange": "[47.0,48)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "mandatory": true,
+          "versionRange": "[1.20.1,1.21)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "qshop",
+          "mandatory": true,
+          "versionRange": "[2.4.1,3.0)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "bubble-anyway",
+          "projectID": 1687035,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.20.1",
+        "Forge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.20.1 / forge."
+    },
+    {
+      "jar": "qshop-requester-neoforge-1.21.1-2.1.4.jar",
+      "sha256": "c4d19d273b3adf30609acc26d296daf24f2c7cd31bfd4cae3c99566d5c315a76",
+      "bytes": 210069,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "neoforge",
+      "mcVersion": "1.21.1",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[21.1.248,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[1.21.1]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "qshop",
+          "type": "required",
+          "versionRange": "[2.4.1,3.0)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "bubble-anyway",
+          "projectID": 1687035,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.1",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.21.1 / neoforge."
+    },
+    {
+      "jar": "qshop-requester-neoforge-1.21.10-2.1.4.jar",
+      "sha256": "98a8296c5b4b3270e45f9e91ea99227f667715ee1db3f7489563e735a7bd62e8",
+      "bytes": 158055,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "neoforge",
+      "mcVersion": "1.21.10",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[21.10.64,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[1.21.10]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "qshop",
+          "type": "required",
+          "versionRange": "[2.4.1,3.0)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.10",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.21.10 / neoforge."
+    },
+    {
+      "jar": "qshop-requester-neoforge-1.21.11-2.1.4.jar",
+      "sha256": "aa8178718f0cd4a662fd7c715b728f6c2fc7477b50c4de8fe48ea55d610bbe19",
+      "bytes": 158237,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "neoforge",
+      "mcVersion": "1.21.11",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[21.11.48,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[1.21.11]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "qshop",
+          "type": "required",
+          "versionRange": "[2.4.1,3.0)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.11",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.21.11 / neoforge."
+    },
+    {
+      "jar": "qshop-requester-neoforge-1.21.4-2.1.4.jar",
+      "sha256": "72f11bb0a8017af44e58695d07152be1fb556657f1958bead32dbe9cbe11de6b",
+      "bytes": 153821,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "neoforge",
+      "mcVersion": "1.21.4",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[21.4.161,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[1.21.4]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "qshop",
+          "type": "required",
+          "versionRange": "[2.4.1,3.0)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.4",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.21.4 / neoforge."
+    },
+    {
+      "jar": "qshop-requester-neoforge-1.21.5-2.1.4.jar",
+      "sha256": "e1547b55ff2e1e0fdaf067b420333192fa6aa0a302001550936984dd1d72a973",
+      "bytes": 153776,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "neoforge",
+      "mcVersion": "1.21.5",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[21.5.101,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[1.21.5]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "qshop",
+          "type": "required",
+          "versionRange": "[2.4.1,3.0)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.5",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.21.5 / neoforge."
+    },
+    {
+      "jar": "qshop-requester-neoforge-1.21.8-2.1.4.jar",
+      "sha256": "6a68f38f4a5b3d3ac54f6fe9256dfa24766ffec78050d4bb246f0174ba302b7b",
+      "bytes": 153744,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "neoforge",
+      "mcVersion": "1.21.8",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[21.8.57,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[1.21.8]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "qshop",
+          "type": "required",
+          "versionRange": "[2.4.1,3.0)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "1.21.8",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 1.21.8 / neoforge."
+    },
+    {
+      "jar": "qshop-requester-neoforge-26.1.2-2.1.4.jar",
+      "sha256": "85f7bca64d1c92b0a357df8c078959e478d9220702ace863f430f5ff9f2eb58d",
+      "bytes": 156839,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "neoforge",
+      "mcVersion": "26.1.2",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[26.1.2.107,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[26.1.2]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "qshop",
+          "type": "required",
+          "versionRange": "[2.4.1,3.0)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "bubble-anyway",
+          "projectID": 1687035,
+          "type": "optionalDependency"
+        },
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.1.2",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 26.1.2 / neoforge."
+    },
+    {
+      "jar": "qshop-requester-neoforge-26.2-2.1.4.jar",
+      "sha256": "4b31fe205811feb87983e9cade93142f39a51f5f69d2851d21d9f0b8f2cde774",
+      "bytes": 158258,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "neoforge",
+      "mcVersion": "26.2",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[26.2.0.95,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[26.2]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "qshop",
+          "type": "required",
+          "versionRange": "[2.4.1,3.0)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.2",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 26.2 / neoforge."
+    },
+    {
+      "jar": "qshop-requester-neoforge-26.3-2.1.4.jar",
+      "sha256": "afcaba0f62c0fe5ab8aa7b6165b020ecc82e5fb30b0912f258f62398e6c0e50c",
+      "bytes": 158099,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "neoforge",
+      "mcVersion": "26.3",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[26.3.0.118,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[26.3]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "qshop",
+          "type": "required",
+          "versionRange": "[2.4.1,3.0)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.3",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 26.3 / neoforge."
+    },
+    {
+      "jar": "qshop-requester-neoforge-26.4-2.1.4.jar",
+      "sha256": "c54bef513a07fd72f7a10e9b4848bfe7abc845ca803bce5775f8faae6fb7e395",
+      "bytes": 158339,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "neoforge",
+      "mcVersion": "26.4",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[26.4.0.31-beta,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[26.4]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "qshop",
+          "type": "required",
+          "versionRange": "[2.4.1,3.0)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.4",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 26.4 / neoforge."
+    },
+    {
+      "jar": "qshop-requester-neoforge-26.4.1-2.1.4.jar",
+      "sha256": "a9a9a0661c223cf2e57dfb522640afac139adf686dce249811094d7d8a4f157b",
+      "bytes": 158340,
+      "embeddedModId": "qshop_requester",
+      "embeddedVersion": "2.1.4",
+      "loader": "neoforge",
+      "mcVersion": "26.4.1",
+      "embeddedDependencyMetadata": [
+        {
+          "modId": "neoforge",
+          "type": "required",
+          "versionRange": "[26.4.1.5-beta,)",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "minecraft",
+          "type": "required",
+          "versionRange": "[26.4.1]",
+          "ordering": "NONE",
+          "side": "BOTH"
+        },
+        {
+          "modId": "qshop",
+          "type": "required",
+          "versionRange": "[2.4.1,3.0)",
+          "ordering": "AFTER",
+          "side": "BOTH"
+        }
+      ],
+      "sourceCommit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+      "curseForgeProjectId": 1664971,
+      "relations": [
+        {
+          "slug": "q-shop",
+          "projectID": 1654563,
+          "type": "requiredDependency"
+        }
+      ],
+      "gameTagNames": [
+        "26.4.1",
+        "NeoForge",
+        "Client",
+        "Server"
+      ],
+      "changelog": "QShop Requester: request status messages can use optional Bubble Anyway on supported versions. Existing native messages remain available. Stable 2.1.4; Minecraft 26.4.1 / neoforge."
+    }
+  ],
+  "qa_index_sha256": "d82eb074ea2b48cb867887c9828ca684030f1764b1b3fc04f8a033c01774f436",
+  "attemptMarker": "cf-requester-2.1.4-stable-attempt"
+}

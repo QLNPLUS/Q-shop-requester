@@ -29,7 +29,7 @@ jobs:
         name: Verify frozen source, exact prerelease metadata and bytes, attempt ledger and CF duplicates
         env:
           GH_READ_TOKEN: '${{ github.token }}'
-        run: python3 -B .github/scripts/shade1-release.py channel
+        run: python3 -B .github/scripts/verified-release.py channel
 
   publish:
     needs: preflight
@@ -49,13 +49,13 @@ jobs:
         env:
           GH_READ_TOKEN: '${{ github.token }}'
         run: |
-          python3 -B .github/scripts/shade1-release.py verify-attempt-free
-          printf '%s\n' 'Freeze SHA: 05679ad438ce9a06016493d09b807fc399936cea' "Run: $GITHUB_RUN_ID" > "$RUNNER_TEMP/shade1-attempt.txt"
+          python3 -B .github/scripts/verified-release.py verify-attempt-free
+          printf '%s\n' 'Freeze SHA: 092b04adfeca8cb662dcaaccb893748faa2419fd' "Run: $GITHUB_RUN_ID" > "$RUNNER_TEMP/stable-attempt.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         id: marker
         with:
           name: '${{ needs.preflight.outputs.marker }}'
-          path: '${{ runner.temp }}/shade1-attempt.txt'
+          path: '${{ runner.temp }}/stable-attempt.txt'
           if-no-files-found: error
           retention-days: 90
       - name: Revalidate immediately before each exact submission; stop on ambiguous response
@@ -63,12 +63,12 @@ jobs:
           GH_READ_TOKEN: '${{ github.token }}'
           CF_UPLOAD_TOKEN: '${{ secrets.CURSEFORGE_TOKEN }}'
           ATTEMPT_ID: '${{ steps.marker.outputs.artifact-id }}'
-        run: python3 -B .github/scripts/shade1-release.py submit
+        run: python3 -B .github/scripts/verified-release.py submit
       - name: Preserve all accepted IDs and ambiguous attempt records
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: cf-shade1-requester-receipts-${{ github.run_id }}
+          name: cf-stable-requester-receipts-${{ github.run_id }}
           path: '${{ runner.temp }}/shade1-receipts.jsonl'
           if-no-files-found: warn
           retention-days: 90

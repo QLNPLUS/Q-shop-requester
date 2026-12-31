@@ -18,7 +18,7 @@ def main():
     selected=b.native.route(args.target,lock)
     dest=Path(os.environ["RUNNER_TEMP"])/"qshop-controller-inputs"
     # Public exact-version GitHub releases, matched against the recorded SHA before any native build.
-    # No credentials are needed to publish; the workflow only receives contents: read.
+    # No publishing credentials: the workflow receives contents: read only.
     for side,prod in (("core","core"),("baseline",lock["product"])):
         if side not in lock or (side=="baseline" and not args.verify): continue
         release=lock[side]; pin=release["targets"][args.target]

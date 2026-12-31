@@ -26,7 +26,7 @@ jobs:
           ref: '${{ github.sha }}'
           persist-credentials: false
       - id: check
-        name: Verify frozen source, exact prerelease metadata and bytes, attempt ledger and CF duplicates
+        name: Verify frozen source, exact release metadata and bytes, attempt ledger and CF duplicates
         env:
           GH_READ_TOKEN: '${{ github.token }}'
         run: python3 -B .github/scripts/verified-release.py channel

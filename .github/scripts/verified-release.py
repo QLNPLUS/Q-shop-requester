@@ -261,15 +261,12 @@ def channel():
 
 def game_versions():
     rows=json.loads(send(CF_AUTHOR+"/api/game/versions",headers=cf_auth(),label="CurseForge game-version registry"))
-    byname={}
-    for entry in rows:
-        byname.setdefault(entry.get("name"),[]).append(entry.get("id"))
+    expected={tag["id"]:tag for row in m["assets"] for tag in row["tags"]}
+    live={t["id"]:{k:t[k] for k in ("id","name","gameVersionTypeID")} for t in rows if t["id"] in expected}
+    need(len(live)==len(expected) and live==expected,"Live CurseForge Java version ID, label or type changed; no upload")
     for row in m["assets"]:
         keys=[row["mcVersion"],{"forge":"Forge","fabric":"Fabric","neoforge":"NeoForge"}[row["loader"]],"Client","Server"]
-        need(keys==row["gameTagNames"],"Incorrect declared game tags")
-        for name in keys:
-            need(len(byname.get(name,[]))==1 and type(byname[name][0]) is int,"Missing or nonunique CF registry label "+name)
-        row["tags"]=[{"id":byname[name][0],"name":name} for name in keys]
+        need(keys==row["gameTagNames"]==[t["name"] for t in row["tags"]] and row["tags"][0]["gameVersionTypeID"] not in (1,615),"Incorrect declared Java game tags")
 
 def meta(row):
     ret={"displayName":row["jar"][:-4],"releaseType":"release","changelogType":"markdown","changelog":row["changelog"],"gameVersions":[x["id"] for x in row["tags"]]}

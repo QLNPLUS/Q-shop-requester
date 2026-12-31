@@ -1,5 +1,7 @@
 # QShop Requester
 
+> **开发构建 / Build from source:** [统一 Stonecutter 构建入口与回退说明](multiversion/BUILD.md) · `python build_mod.py list`
+
 > **[Downloads by Minecraft version & loader / 各平台正式版下载](RELEASES.md)** · CurseForge · SHA-256
 
 Install QShop and Requester for the same Minecraft version and loader. Fabric also requires Fabric API.

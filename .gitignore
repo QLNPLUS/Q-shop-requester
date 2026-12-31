@@ -20,3 +20,6 @@ libs/*
 # Multiversion project-local optional runtime and staged compilation JARs.
 platforms/*/libs/*
 !platforms/*/libs/jade-*.jar
+
+# Python build controller bytecode
+/__pycache__/

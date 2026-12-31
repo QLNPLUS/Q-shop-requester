@@ -1,0 +1,40 @@
+name: Check Stonecutter shadow entry
+on:
+  pull_request:
+    paths:
+      - 'multiversion/**'
+      - 'platforms/**'
+      - '.github/workflows/check-stonecutter-entry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  route-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Compare release bindings and native entrypoints
+        working-directory: multiversion
+        run: python -m unittest -v test_native_entry
+      - name: Exercise all actual Stonecutter selectors
+        working-directory: multiversion
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash gradlew --no-daemon --max-workers=2 nativePlan > "$RUNNER_TEMP/stonecutter-plans.log" || { cat "$RUNNER_TEMP/stonecutter-plans.log"; exit 1; }
+          python - "$RUNNER_TEMP/stonecutter-plans.log" <<'PY'
+          import json, pathlib, re, sys, native_entry
+          log=pathlib.Path(sys.argv[1]).read_text()
+          seen=re.findall(r'^  "target": "([^"]+)",$',log,re.M)
+          assert sorted(seen)==native_entry.discover(),seen
+          PY

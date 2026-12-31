@@ -1,0 +1,2 @@
+plugins { id("dev.kikugie.stonecutter") }
+stonecutter.active("fabric-1.20.1")

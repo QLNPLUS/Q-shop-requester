@@ -1,0 +1,306 @@
+{
+  "schema": 1,
+  "product": "requester",
+  "baseline": {
+    "tag": "v2.1.4",
+    "repository": "QLNPLUS/Q-shop-requester",
+    "commit": "092b04adfeca8cb662dcaaccb893748faa2419fd",
+    "targets": {
+      "fabric-1.20.1": {
+        "file": "qshop-requester-fabric-1.20.1-2.1.4.jar",
+        "sha256": "52dda44fe5be9a40d3c7f9ed1982feae62bf27b5232e2d9c7cb4f30c6206ce97",
+        "java": 17,
+        "cfFile": 10757558
+      },
+      "fabric-1.21.1": {
+        "file": "qshop-requester-fabric-1.21.1-2.1.4.jar",
+        "sha256": "75ccc316fdcd552c544df180f4d81490854b16cfb5df78c64ecca4c1925ba2c8",
+        "java": 21,
+        "cfFile": 10757559
+      },
+      "fabric-1.21.10": {
+        "file": "qshop-requester-fabric-1.21.10-2.1.4.jar",
+        "sha256": "33eb0e5d33ef740b4aab65807878016a253987287f10c1a47f397bcd946c40d3",
+        "java": 21,
+        "cfFile": 10757560
+      },
+      "fabric-1.21.11": {
+        "file": "qshop-requester-fabric-1.21.11-2.1.4.jar",
+        "sha256": "faaf7db060392b6648a6bba515f7ccd440462a03cf96ce21528e169a6d36be9e",
+        "java": 21,
+        "cfFile": 10757561
+      },
+      "fabric-1.21.4": {
+        "file": "qshop-requester-fabric-1.21.4-2.1.4.jar",
+        "sha256": "69e55c0b1c65a14f596d825be75182ae70ceadd9b90ea991c50126f2188f0f34",
+        "java": 21,
+        "cfFile": 10757562
+      },
+      "fabric-1.21.5": {
+        "file": "qshop-requester-fabric-1.21.5-2.1.4.jar",
+        "sha256": "4d22500cbaa17fa25fdde7119221ca3377d9e69dc54db6664d6563075769a053",
+        "java": 21,
+        "cfFile": 10757563
+      },
+      "fabric-1.21.8": {
+        "file": "qshop-requester-fabric-1.21.8-2.1.4.jar",
+        "sha256": "7866d35a1ffcb1960173ca879aa3aa0180d532a6a707a5b13306b5c4a6914361",
+        "java": 21,
+        "cfFile": 10757564
+      },
+      "fabric-26.1.2": {
+        "file": "qshop-requester-fabric-26.1.2-2.1.4.jar",
+        "sha256": "7426265e7a7108e28759186218a28eda8f56c7b43f7a6c63970fad48ae863ac1",
+        "java": 25,
+        "cfFile": 10757565
+      },
+      "fabric-26.2": {
+        "file": "qshop-requester-fabric-26.2-2.1.4.jar",
+        "sha256": "0ba2b982b69972e4770a3f3144f7f8bf93cebb4590b59b396d361756aef3f9eb",
+        "java": 25,
+        "cfFile": 10757566
+      },
+      "fabric-26.3": {
+        "file": "qshop-requester-fabric-26.3-2.1.4.jar",
+        "sha256": "482b9affebae5699c6027e1f73c7f358285f1fbd8767b0e0f4ed733f5eab1e25",
+        "java": 25,
+        "cfFile": 10757567
+      },
+      "fabric-26.4": {
+        "file": "qshop-requester-fabric-26.4-2.1.4.jar",
+        "sha256": "2cde681de85b242364813883f836353228a823981ff265a470497ca66b4a33c6",
+        "java": 25,
+        "cfFile": 10757568
+      },
+      "fabric-26.4.1": {
+        "file": "qshop-requester-fabric-26.4.1-2.1.4.jar",
+        "sha256": "65e17623489478471a1bb22e5e585807709c4ff85943211450ba0532328026f8",
+        "java": 25,
+        "cfFile": 10757569
+      },
+      "forge-1.20.1": {
+        "file": "qshop-requester-forge-1.20.1-2.1.4.jar",
+        "sha256": "b67759bd9276eb166ea82c2fc5449e830d8486a241a97e908e93fb819ae01d99",
+        "java": 17,
+        "cfFile": 10757570
+      },
+      "neoforge-1.21.1": {
+        "file": "qshop-requester-neoforge-1.21.1-2.1.4.jar",
+        "sha256": "c4d19d273b3adf30609acc26d296daf24f2c7cd31bfd4cae3c99566d5c315a76",
+        "java": 21,
+        "cfFile": 10757571
+      },
+      "neoforge-1.21.10": {
+        "file": "qshop-requester-neoforge-1.21.10-2.1.4.jar",
+        "sha256": "98a8296c5b4b3270e45f9e91ea99227f667715ee1db3f7489563e735a7bd62e8",
+        "java": 21,
+        "cfFile": 10757572
+      },
+      "neoforge-1.21.11": {
+        "file": "qshop-requester-neoforge-1.21.11-2.1.4.jar",
+        "sha256": "aa8178718f0cd4a662fd7c715b728f6c2fc7477b50c4de8fe48ea55d610bbe19",
+        "java": 21,
+        "cfFile": 10757573
+      },
+      "neoforge-1.21.4": {
+        "file": "qshop-requester-neoforge-1.21.4-2.1.4.jar",
+        "sha256": "72f11bb0a8017af44e58695d07152be1fb556657f1958bead32dbe9cbe11de6b",
+        "java": 21,
+        "cfFile": 10757574
+      },
+      "neoforge-1.21.5": {
+        "file": "qshop-requester-neoforge-1.21.5-2.1.4.jar",
+        "sha256": "e1547b55ff2e1e0fdaf067b420333192fa6aa0a302001550936984dd1d72a973",
+        "java": 21,
+        "cfFile": 10757575
+      },
+      "neoforge-1.21.8": {
+        "file": "qshop-requester-neoforge-1.21.8-2.1.4.jar",
+        "sha256": "6a68f38f4a5b3d3ac54f6fe9256dfa24766ffec78050d4bb246f0174ba302b7b",
+        "java": 21,
+        "cfFile": 10757576
+      },
+      "neoforge-26.1.2": {
+        "file": "qshop-requester-neoforge-26.1.2-2.1.4.jar",
+        "sha256": "85f7bca64d1c92b0a357df8c078959e478d9220702ace863f430f5ff9f2eb58d",
+        "java": 25,
+        "cfFile": 10757577
+      },
+      "neoforge-26.2": {
+        "file": "qshop-requester-neoforge-26.2-2.1.4.jar",
+        "sha256": "4b31fe205811feb87983e9cade93142f39a51f5f69d2851d21d9f0b8f2cde774",
+        "java": 25,
+        "cfFile": 10757578
+      },
+      "neoforge-26.3": {
+        "file": "qshop-requester-neoforge-26.3-2.1.4.jar",
+        "sha256": "afcaba0f62c0fe5ab8aa7b6165b020ecc82e5fb30b0912f258f62398e6c0e50c",
+        "java": 25,
+        "cfFile": 10757579
+      },
+      "neoforge-26.4": {
+        "file": "qshop-requester-neoforge-26.4-2.1.4.jar",
+        "sha256": "c54bef513a07fd72f7a10e9b4848bfe7abc845ca803bce5775f8faae6fb7e395",
+        "java": 25,
+        "cfFile": 10757580
+      },
+      "neoforge-26.4.1": {
+        "file": "qshop-requester-neoforge-26.4.1-2.1.4.jar",
+        "sha256": "a9a9a0661c223cf2e57dfb522640afac139adf686dce249811094d7d8a4f157b",
+        "java": 25,
+        "cfFile": 10757581
+      }
+    }
+  },
+  "core": {
+    "tag": "v2.4.3",
+    "repository": "QLNPLUS/Q-shop",
+    "commit": "872030288e4087a578b6b89b2eef4f309b72015d",
+    "targets": {
+      "fabric-1.20.1": {
+        "file": "qshop-fabric-1.20.1-2.4.3.jar",
+        "sha256": "0673c6e2c6ac79f013fdb45367712e32b044bf0fbad80bfb50d267fa597cc9ca",
+        "java": 17,
+        "cfFile": 10757520
+      },
+      "fabric-1.21.1": {
+        "file": "qshop-fabric-1.21.1-2.4.3.jar",
+        "sha256": "ae8cf22840c72afcc5c659fbc3916a48965347c4c3f29c23be0b17d3b42bc4ee",
+        "java": 21,
+        "cfFile": 10757521
+      },
+      "fabric-1.21.10": {
+        "file": "qshop-fabric-1.21.10-2.4.3.jar",
+        "sha256": "6df1f6c6d2a1f4965f1145f08006259930c216f7e4a230de9a9b36d991c85c0a",
+        "java": 21,
+        "cfFile": 10757522
+      },
+      "fabric-1.21.11": {
+        "file": "qshop-fabric-1.21.11-2.4.3.jar",
+        "sha256": "99d081a88ef07ce8b7809a36251d61a654d8fa5cd9e531839f4b0cafbdc85e76",
+        "java": 21,
+        "cfFile": 10757523
+      },
+      "fabric-1.21.4": {
+        "file": "qshop-fabric-1.21.4-2.4.3.jar",
+        "sha256": "74bc09b343d2d3257ef42fb8e8864bfb04f8024c391b1b5f1317e67f2d24deae",
+        "java": 21,
+        "cfFile": 10757524
+      },
+      "fabric-1.21.5": {
+        "file": "qshop-fabric-1.21.5-2.4.3.jar",
+        "sha256": "aa88f5bdc1334a2921f0c0748d1996e7369986f8c5fd05b0225c543b7c8a0bf1",
+        "java": 21,
+        "cfFile": 10757525
+      },
+      "fabric-1.21.8": {
+        "file": "qshop-fabric-1.21.8-2.4.3.jar",
+        "sha256": "285dc124aeba92407a99fc859731453e2bece598d67b93676e71574ecd40c8dd",
+        "java": 21,
+        "cfFile": 10757526
+      },
+      "fabric-26.1.2": {
+        "file": "qshop-fabric-26.1.2-2.4.3.jar",
+        "sha256": "ddf58231ce6cb80a5156c208f96f511d5a5da9ac96af2688301d0410b427affd",
+        "java": 25,
+        "cfFile": 10757528
+      },
+      "fabric-26.2": {
+        "file": "qshop-fabric-26.2-2.4.3.jar",
+        "sha256": "f6bfe2a5eeec632ccd634548e603f1dadc08cc790cb321d8e32f71f1c3cc7c37",
+        "java": 25,
+        "cfFile": 10757529
+      },
+      "fabric-26.3": {
+        "file": "qshop-fabric-26.3-2.4.3.jar",
+        "sha256": "033018bdf5b79f1700befea7d42fe23941a54fd3d0d78fb627efb695b831660e",
+        "java": 25,
+        "cfFile": 10757530
+      },
+      "fabric-26.4": {
+        "file": "qshop-fabric-26.4-2.4.3.jar",
+        "sha256": "34285e83b8b01332e6ee6c05312471fd1bec9596a878fbb8877c013fba7b0609",
+        "java": 25,
+        "cfFile": 10757532
+      },
+      "fabric-26.4.1": {
+        "file": "qshop-fabric-26.4.1-2.4.3.jar",
+        "sha256": "5972b334466f8f2a92697f4f924cd4168506e5506f108afbf193a9beee08eb9e",
+        "java": 25,
+        "cfFile": 10757533
+      },
+      "forge-1.20.1": {
+        "file": "qshop-forge-1.20.1-2.4.3.jar",
+        "sha256": "994d3103a02ce0e329dc90084a5a785c598d45622eb3dc58976d210f28f4dec2",
+        "java": 17,
+        "cfFile": 10757535
+      },
+      "neoforge-1.21.1": {
+        "file": "qshop-neoforge-1.21.1-2.4.3.jar",
+        "sha256": "625762963059bd2f9bb08cf8403cbd0fbeec897bcf5055c472af7d5c9af3a8d4",
+        "java": 21,
+        "cfFile": 10757536
+      },
+      "neoforge-1.21.10": {
+        "file": "qshop-neoforge-1.21.10-2.4.3.jar",
+        "sha256": "1f8fcfd1e937392deb358d924bcd128b047e8663a2ace67fc7ecf477d31cf244",
+        "java": 21,
+        "cfFile": 10757537
+      },
+      "neoforge-1.21.11": {
+        "file": "qshop-neoforge-1.21.11-2.4.3.jar",
+        "sha256": "b3e6875e35a5f85470cc82711b27f6aa5209b11d0bedc774e4f20c59644f5cff",
+        "java": 21,
+        "cfFile": 10757538
+      },
+      "neoforge-1.21.4": {
+        "file": "qshop-neoforge-1.21.4-2.4.3.jar",
+        "sha256": "f8ad2855ee4fa4977d60177ebd0446d4786a9fd267c1fdebafc6fa34298b8d6a",
+        "java": 21,
+        "cfFile": 10757539
+      },
+      "neoforge-1.21.5": {
+        "file": "qshop-neoforge-1.21.5-2.4.3.jar",
+        "sha256": "06a65d0fb6ee4ac436293a1a7ccdc97aac1b8ecf1242724de9bc9e687ea8e475",
+        "java": 21,
+        "cfFile": 10757540
+      },
+      "neoforge-1.21.8": {
+        "file": "qshop-neoforge-1.21.8-2.4.3.jar",
+        "sha256": "a26e8fa1bb1fbd3b48818505ae11083e65c3a228a2a8b2082129ad2bea2ac7c5",
+        "java": 21,
+        "cfFile": 10757541
+      },
+      "neoforge-26.1.2": {
+        "file": "qshop-neoforge-26.1.2-2.4.3.jar",
+        "sha256": "e5a03ad9cc2706c1be3ec191e2a9c4a26cb486f6e1f1df86fab4c6e8a9861511",
+        "java": 25,
+        "cfFile": 10757543
+      },
+      "neoforge-26.2": {
+        "file": "qshop-neoforge-26.2-2.4.3.jar",
+        "sha256": "9507323df49c3134d8d35ae72e4a12321e589dffea0f08c55055b703a82918c3",
+        "java": 25,
+        "cfFile": 10757544
+      },
+      "neoforge-26.3": {
+        "file": "qshop-neoforge-26.3-2.4.3.jar",
+        "sha256": "44b70b7d69848ff25d2777b350aeee8d292dd3393b2cdf0ba0d14f7ea9d31375",
+        "java": 25,
+        "cfFile": 10757545
+      },
+      "neoforge-26.4": {
+        "file": "qshop-neoforge-26.4-2.4.3.jar",
+        "sha256": "1e4c383650feec84998b2a82e3bac5f3b9f6d4e7811f71db30b85ff92ec2e217",
+        "java": 25,
+        "cfFile": 10757546
+      },
+      "neoforge-26.4.1": {
+        "file": "qshop-neoforge-26.4.1-2.4.3.jar",
+        "sha256": "b9691efef1a08a59fa6144fe0a6c6347c7e79db0f2d27377d46b27b462dcdd18",
+        "java": 25,
+        "cfFile": 10757547
+      }
+    }
+  }
+}

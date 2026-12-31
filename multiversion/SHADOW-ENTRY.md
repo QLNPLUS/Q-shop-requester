@@ -1,5 +1,7 @@
 # Stonecutter shadow build entry (stage 1)
 
+> For current builds and CI, see [the checkout-root build controller](BUILD.md). The native commands below remain available as fallback.
+
 The supported targets are the real native `platforms/<loader>-<exact MC>` projects. The outer Stonecutter build selects a native wrapper; it does not replace Loom, ForgeGradle or NeoForge ModDev, copy Java, or interpret loader source transformations. Six targets have direct native build files; eighteen delegate to the native scripts. Some direct projects also consume shared sources. A “source route” is the native Gradle entry script, not a claim that all Java lives in that directory.
 
 From `multiversion/` (Python 3.11+):

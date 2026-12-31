@@ -1,14 +1,26 @@
-name: Check Stonecutter shadow entry
+name: Check Stonecutter build controller
 on:
   pull_request:
     paths:
-      - 'multiversion/**'
+      - 'build_mod.py'
       - 'common/**'
+      - 'gradle/**'
+      - 'multiversion/**'
       - 'tools/verify-shared-picker.py'
       - 'tools/verify-requester-presentation.py'
       - 'platforms/**'
       - '.github/workflows/check-stonecutter-entry.yml'
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'Exact registered loader-MC target to build (no publication)'
+        type: string
+        required: true
+        default: fabric-1.21.4
+      verify_release_parity:
+        description: 'Additionally compare every class and resource with its frozen release'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -26,22 +38,51 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Compare release bindings and native entrypoints
+      - name: Check controller and original native rollback independently
         working-directory: multiversion
-        run: python -m unittest -v test_native_entry
+        run: python -m unittest -v test_native_entry test_build_controller
       - name: Check shared picker ownership and optional EMI boundary
         run: python tools/verify-shared-picker.py
       - name: Exercise optional UI fallback on present, absent and older hosts
         run: python tools/verify-requester-presentation.py
-      - name: Exercise all actual Stonecutter selectors
+      - name: Exercise all actual Stonecutter selectors and compare with native discovery
         working-directory: multiversion
         shell: bash
         run: |
           set -euo pipefail
           bash gradlew --no-daemon --max-workers=2 nativePlan > "$RUNNER_TEMP/stonecutter-plans.log" || { cat "$RUNNER_TEMP/stonecutter-plans.log"; exit 1; }
           python - "$RUNNER_TEMP/stonecutter-plans.log" <<'PY'
-          import json, pathlib, re, sys, native_entry
+          import json, pathlib, re, subprocess, sys
           log=pathlib.Path(sys.argv[1]).read_text()
           seen=re.findall(r'^  "target": "([^"]+)",$',log,re.M)
-          assert sorted(seen)==native_entry.discover(),seen
+          assert sorted(seen)==json.loads(subprocess.check_output([sys.executable,"../build_mod.py","list"])),seen
           PY
+  build:
+    name: Build through the default controller
+    needs: route-parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+            25
+      - name: Build selected exact target (read-only, no uploader)
+        env:
+          TARGET: ${{ inputs.target || 'fabric-1.21.4' }}
+          VERIFY: ${{ inputs.verify_release_parity || false }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          args=()
+          if [[ "$VERIFY" == true ]]; then args+=(--verify); fi
+          python multiversion/ci_build.py "$TARGET" "${args[@]}"
